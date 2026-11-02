@@ -1,0 +1,14 @@
+stateDiagram-v2
+  [*] --> Invited: staff account provisioned by trusted admin
+  [*] --> Pending: student course request
+  Pending --> Active: admission approved and activation conditions met
+  Pending --> Rejected: request declined; identity retained
+  Active --> Suspended: authorized administrative action
+  Suspended --> Active: authorized reinstatement
+  Active --> Closed: approved lifecycle action
+  state GuardianLink {
+    [*] --> Unlinked
+    Unlinked --> VerificationPending: admin starts verified link flow
+    VerificationPending --> Linked: relationship validated; one student only
+    Linked --> Unlinked: authorized unlink, audit recorded
+  }

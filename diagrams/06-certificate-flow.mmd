@@ -1,0 +1,15 @@
+flowchart TD
+  Final[Trainer-approved final assessment >=75%] --> Eligible[Eligible student/course]
+  Issuer{Admin or supervisor with issue grant?}
+  Issuer -->|no| Denied[Reject authorization]
+  Issuer -->|yes| Select[Select individual or group]
+  Eligible --> Select
+  Select --> Existing{Already issued for student + course?}
+  Existing -->|yes| Report[Show existing name, number, date; skip]
+  Existing -->|no| Queue[Submit issuance command with idempotency key]
+  Queue --> Adapter[Trusted adapter to approved Google assets]
+  Adapter --> AutoCrat[AutoCrat generates document and issued-sheet row]
+  AutoCrat --> Reconcile[Reconcile returned certificate number/date]
+  Public[Public lookup by certificate number or national ID] --> Rate[Rate limit + normalized secure matching]
+  Rate --> Projection[Return only approved certificate projection]
+  Projection --> Document[Open/download/print digital certificate]

@@ -1,0 +1,32 @@
+project_id = "tka-egypt-local"
+
+# Keep the Data API disabled until authentication, grant, privacy, and public
+# projection decisions have been approved and implemented with negative tests.
+[api]
+enabled = false
+auto_expose_new_tables = false
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[db.seed]
+enabled = false
+sql_paths = []
+
+[auth]
+enabled = true
+
+[storage]
+enabled = false
+
+[studio]
+enabled = false
+
+[analytics]
+enabled = false

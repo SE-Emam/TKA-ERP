@@ -1,0 +1,15 @@
+flowchart LR
+  Visitor[زائر / طالب / ولي أمر / موظف] --> Web[React + Vite SPA]
+  GH[GitHub repository] --> CI[CI checks]
+  CI --> Preview[Cloudflare Pages Preview]
+  CI --> Prod[Cloudflare Pages Production - manual approval]
+  Web -->|HTTPS public key only| Auth[Supabase Auth]
+  Web -->|authenticated requests| DB[Supabase Postgres + RLS]
+  Web -->|sensitive workflows| Edge[Edge Function / trusted RPC]
+  Edge --> DB
+  Edge --> Outbox[Notification outbox]
+  Outbox --> Mail[Approved email provider]
+  Edge --> Google[Google Sheets / Apps Script adapter - gated]
+  Trainer[Trainer] --> Jitsi[Jitsi meeting URL]
+  Web --> Jitsi
+  Ops[Operations] -. secrets/monitoring .-> Edge

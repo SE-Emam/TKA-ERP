@@ -1,0 +1,26 @@
+import type { LocalePair } from './locale';
+
+export const ui: Record<string, LocalePair> = {
+  skip: { ar: 'تخطي إلى المحتوى', en: 'Skip to content' },
+  home: { ar: 'الرئيسية', en: 'Home' },
+  about: { ar: 'من نحن', en: 'About us' },
+  programs: { ar: 'البرامج', en: 'Programs' },
+  allPrograms: { ar: 'كل البرامج', en: 'All programs' },
+  admissions: { ar: 'القبول', en: 'Admissions' },
+  certificate: { ar: 'الشهادة', en: 'Certificate' },
+  login: { ar: 'تسجيل الدخول', en: 'Login' },
+  explore: { ar: 'استكشف', en: 'EXPLORE' },
+  quickLinks: { ar: 'روابط سريعة', en: 'QUICK LINKS' },
+  privacy: { ar: 'الخصوصية', en: 'Privacy' },
+  tagline: { ar: 'نتعلم بهدف. ونبني ما هو قادم.', en: 'Learning with purpose. Building what’s next.' },
+  openNav: { ar: 'فتح القائمة', en: 'Open navigation' },
+  closeNav: { ar: 'إغلاق القائمة', en: 'Close navigation' },
+  mainNav: { ar: 'التنقل الرئيسي', en: 'Main navigation' },
+  programsNav: { ar: 'قائمة البرامج', en: 'Programs menu' },
+  brandHome: { ar: 'الصفحة الرئيسية TKA Egypt', en: 'TKA Egypt home' },
+  language: { ar: 'اللغة', en: 'Language' },
+  pageNotFound: { ar: 'الصفحة غير موجودة', en: 'Page not found' },
+  backHome: { ar: 'العودة إلى الصفحة الرئيسية', en: 'Back to home' },
+  swatchArabic: { ar: 'العربية', en: 'العربية' },
+  swatchEnglish: { ar: 'English', en: 'English' },
+};

@@ -1,0 +1,15 @@
+flowchart TD
+  Approved[Approved enrollment] --> Group[Place in same-course group]
+  Group --> Assign[Trainer assigned to group/subject]
+  Assign --> Lesson[Trainer creates schedule and supplies Jitsi URL]
+  Lesson --> Join[Student opens app and requests entry]
+  Join --> Gate{Active membership, active link, not financially blocked?}
+  Gate -->|no| Deny[Do not expose join action]
+  Gate -->|yes| Jitsi[Jitsi; trainer admits manually]
+  Jitsi --> Attendance[Trainer records present/absent/excused]
+  Attendance --> Commit[Trainer submits/approves immutable attendance]
+  Commit --> Assessment[Trainer records final assessment]
+  Assessment --> Pass{Score >= 75%?}
+  Pass -->|yes| Eligible[Eligible for progression/certificate]
+  Pass -->|no| Support[Consultation and learning support/reassignment; do not alter score]
+  Assessment --> Letter[Supervisor/admin sends new guardian progress letter]

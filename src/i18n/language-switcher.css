@@ -1,0 +1,4 @@
+.footer-language{display:flex;align-items:center;gap:8px;font-size:10px;color:#d5dbe8}
+.footer-language a{text-decoration:underline;text-underline-offset:3px}
+.footer-language a:hover{color:#fff}
+.footer-language [aria-current="true"]{color:#fff;font-weight:800;text-decoration:none}

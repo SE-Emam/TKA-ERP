@@ -1,0 +1,12 @@
+flowchart TD
+  Placement[Student placed] --> Subscription[Authorized staff records approved subscription]
+  Subscription --> Due[Create due only under approved schedule]
+  Due --> Notify[Notify student and linked guardian]
+  Due --> Grace{Paid by due date + 7 days?}
+  Grace -->|yes| Allowed[Lesson access remains eligible]
+  Grace -->|no| Block[Trusted policy blocks lesson join]
+  Receipt[Guardian sends receipt outside app] --> Verify[Staff selects student/due; verify full exact amount]
+  Verify -->|invalid, mismatch, already paid| Reject[Reject operation; do not create failed-payment record]
+  Verify -->|valid| Payment[Atomic payment record; idempotent]
+  Payment --> UnblockRequest[Supervisor/admin explicitly lifts block]
+  UnblockRequest --> Allowed

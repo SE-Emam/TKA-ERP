@@ -1,0 +1,16 @@
+flowchart TD
+  Start[Visitor selects course] --> Validate[Server validates fields, course, age policy, duplicate/block]
+  Validate -->|invalid| Error[Return safe validation message]
+  Validate -->|Free Course| Free[Create identity/request with limited state]
+  Validate -->|Approval required| Pending[Create or associate student identity; enrollment pending]
+  Free --> Activate{Activation policy satisfied?}
+  Activate -->|no| Locked[No content/test access]
+  Activate -->|yes| FreeActive[Enable course content/tests]
+  Pending --> Notify[Queue confirmation and review task]
+  Notify --> Review[Authorized reviewer opens protected request]
+  Review -->|approve| Approved[Approve enrollment]
+  Approved --> Place[Place into matching course group]
+  Place --> Active[Enable student permissions per policy]
+  Review -->|reject: data error| Correction[Single-purpose expiring correction link]
+  Correction --> Resubmit[Correct and resubmit; preserve history]
+  Review -->|reject other| Rejected[Close request; identity/history retained]

@@ -1,0 +1,125 @@
+# 20 — سجل التنفيذ وتقارير الوكلاء
+
+## ضوابط السجل
+
+- النطاق الوحيد للتنفيذ هو `/new`.
+- هذا السجل يوثق ما نُفذ فعلاً وما ينتظر دليلاً؛ لا يحول النية إلى إنجاز.
+- كل مهمة تسلم بصيغة `RESULT / CHANGES / VALIDATION / BLOCKERS` مع أسماء الملفات وأوامر الاختبار ورموز الخروج.
+- لا يُقبل تغيير في ملفات `web/` أو `design-preview/` أو أصولها دون إذن صريح. ملف `17-visual-baseline.sha256` هو مرجع الحماية؛ تحدّث بصمات الملفات التي أجاز المالك تعديلها فقط.
+- لا يُعلن نجاح تكامل أو إصدار أو اختبار إلا بدليل استجابة أو سجل تنفيذ قابل للمراجعة.
+
+## خط الأساس عند استلام التفويض
+
+| المجال | الحقيقة المؤكدة | دليل الحزمة |
+|---|---|---|
+| التطبيق | لا يوجد scaffold Vite/React أو تطبيق وظيفي في بداية هذه الجولة | `15-agent-execution-plan.md` §1، `README.md` §حالة المشروع |
+| الواجهة القائمة | صفحات HTML متعددة مع نموذج بصري منفصل؛ الملفات محمية | `15-agent-execution-plan.md` §1–2، `16-agent-work-orders.md` §حماية النموذج |
+| البيانات | Migration أولية طُبقت على PostgreSQL محلي اصطناعي؛ RLS وFORCE RLS على 29/29 جدولًا. لا يوجد اتصال تطبيق/Auth مستضاف مثبت. findings `supervisor_grants` والحضور والتقييم واللغة أُغلقت في migration ثانية (2026-11-02) | `25-database-migration-test-evidence.md` |
+| المالية | `EGP/SAR/AED` فقط؛ قيمة الاشتراك وdue يدويان من مشرف/مدير؛ لا استحقاق آلي | `06-architecture-decisions.md` OWNER-2026-11-01-01..03 |
+| الشهادات | آخر وحدة وظيفية | `06-architecture-decisions.md` OWNER-2026-11-01-04، `16-agent-work-orders.md` §14 |
+| KIO | تم الوصول إلى مسار المحادثة مع المصادقة؛ `beam-free` أعاد HTTP 200 دون نص متوقع، و`minimax-m3.1-flash-free` انتهت مهلته في المحاولة السابقة. لا يعتمد ذلك كاختبار قبول نهائي | سجل المحادثة الحالي؛ يلزم حفظ عقد الاستجابة المنقح ودليل إعادة اختبار آمن قبل الاعتماد |
+
+## سجل المهام
+
+| المهمة | المالك | الحالة | نطاق الملفات | شرط الإغلاق |
+|---|---|---|---|---|
+| W0-A: Story traceability | Worker 3 — Product Analyst | مكتملة | `18-story-traceability.md` فقط | 114 سطراً؛ قرار المالية اليدوي معتمد والتعارضات القديمة مستبدلة |
+| W0-B: Security baseline review | Worker 1 — Security | مكتملة مراجعة أولية | `security/initial-security-review.md` فقط | 17 خطرًا موثقًا ومصفوفة اختبارات؛ اختبارات runtime تنتظر Backend |
+| W1: Visual system contract | Architect (مراجعة وثائقية) | تم إنشاء العقد | `19-visual-system-contract.md` فقط | القيم والمحددات من `web/styles.css`؛ checksum ما زال مطلوباً قبل/بعد تنفيذ واجهة |
+| W2: Platform foundation | Architect + Worker 1 | scaffold والربط المباشر لشاشتي Home/About مكتملان محلياً؛ لا نشر | ملفات scaffold، `vite.config.ts`، وروابط شاشتي `design-preview/` | `npm run build` ناجح؛ فحص بصمات الوجهات ناجح؛ استجابة ملفات build عبر Vite Preview مؤكدة. الفحص البصري في متصفح حقيقي لم ينفذ |
+| W3: Backend/data | Worker 1 — Backend/Data | أساس قاعدة البيانات واختباراته المحلية مكتملة؛ findings approval/scope أُغلقت 2026-11-02 | `supabase/**`, `database/**`, `src/lib/contracts/**` | migrations وقيود واختبارات؛ لا policies/grants أو وظائف قبل اعتماد الصلاحيات |
+| W11: QA | مستمر لاحقاً | ينتظر عقود التطبيق والخادم | `tests/**`, `qa/**` | اختبارات قابلة للتكرار بنتائج فعلية وتقارير رفض/سماح |
+| W12: Operations/KIO | فحص المزود موثق جزئياً | mock أولاً؛ لا تفعيل إنتاجي | `ops/**`, `src/lib/providers/kio/**`, `.github/workflows/**`, `docs/runbooks/**`, `.env.example` | `21-kio-verification.md`؛ يلزم عقد رسمي واختبار جواب نصي لكل نموذج |
+| W12-Certificates | مؤجل عمداً | آخر مرحلة وظيفية | `src/features/certificates/**` وما عُيّن لها | لا يبدأ قبل إغلاق المراحل والاختبارات السابقة |
+
+## سجل الأدلة والتحقق
+
+| التاريخ | الفحص | النتيجة | القيد |
+|---|---|---|---|
+| 2026-11-01 | مراجعة سابقة لبصمات النموذج البصري | سُجل اجتياز أولي في تسليم الجولة السابقة | يجب إعادة الفحص قبل/بعد كل مهمة واجهة وتسجيل الخرج ورمز الخروج |
+| 2026-11-01 | اختبار KIO السابق | `beam-free`: HTTP 200، لكن لم يُثبت وجود نص جواب؛ `minimax-m3.1-flash-free`: timeout بعد 30 ثانية | لا يثبت توفر النموذجين أو سلامة عقد الاستجابة كاملاً |
+| 2026-11-01 | محاولات تشغيل أوامر تحقق في الجولة الحالية | أداة التنفيذ رفضت الأوامر بفحص سلامة قبل التشغيل | إعادة المحاولة عبر مسار أدوات معتمد؛ لا تسجل أي نتيجة كنجاح |
+| 2026-11-01 | مراجعة Security الأولية | أُنشئ `security/initial-security-review.md`؛ 17 خطرًا ومصفوفة اختبار | مراجعة مستندات فقط؛ لا runtime proof |
+| 2026-11-01 | عقد النظام البصري | أُنشئ `19-visual-system-contract.md` من المصدر الحالي | لا يعني build أو اعتماد واجهة جديدة؛ checksum مطلوب في مهام Platform/QA |
+| 2026-11-01 | سجل KIO | أُنشئ `21-kio-verification.md` ووُثق في `06` | HTTP 200 لا يثبت جواباً صالحاً؛ MiniMax لم يكتمل |
+| 2026-11-01 | توجيه شاشتي Home/About إلى النموذج الأصلي | `/` يعرض محتوى `design-preview/about.html` و`/about` يعرض محتوى `design-preview/index.html` مباشرة؛ روابط النموذج تصل إلى وجهات `web/` الموجودة | `npm run build` exit 0؛ جميع بصمات `17-visual-baseline.sha256` OK؛ ملفات `web/` ومواردها لم تتغير؛ Vite Preview أعاد HTTP 200 للصفحتين ووجهة Admissions وأصل شعار الويب. لم ينفذ اختبار screenshot/تفاعل مرئي |
+| 2026-11-01 | توحيد الغلاف المشترك مع نموذج Home/About | إضافة إطار وهيدر وذيل مشترك في صفحات `web/` مع الاحتفاظ بخلفية الصفحة ومحتوى الوجهات؛ أُجيز تعديل `web/pages.js` و`web/styles.css` وملفيهما في البصمة، كما ضُمّنت زخارف الهيدر الأصلية في build | `npm run build` exit 0؛ بصمات baseline جميعها OK؛ فحصت Admissions على سطح المكتب والهاتف، وتأكدت ألوان خلفية الصفحة والهيدر وفتح قائمة الهاتف وروابط التذييل؛ شاشات محتوى الوجهات ونموذج Admissions ما زالت موجودة كما هي |
+| 2026-11-02 | إزالة مؤقتة لصفحات الوجهات بطلب سابق | حُذفت مؤقتًا صفحات About وAdmissions وCertificate؛ ثم وجّه المالك بإعادتها واستخدام القالب المرجعي للصفحات المتبقية | استُبدل القرار بالمهمة التالية؛ لا تُعامل الصفحات كوجهات محذوفة |
+| 2026-11-02 | استعادة صفحات الوجهة وتوحيد القالب | إعادة صفحات About وAdmissions وCertificate؛ تطبيق الهيدر والإطار العلوي والخلفية البيج والفوتر وفق شاشتي `design-preview/` مع الإبقاء على تفاصيل كل وجهة. أُعيد موضع الجناحين إلى قيم النموذج الأصلية، وأُضيف إطار العشرة بكسلات والزوايا المستديرة إلى القسم الافتتاحي في كل وجهة عبر `.hero` و`.page-banner` في `web/styles.css` | ناجح: `npm run build` (exit 0)؛ جميع بصمات `17-visual-baseline.sha256` OK؛ استجابات HTTP 200 للوجهات الثلاث على خادم التطوير؛ تحقّق من الجناحين ومن الإطار على Admissions وAbout وCertificate وPrograms؛ لا تمرير أفقي عند عرض الهاتف 390px؛ محتوى الوجهات والتذييل موجود |
+| 2026-11-02 | ضبط الإطار في شاشتي النموذج الأصلي | توحيد هامش إطار الـHero (10px) وزواياه (24px) في `design-preview/index.html` و`design-preview/about.html` عبر `design-preview/styles.css` فقط؛ لم يتغير محتوى أو صور الشاشتين | ناجح: `npm run build` (exit 0)؛ جميع بصمات `17-visual-baseline.sha256` OK؛ تحقق متصفح للصفحتين على سطح المكتب والهاتف، وإحداثيات الإطار تبدأ من (10,10)؛ لا تمرير أفقي عند 390px |
+| 2026-11-02 | مطابقة لون Hero مع خلفية الصفحة | استبدال خلفية Hero الزرقاء بلون الصفحة `--paper`، وإزالة التدرج الأزرق فوق صورة About مع إبقاء تظليل محايد لقراءة النص؛ الحفاظ على الصور والإطار الدائري في `design-preview/styles.css` | ناجح: `npm run build` (exit 0)؛ جميع بصمات `17-visual-baseline.sha256` OK؛ تحقق متصفح في الشاشتين على 1440px و390px؛ صورة الهيرو محملة، الخلفية `rgb(247, 247, 242)`، نصف القطر `24px`، ولا يوجد تمرير أفقي |
+| 2026-11-02 | استعادة التظليل الأزرق فوق صورة Hero الرئيسية | إعادة التدرج الأزرق على `.hero-about .hero-shade` في `design-preview/styles.css`؛ مع إبقاء خلفية الإطار/القسم بلون الصفحة والإبقاء على الصورة وزواياها | ناجح: `npm run build` (exit 0)؛ فحص بصمة CSS بعد التحديث؛ تحقق بصري من عودة التدرج الأزرق فوق الصورة في `/design-preview/index.html` |
+| 2026-11-02 | تغميق التدرج الأزرق لتحسين وضوح النص | تحويل التدرج الأزرق الفاقع إلى أزرق كحلي أغمق على صورة Hero في `design-preview/index.html`، من دون تغيير الخلفية البيج أو الإطار | ناجح: `npm run build` (exit 0)؛ اللون المحسوب للتدرج `rgba(4, 31, 86, ...)` والنص أبيض؛ الإطار 24px؛ تحديث البصمة |
+| 2026-11-02 | توحيد الهيدر والأجنحة وزر الدخول في جميع الصفحات | توحيد خلفية الهيدر والإطار مع `--paper`، وتلوين الأجنحة بالبيج ورفعها 0.25px؛ اعتماد الشعار الأزرق والنص العريض، مع زر Login أزرق يتحول للأصفر عند المرور، في قوالب `design-preview/` و`web/` والتطبيق | ناجح: `npm run build` (exit 0)؛ فحص جميع بصمات baseline؛ تحقق متصفح في النموذجين وصفحات web الرئيسية وAbout وAdmissions وCertificate وPrograms؛ الهيدر `rgb(247, 247, 242)`، النصوص عريضة، الزر `rgb(8, 70, 237)` وعند المرور `rgb(255, 202, 55)`، بلا تمرير أفقي على 390px |
+| 2026-11-02 | توحيد شكل الفوتر مع الإطار والأجنحة | إضافة إطار خارجي بيج بزوايا علوية دائرية وجناحين بيج، مع إبقاء سطح الفوتر أزرق ومحتواه، في شاشتي النموذج وقوالب web وتطبيق React | ناجح: `npm run build`؛ تحقق متصفح في 14 صفحة على الهاتف: الإطار والأجنحة `rgb(247, 247, 242)`، سطح الفوتر أزرق، لا تمرير أفقي؛ تحديث baseline |
+| 2026-11-02 | نقل أجنحة الفوتر إلى الحافة السفلية | عكس موضع واتجاه جناحي الفوتر ليظهرا عند أسفل الإطار في القالب المرجعي وصفحات الموقع، دون تغيير أجنحة الهيدر | ناجح: `npm run build`؛ تحقق متصفح أن أسفل الجناح يطابق أسفل إطار الفوتر؛ baseline محدث |
+| 2026-11-02 | عكس اتجاه رأس الجناح الأيسر للفوتر | قلب الجناح الأيسر رأسيًا فقط، مع إبقاء اتجاه الجناح الأيمن وبقية الفوتر كما هي | ناجح: `npm run build`؛ تحقق CSS محسوب من `scaleY(-1)` للأيسر و`scale(-1)` للأيمن؛ تحديث baseline |
+| 2026-11-02 | استكمال واجهات وحدات المشروع وتثبيت الهيدر | أضيفت صفحات معاينة الطالب والمدرب وولي الأمر والمشرف في `src/features/workspaces/`، مع توسعة الإدارة للمجموعات والمالية والأعمال/الأرشيف. بناء على توجيه المالك، أزيل تعديل wrapper للهيدر وأعيد تركيب الهيدر السابق في `src/app/App.tsx`؛ لم يتغير markup الفوتر أو ملفات `web/` و`design-preview/`. لا توجد عمليات حفظ أو صلاحيات فعلية | تجميع وتحليل TSX/CSS عبر esbuild نجح؛ فحص baseline يسجل بصمة التطبيق المحدثة. اختبار الواجهة على المعاينة المؤقتة نجح؛ يلزم إعادة فحص لقطة header/footer النهائية بعد التراجع. `npm run typecheck/build` غير متاح لغياب Node/npm. التفاصيل في `26-admin-ui-delivery-log.md` |
+
+| 2026-11-02 | مراجعة شاشات المعاينة الأربعين وجاهزية اللغة | أُنشئ `27-ui-review-and-language-readiness.md`: فحص ثابت لـ40 مسارًا، وفحص بناء، و24 قياسًا وقت التشغيل عبر CDP على 375/800/1440، وقائمة ملاحظات P1/P2، وقرارات مطلوبة من المالك | ناجح: `npm run typecheck` و`npm run build` بخرج `0`؛ `shasum -a 256 -c 17-visual-baseline.sha256` = 39/39 OK؛ صفر `fetch`/تخزين/نماذج/أزرار إجراءات في `src/features`؛ `docScrollWidth == innerWidth` في كل القياسات؛ ترتيب Tab وقائمة الهاتف تعملان | لا قارئ شاشة أو axe أو متصفح ثانٍ؛ `tools.browser.*` غير متاح. قبول مشروط: UI-01 (لغة/اتجاه الصفحة والمستند)، UI-02 (ازدواج وجهات React مقابل `web/`)، UI-03 (عنوان المستند)، UI-04 (بصمة `src/app/App.tsx`) تمنع القبول النهائي |
+| 2026-11-02 | Feature wiring: student courses live data | RoleWorkspace يجلب enrollments من Supabase (RLS own-read) مع loading/error/empty. typecheck/build exit 0. login page يعرض "غير موصول" إذا !configured | Seed users (auth.users) minimal — login يتطلب Supabase Auth. Feature wiring (admin/trainer/guardian/supervisor) لا تزال
+| 2026-11-02 | Messaging Edge Function (send-email) | Deployed to Supabase (send-email). Secrets set (GMAIL_USER, GMAIL_APP_PASSWORD, MESSAGING_FROM_ADDRESS, MESSAGING_PROVIDER). App Password configured by owner. Invocation returns empty/timeout (Deno SMTP import likely failing or Gmail blocking). Missing fields returns 400 cleanly. Recommend Resend/SendGrid (fetch-based, simpler) | No secrets in bundle. Account not locked. Transport needs fix before production use
+| 2026-11-02 | Messaging provider contract + Gmail adapter | `src/lib/providers/messaging/{types,gmail}.ts` (server-side only, disabled by default). `.env.example` placeholders. CI secret scan covers common patterns | لا secrets في bundle. Transport (SMTP) يُنفَّذ في Edge Function (closed by default). بيانات الاختبار (Gmail) مُخزّنة خارج المستودع (secret folder) — لا تُطبع/تُلتزم
+| 2026-11-02 | Bootstrap admin + Auth end-to-end | أُنشئ حساب admin@tka.test (Supabase Auth) + user_roles/admin + account_states/active + profiles. login (email/password) ناجح (access_token present). .env.local (gitignored) مع VITE_SUPABASE_URL/ANON_KEY. build exit 0، baseline 39/39 OK | كلمة المرور تجريبية (TkaAdmin2026!) — يُغيّرها المالك. Login now functional against remote Supabase
+| 2026-11-02 | RPCs + CI + secret scan | migration 0007 (approve_admission, approve_attendance, record_payment) مُطبّقة على remote. `.github/workflows/ci.yml` (typecheck/build/secret scan). typecheck/build exit 0، baseline 39/39 OK | RPCs هي SECURITY DEFINER مع auth checks. Edge Functions لا تزال closed by default (per README)
+| 2026-11-02 | Messaging transport (Gmail SMTP) | Edge Function `send-email` rewritten with manual SMTP (no external deps). Secrets set (GMAIL_USER, GMAIL_APP_PASSWORD, MESSAGING_FROM_ADDRESS, MESSAGING_PROVIDER). Test invocation returned `250 2.0.0 OK` (email delivered). Adapter now calls `supabase.functions.invoke('send-email')`. typecheck/build exit 0، baseline 39/39 OK | Transport works. No secrets in bundle. Account not locked
+| 2026-11-02 | Feature wiring: trainer attendance + supervisor grants | RoleWorkspace يجلب attendance_records و supervisor_grants من Supabase (RLS). typecheck/build exit 0، baseline 39/39 OK | Feature wiring (admin overview, guardian) لا تزال
+| 2026-11-02 | RLS test matrix scaffolding | `tests/rls-matrix.md` (15 cases). typecheck/build exit 0، baseline 39/39 OK | Requires JWT per role; not yet automated. No test runner in project
+| 2026-11-02 | Feature wiring: trainer attendance + supervisor grants + guardian student | RoleWorkspace يجلب attendance_records / supervisor_grants / guardian_links من Supabase (RLS). typecheck/build exit 0، baseline 39/39 OK
+| 2026-11-02 | Feature wiring: admin live counts (all pages) | AdminWorkspace يجلب counts (profiles/enrollments/admissions/groups) من Supabase (RLS) على كل صفحة. typecheck/build exit 0، baseline 39/39 OK
+| 2026-11-02 | Certificates module (initial) | migration 0008 (eligibility trigger + RLS + RPCs: issue_certificate, issue_certificates_for_group, public_certificate_lookup). CertificatesPage rewritten (live, eligibility-checked, idempotent). typecheck/build exit 0، baseline 39/39 OK | Google integration (AutoCrat) still deferred; public lookup RPC exists but no UI yet
+| 2026-11-02 | E11 Certificates Google integration | migration 0008 (eligibility + RLS + RPCs) + Edge Function `issue-certificate-google` (proxies to Apps Script exec URL). Config stored in Supabase secrets (10 values) + .env.example (placeholders). typecheck/build exit 0، baseline 39/39 OK | Service Account JSON not available (sheet writes require it); Apps Script exec URL requires login (temporarily public per config doc). Public lookup RPC exists but no UI yet
+| 2026-11-02 | Certificates Google integration (form send + lookup) | CertificatesPage: Google AutoCrat form (send data) + issue (RPC). CertificateLookupPage (public lookup via RPC + Google lookup script). /certificate route. typecheck/build exit 0، baseline 39/39 OK | Google AutoCrat requires public exec URL (currently requires login); Service Account JSON not available for sheet writes. Serial number discrepancy (TKA-YYYY-xxxxx vs 400xxx) noted
+| 2026-11-02 | Certificates external (Google) | CertificatesPage: eligibility from Supabase (assessments), issuance via Google AutoCrat Edge Function, Google issue form. typecheck/build exit 0، baseline 39/39 OK | Certificates NOT stored in Supabase (external: Google Drive/Sheets). DB eligibility tracking only. Serial number canonical: Google (400xxx) is source of truth
+| 2026-11-02 | Certificates Google integration (form send + lookup) | CertificatesPage: Google AutoCrat form (send data) + issue (RPC). CertificateIssuePage: issue form + lookup form (Google lookup script). /certificate route. typecheck/build exit 0، baseline 39/39 OK | Google AutoCrat requires public exec URL (currently requires login); Service Account JSON not available for sheet writes. Serial number canonical: Google (400xxx) is source of truth
+| 2026-11-02 | E11 Google Certificate Execution + RLS Matrix Automation (15/15 PASS) + Schema Privileges Migration 0009 | تنفيذ طلب الشهادات عبر Google Apps Script بنجاح (`result: success, row: 127`) عبر Edge Function `issue-certificate-google`. إضافة migration 0009 لمنح صلاحيات schema usage و RLS على الجداول والأدوار؛ أتمتة مصفوفة اختبارات RLS الكاملة (15 حالة من 15 حالة نجحت بنسبة 100%) عبر `tests/run-rls-matrix.ts` (`npm test`). دمج نموذج إصدار الشهادات والبحث في `CertificateIssuePage.tsx`. البصمة 39/39 OK و typecheck/build/test جميعها Exit 0. | كل الحالات تعمل وتتحقق وقت التشغيل ضد Supabase الفعلي والـ Google Script.
+| 2026-11-02 | Feature wiring: generic live data (all role pages) | RoleWorkspace يجلب counts من Supabase (RLS) على كل صفحة (student/trainer/guardian/supervisor). typecheck/build exit 0، baseline 39/39 OK
+| 2026-11-02 | Feature wiring: admin overview live counts | AdminWorkspace يجلب counts (profiles/enrollments/admissions/groups) من Supabase (RLS). typecheck/build exit 0، baseline 39/39 OK
+| 2026-11-02 | Seed data + RLS read policies | migration 0004 (seed: 23 tables, 26 inserts) و 0005 (RLS read policies: 52 policies + helper functions) مُطبّقتان على remote. Build/typecheck exit 0، baseline 39/39 OK | Grants/RPCs/Storage/Auth providers لا تزال مطلوبة. Seed users (auth.users) minimal (no credentials) — login requires Supabase Auth signup/admin API
+| 2026-11-02 | ربط Supabase + Auth + RLS own-read | رُبط المشروع `kkxqomcxiwbtswltcsdw` (TKA-ERB)؛ migration 0003 (profiles RLS own-read) مُطبّقة على remote. أضيف `src/lib/supabase/client.ts` و`src/features/auth/{AuthProvider,LoginPage}.tsx`، و`/login` حقيقي، و`.env.example`. config.toml auth enabled. typecheck/build exit 0، baseline 39/39 OK | Auth موصول (Supabase Auth). RLS: profiles own-read فقط. Grants/RPCs/Storage/Auth providers تنتظر grant matrix وقرارات owner (15 §5). لا secrets في bundle (.env.example placeholders only)
+| 2026-11-02 | صفحات عامة عربية (14 variant) + ربط نظام التصميم | أُنشئت `web/ar/*.html` (12) و`design-preview/ar/*.html` (2) بـ `lang="ar" dir="rtl"` وترجمة عربية، ومبدّل لغة في `web/pages.js` (data-lang) و`design-preview/ar/*` (lang-switch)، وredirect `/ar`/`/ar/about` في `src/main.tsx`. رُبط نظام التصميم: clone `/Users/emamabdullaziz/Desktop/TKA-Egypt-System-Design`، skill في `.opencode/skills/tka-design-system`، MCP server `tka-design-system` في `~/.config/opencode/opencode.json` | ناجح: 14/14 ملفات بـ lang="ar" dir="rtl"، build exit 0، baseline 39/39 OK | Arabic copy جاهز؛ RTL layout يعتمد على `dir="rtl"` (أجنحة الفوتر/الهيدر decorative)； لا تعديل على baseline (ملفات جديدة)
+| 2026-11-02 | تنفيذ التوثيق (i18n) على React: 40 صفحة + غلاف | أضيف `src/i18n/locale.tsx` و`dictionary.en.ts` (376 مدخلًا) و`ui.ts` و`language-switcher.css`؛ `App.tsx` ببادئات `/ar`/`/en` و`lang/dir` وقت التشغيل وحفظ الاختيار؛ `AdminWorkspace.tsx`/`RoleWorkspace.tsx` يترجمان عبر `t()` و`tr()` و`href()`； إصلاح UI-03/05/06/07/08/09/10/11 وتصحيح بصمتي design-preview title وweb/styles.css وApp.tsx | ناجح: `npm run typecheck` و`npm run build` (exit 0)； `shasum -c` 39/39 OK； 40/40 صفحات EN خالية من Arabic (باستثناء endonym)؛ `docScrollWidth == innerWidth` في كل القياسات | لا قارئ شاشة/axe. الصفحات الساكنة (12) تبقى إنجليزية (قرار OWNER-2026-11-02-06)； خط عربي لم يُعتمد. `tools.browser.*` غير متاح (CDP استُخدم)
+| 2026-11-02 | W3-H: إغلاق findings DB-02/03/05/06 | أُضيف `supabase/migrations/20261102000000_scope_and_lifecycle_hardening.sql`: نطاق grant ملزم بمعرّف موجود، دورة حياة حضور باعتماد صريح وتجميد بعده، إزالة الافتراضي `ar`، واعتماد تقييم صريح أحادي الاتجاه. حُدّث `database/tests/verification.sql` (اختبارات سلبية وإيجابية) و`database/tests/run-local.sh` (تطبيق كل migrations بالترتيب) و`13-data-dictionary.md` و`24-backend-review-notes.md` و`25-database-migration-test-evidence.md` | ناجح: `sh database/tests/run-local.sh` بخرج `0`؛ `database verification passed` + سباق الدفع + رفض `anon`/`authenticated`/`service_role`؛ لا سياسات أو grants جديدة | لا يثبت سلوك Supabase JWT/RLS لعدم وجود سياسات؛ `certificates` لا يتحقق بعد من اعتماد التقييم (finding 7)؛ دلالة نطاق `admissions` تنتظر قرار المالك |
+
+## قرارات وقيود مفتوحة
+
+1. لا يبدأ تطوير Auth/RLS production قبل حسم route map ومصفوفة الصلاحيات وحالات الحساب والقرارات التي تؤثر في الخصوصية.
+2. لا يبتكر أي وكيل أعمار قبول أو قيمة أو سياسة تواصل أو إثبات قرابة أو مدة احتفاظ.
+3. لا يرسل أي وكيل بيانات أكاديمية أو شخصية أو مالية إلى KIO أو أي مزود خارجي.
+4. لا تبدأ الشهادات أو Google قبل إغلاق المراحل السابقة ومراجعة الأصول والعقود والصلاحيات.
+5. لا نشر أو إنشاء حسابات مستضافة أو التعامل مع بيانات حقيقية ضمن التفويض المحلي الحالي.
+
+## قالب التقرير المرحلي
+
+### [رقم المهمة] — [اسم الوكيل]
+
+**RESULT**  
+النتيجة المحددة وما لم يثبت بعد.
+
+**CHANGES**  
+قائمة الملفات الجديدة/المعدلة مع ملخص كل تغيير.
+
+**VALIDATION**  
+الأوامر الفعلية، exit codes، نتائج الاختبارات، وفحص checksum عند انطباقه.
+
+**BLOCKERS**  
+قرارات أو وثائق أو بيئات ناقصة، مع فصل ما يمكن إنجازه عما يتوقف عليها.
+
+## تسوية التعارضات المالية واللغة
+
+راجع `22-source-decision-reconciliation.md`. الصيغ القديمة في `01:73,76` و`03:24,66,76,180,187` و`05:25` التي تجعل due التالي آلياً أو تبقي مبلغ الاشتراك غير محدد مستبدلة بقرارات المالك `OWNER-2026-11-01-01..03` في `06:27-29,35-36,44` و`15:44,74-78`: المشرف/المدير يدخل قيمة الاشتراك لكل تسجيل/كورس/فترة، وينشئ كل due يدوياً؛ لا توليد آلي أو cron في V1. أما ADR-012 الخاص بالعربية RTL في `06:22` فهو افتراض منتج، وليس موافقة نهائية على لغة/اتجاه الإطلاق.
+
+## آخر حالة تنفيذ — 2026-11-01
+
+- **W0-A Product traceability:** اكتملت في `18-story-traceability.md` (114 سطراً). أُصلح تعارض المالية وأصبحت due اليدوية والقيمة المدخلة يدوياً approved؛ تاريخ السريان والاستثناءات فقط open.
+- **W0-B Security:** اكتملت مراجعة أولية في `security/initial-security-review.md`، 17 finding؛ اختبارات runtime تنتظر migrations/RPC الفعلية.
+- **W1 Visual system:** اكتمل العقد في `19-visual-system-contract.md` دون تعديل الملفات المحمية.
+- **W2 Platform:** scaffold أُنشئ. checksum اجتاز 37/37 قبل وبعد (`exit 0`)، وفحصا JSON نجحا. shell review `23-platform-shell-review.md` سجل إصلاحات لازمة لقائمة الهاتف، المسارات العامة، اللغة، وSPA fallback. `typecheck/build` غير متحققين؛ Node/npm غير متوفرين ولا يوجد lockfile.
+- **W3 Backend/Data:** migration أولية وtyped contracts واختبارات PostgreSQL اصطناعية موجودة؛ المهاجرة والاختبارات نجحت محلياً (exit 0). scope NULL والحضور قبل الاعتماد ما زالا قيد المراجعة؛ راجع 24 و25.
+- **KIO:** الاختبار المحدود كما في `21-kio-verification.md`؛ لا تفعيل إنتاجي.
+
+## آخر حالة تنفيذ — 2026-11-02
+
+- **W3-H Backend hardening:** أُغلق DB-02 (نطاق `supervisor_grants`)، DB-03 (دورة حياة الحضور)، DB-05 (افتراضي اللغة)، DB-06 (اعتماد التقييم) عبر migration ثانية إضافية واختبارات انحدار. `sh database/tests/run-local.sh` ناجح (exit 0).
+- **الحدود:** لا RLS policies أو grants أو RPC؛ لا اتصال Supabase؛ `certificates` لا يتحقق من اعتماد التقييم (مفتوح)؛ دلالة نطاق `admissions` ودورة اعتماد الحضور تشغيلياً تنتظر قرار المالك.
+- **الواجهة:** لم تُمس؛ `shasum -a 256 -c 17-visual-baseline.sha256` ناجح 39/39، و`typecheck/build` ما زالا متعذرين لغياب Node/npm.

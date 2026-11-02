@@ -1,0 +1,10 @@
+flowchart LR
+  Dev[Developer branch] --> PR[Pull request]
+  PR --> Checks[Lint, types, tests, migrations, RLS, scan, build]
+  Checks -->|fail| Fix[Fix before merge]
+  Checks -->|pass| Preview[Cloudflare Pages Preview + synthetic data]
+  Preview --> Review[Product/QA review]
+  Review --> Main[Protected main branch]
+  Main --> Release[Manual production approval]
+  Release --> Prod[Cloudflare Pages + production Supabase]
+  Prod --> Monitor[Monitoring, alerting, backup/restore]

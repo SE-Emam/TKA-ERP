@@ -1,0 +1,21 @@
+# Local dependencies and build outputs
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.tmp/
+.agent04-postgres-test/
+
+# Environment files and credentials
+.env/
+.env
+.env.*
+!.env.example
+
+# Local Supabase state and generated logs
+supabase/.temp/
+*.log
+
+# Finder metadata
+.DS_Store
