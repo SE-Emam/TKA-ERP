@@ -125,6 +125,7 @@
 
 - **W3-H Backend hardening:** أُغلق DB-02 (نطاق `supervisor_grants`)، DB-03 (دورة حياة الحضور)، DB-05 (افتراضي اللغة)، DB-06 (اعتماد التقييم) عبر migration ثانية إضافية واختبارات انحدار. `sh database/tests/run-local.sh` ناجح (exit 0).
 - **W-SEC-01 Security Hardening & PII Isolation:** تم إغلاق الثغرات الحرجة وعزل PII محلياً وعبر السحابة، واجتياز حزمة الاختبارات المحلية والسحابية كاملة.
+- **W-APP-02 App Shell, Auth Routing & Live Workspaces:** توحيد غلاف التطبيق كاملاً (SPA)، بناء توجيه وحماية المسارات حسب الدور، فصل إصدار الشهادات عن التحقق العام، وربط مساحات العمل بالبيانات الحية من Supabase.
 
 ---
 
@@ -185,3 +186,64 @@
 
 **BLOCKERS**  
 لا يوجد. تم استيفاء كافة المعايير والضوابط بالكامل.
+
+---
+
+### [W-APP-02] — توحيد غلاف التطبيق (App Shell) وتوجيه الصلاحيات وربط مساحات العمل بالبيانات الحية
+
+**RESULT**  
+- توحيد غلاف التطبيق وإلغاء أي تحويلات قسرية كاملة للصفحة (`window.location.replace` و `/web/*.html`) لتصبح تجربة أحادية الصفحة (SPA) متكاملة وثنائية اللغة (عربي/إنجليزي) متوافقة تماماً مع القالب البصري المعتمد.
+- تعزيز موفر المصادقة `AuthProvider` لاستخراج الأدوار الفعلية للمستخدم من جدول `user_roles` وتحديد الدور ذي الأولوية (`admin` > `supervisor` > `trainer` > `guardian` > `student`) وتخزين الأدوار المتعددة `userRoles`.
+- بناء مكون حماية المسارات `ProtectedRoute` لمنع وصول غير المصرح لهم وتوجيههم لصفحة الدخول مع رسائل تنبيه واضحة، مع فحص صلاحيات الأدوار المحددة.
+- تحسين صفحة الدخول `LoginPage` لدعم التوجيه التلقائي المباشر لمساحة عمل كل مستخدم حسب دوره عند تسجيل الدخول بنجاح، وتضمين تنبيهات المسارات المحمية وحالات التحميل.
+- إضافة زر تسجيل الخروج `Logout` في الهيدر والفوتر مع إظهار البريد الإلكتروني وشارة الدور الحالي، متصلاً بإجراء `signOut`.
+- تخصيص مسار `/certificate` حصرياً للتحقق العام من الشهادات (`CertificateLookupPage`) عبر RPC المعتمد `public_certificate_lookup` مع بطاقة نتيجة نظيفة وخالية من PII، ونقل نموذج إصدار الشهادات الحصري للإدارة والمشرفين إلى مساحة العمل الإدارية `/admin/certificates` مع فحص التقييمات المؤهلة (الدرجة ≥ 75، معتمد، نهائي) وتكامل Edge Function (`issue-certificate-google`).
+- ربط مساحات العمل الأكاديمية والإدارية (`RoleWorkspace` و `AdminWorkspace`) باستعلامات Supabase الحية (`enrollments`, `assessments`, `trainer_assignments`, `lessons`, `guardian_links`, `admissions`, `courses`, `groups`, `profiles`, `user_roles`) مع عرض حالات `StatusPanel` (loading, empty, error) وشريط بحث وتصفية فوري.
+- الحفاظ على سلامة البصمة البصرية 39/39 OK مع تحديث بصمة `src/app/App.tsx` المصرح بها فقط.
+
+**CHANGES**  
+1. `src/features/auth/AuthProvider.tsx`:
+   - استعلام جدول `user_roles` النشط (`revoked_at is null`) وجدول `profiles`.
+   - تطبيق مصفوفة أولوية الأدوار وترقية حالة المستخدم إلى `userRole` و `userRoles`.
+   - إتاحة `userRole` و `userRoles` و `signOut` عبر `useAuth()`.
+2. `src/features/auth/ProtectedRoute.tsx`:
+   - مكون لحراسة المسارات بناءً على حالة المصادقة والأدوار المسموحة (`allowedRoles`).
+   - توجيه المستخدم غير المسجل إلى صفحة تسجيل الدخول مع حفظ المسار ورسالة تنبيه.
+   - عرض شاشة عدم التصريح للمستخدمين غير المخولين.
+3. `src/features/auth/LoginPage.tsx`:
+   - توجيه تلقائي ذكي بعد تسجيل الدخول حسب الدور الأكاديمي للمستخدم.
+   - استقبال وتأكيد تنبيهات التحويل من المسارات المحمية.
+   - دعم مؤشرات التحميل والرسائل ثنائية اللغة.
+4. `src/pages/HomePage.tsx` و `src/pages/AboutPage.tsx`:
+   - مكونات React SPA ثنائية اللغة تطابق القالب البصري بالكامل وتستبدل التحويلات الثابتة.
+5. `src/main.tsx`:
+   - إزالة التحويلات القسرية وتشغيل تطبيق SPA عبر `App`.
+6. `src/app/App.tsx`:
+   - استبدال الروابط الثابتة الخارجية بروابط `Link` داخلية لمسارات `/admissions` و `/certificate` و `/login`.
+   - دمج زر الخروج وعرض هوية المستخدم ودوره في الهيدر والفوتر.
+   - تطبيق `ProtectedRoute` على مسارات `/admin/*` و `/student/*` و `/trainer/*` و `/guardian/*` و `/supervisor/*`.
+   - تحديث بصمة الملف في `17-visual-baseline.sha256`.
+7. `src/features/certificates/CertificateLookupPage.tsx` و `src/features/certificates/CertificateIssuePage.tsx`:
+   - تخصيص `/certificate` للبحث العام فقط بدون جمع أو عرض بيانات شخصية حساسة.
+   - نقل وإعادة هيكلة إصدار الشهادات الأكاديمية تحت `/admin/certificates`.
+8. `src/features/workspaces/RoleWorkspace.tsx`:
+   - ربط صفحات الطلاب والمدربين وأولياء الأمور والمشرفين باستعلامات حية من الجداول المعتمدة (`enrollments`, `assessments`, `attendance_records`, `trainer_assignments`, `lessons`, `guardian_links`, `admissions`, `groups`, `supervisor_grants`).
+   - استخدام `StatusPanel` لحالات التحميل والفراغ والأخطاء، وتضمين شريط بحث فوري.
+9. `src/features/admin/AdminWorkspace.tsx`:
+   - استعلام الإحصاءات الحية (Overview counts) والجداول الإدارية (Users, Students, Admissions, Courses, Groups).
+   - عرض التقييمات المؤهلة للإصدار وتضمين نموذج إصدار الشهادات المعتمد.
+
+**VALIDATION**  
+1. البصمة البصرية:
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit code 0 (39/39 OK).
+2. فحص الأنواع الصارم:
+   `npm run typecheck` ➔ exit code 0.
+3. بناء الإنتاج:
+   `npm run build` ➔ exit code 0 (`✓ built in 802ms`).
+4. مصفوفة اختبارات RLS والتفويض:
+   `npm test` ➔ 15 / 15 cases PASSED.
+5. اختبارات قاعدة البيانات المحلية والنزاهة:
+   `sh database/tests/run-local.sh` ➔ exit code 0 (database verification passed).
+
+**BLOCKERS**  
+لا يوجد. تم استيفاء متطلبات الغلاف والتوجيه والمصادقة والشهادات ومساحات العمل الحية بالكامل.
