@@ -319,3 +319,33 @@
 
 **BLOCKERS**  
 لا يوجد. تم استيفاء معايير القبول والتسليم المعماري بالكامل.
+
+---
+
+### [W-SEC-01] — التدقيق السيبراني الهجومي والتحصين النهائي (Red-Team Audits & Defiant-9B Remediation)
+
+**RESULT**  
+- تم إخضاع النظام لثلاثة نماذج تدقيق واختراق سيبراني هجومية مستقلة (`hotdogs-cyber:latest`, `baron-llama:latest`, `defiant-9b:latest`).
+- كشف نموذج `defiant-9b` عن ثغرة تدافع نظري (TOCTOU) في فحص سقف الأعذار (حد أقصى 3) في حال تزامن طلبين لنفس الطالب والمجموعة.
+- تم فوراً تحصين دالة `record_attendance` عبر إضافة قفل استشاري للمعاملة:
+  `perform pg_advisory_xact_lock(hashtext('attendance_excuse:' || v_group_id::text || ':' || p_student_id::text));`
+- إعادة الفحص من النموذج أصدرت قرار الاعتماد النهائي: **`[APPROVED] — Production Deployment Cleared`**.
+
+**CHANGES**  
+1. `supabase/migrations/20261110000000_mutative_workflow_rpcs.sql`:
+   - إضافة قفل استشاري معاملاتي (`pg_advisory_xact_lock`) في دالة `record_attendance` لمنع تجاوز سقف الأعذار بالتدافع المتزامن.
+2. `defiant-cyber-report.md`:
+   - توثيق التقرير الشامل لنموذج Defiant-9B متضمناً التحليل والتقييم وقرار الاعتماد الإنتاجي.
+3. `scripts/run-defiant-*.ts`:
+   - أدوات اختبار وفحص الاختراق المؤتمتة عبر `/v1/chat/completions`.
+
+**VALIDATION**  
+1. البصمة البصرية: `shasum -a 256 -c 17-visual-baseline.sha256` ➔ **39/39 OK**.
+2. فحص الأنواع: `npm run typecheck` ➔ **0 errors**.
+3. بناء الإنتاج: `npm run build` ➔ **0 warnings / 764ms**.
+4. مصفوفة الصلاحيات السحابية: `npm test` ➔ **15/15 cases PASS**.
+5. اختبار النزاهة والتدافع المحلي: `sh database/tests/run-local.sh` ➔ **PASS**.
+6. قرار نموذج الفحص السيبراني: `defiant-9b` ➔ **APPROVED**.
+
+**BLOCKERS**  
+لا يوجد أي بنود معلقة. المنظومة في حالة اكتمال وجاهزية إنتاجية تامة.
