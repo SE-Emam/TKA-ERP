@@ -333,17 +333,67 @@ const roleDetails: Record<WorkspaceRole, { title: string; basePath: string }> = 
   supervisor: { title: 'مساحة المشرف', basePath: '/supervisor' },
 };
 
-function DemoTable({ columns, rows }: { columns: string[]; rows: string[][] }) {
-  const { t } = useLocale();
+function DemoTable({
+  columns,
+  rows,
+  loading = false,
+  error = null,
+}: {
+  columns: string[];
+  rows: string[][];
+  loading?: boolean;
+  error?: string | null;
+}) {
+  const { t, locale } = useLocale();
 
   return (
     <div className="role-table-card">
       <div className="role-table-scroll" role="region" aria-label={t('سجلات توضيحية')} tabIndex={0}>
         <table className="role-table">
           <caption>{t('بيانات توضيحية فقط')}</caption>
-          <thead><tr>{columns.map((column) => <th scope="col" key={column}>{t(column)}</th>)}</tr></thead>
+          <thead>
+            <tr>
+              {columns.map((column) => (
+                <th scope="col" key={column}>
+                  {t(column)}
+                </th>
+              ))}
+            </tr>
+          </thead>
           <tbody>
-            {rows.map((row) => <tr key={row[0]}>{row.map((cell, index) => <td key={`${row[0]}-${index}`}>{t(cell)}</td>)}</tr>)}
+            {loading ? (
+              [1, 2, 3].map((idx) => (
+                <tr key={`skeleton-${idx}`} className="table-skeleton-row">
+                  {columns.map((col, cIdx) => (
+                    <td key={`skeleton-${idx}-${cIdx}`}>
+                      <div className="table-skeleton-bar" style={{ width: `${65 + ((idx + cIdx) % 3) * 15}%` }} />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : error ? (
+              <tr>
+                <td className="table-error-cell" colSpan={columns.length} role="alert">
+                  ⚠️ {error}
+                </td>
+              </tr>
+            ) : rows.length > 0 ? (
+              rows.map((row) => (
+                <tr key={row[0]}>
+                  {row.map((cell, index) => (
+                    <td key={`${row[0]}-${index}`}>{t(cell)}</td>
+                  ))}
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td className="table-empty-cell" colSpan={columns.length}>
+                  <span className="table-empty-icon" aria-hidden="true">📭</span>
+                  <p className="table-empty-title">{locale === 'ar' ? 'لا توجد سجلات حالياً' : 'No records currently'}</p>
+                  <p className="table-empty-desc">{locale === 'ar' ? 'لم يتم العثور على أية بيانات في هذا القسم.' : 'No data found in this section.'}</p>
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

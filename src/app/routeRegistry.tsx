@@ -1,4 +1,11 @@
 import type { ReactNode } from 'react';
+import {
+  ProgramsPage,
+  ProgramDetailPage,
+  AdmissionsPage,
+  PrivacyPage,
+  programs,
+} from './publicPages';
 
 export interface AppRoute {
   path: string;
@@ -7,40 +14,18 @@ export interface AppRoute {
   element: ReactNode;
 }
 
-function RoutePlaceholder({ title }: { title: string }) {
-  return (
-    <>
-      <section className="page-banner">
-        <div className="wrap">
-          <h1>{title}</h1>
-        </div>
-      </section>
-      <section className="section">
-        <div className="wrap">
-          <p className="form-footnote">This page is not active yet. Its content and workflow will be added in the assigned delivery phase.</p>
-        </div>
-      </section>
-    </>
-  );
-}
-
-export const programRoutes: AppRoute[] = [
-  { path: '/tech-makers', label: 'Tech Makers', title: 'Tech Makers', element: <RoutePlaceholder title="Tech Makers" /> },
-  { path: '/techno-math', label: 'Techno Math', title: 'Techno Math', element: <RoutePlaceholder title="Techno Math" /> },
-  { path: '/tech-english', label: 'Tech English', title: 'Tech English', element: <RoutePlaceholder title="Tech English" /> },
-  { path: '/digitalization', label: 'Digitalization', title: 'Digitalization', element: <RoutePlaceholder title="Digitalization" /> },
-  { path: '/free-courses', label: 'Free Courses', title: 'Free Courses', element: <RoutePlaceholder title="Free Courses" /> },
-];
+export const programRoutes: AppRoute[] = programs.map((p) => ({
+  path: `/${p.id}`,
+  label: p.title.en,
+  title: p.title.en,
+  element: <ProgramDetailPage programId={p.id} />,
+}));
 
 export const publicRoutes: AppRoute[] = [
-  { path: '/programs', label: 'Programs', title: 'Programs', element: <RoutePlaceholder title="Programs" /> },
+  { path: '/programs', label: 'Programs', title: 'Programs', element: <ProgramsPage /> },
   ...programRoutes,
-  { path: '/admissions', label: 'Admissions', title: 'Admissions', element: <RoutePlaceholder title="Admissions" /> },
-  { path: '/certificate', label: 'Certificate', title: 'Certificate', element: <RoutePlaceholder title="Certificate" /> },
-  { path: '/login', label: 'Login', title: 'Login', element: <RoutePlaceholder title="Login" /> },
-  { path: '/privacy', label: 'Privacy', title: 'Privacy', element: <RoutePlaceholder title="Privacy" /> },
+  { path: '/admissions', label: 'Admissions', title: 'Admissions', element: <AdmissionsPage /> },
+  { path: '/privacy', label: 'Privacy', title: 'Privacy', element: <PrivacyPage /> },
 ];
 
-// Domain agents add authenticated destinations after the auth and access contracts exist.
-// Keeping this registry separate prevents public routes from implying authenticated access.
 export const authenticatedRoutes: AppRoute[] = [];

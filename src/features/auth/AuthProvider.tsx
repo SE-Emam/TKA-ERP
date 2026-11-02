@@ -2,12 +2,20 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase/client';
 
+export type AppRole = 'admin' | 'supervisor' | 'trainer' | 'guardian' | 'student';
+
+const ROLE_PRIORITY: AppRole[] = ['admin', 'supervisor', 'trainer', 'guardian', 'student'];
+
 interface AuthContextValue {
   session: Session | null;
   user: User | null;
+  userRole: string | null;
+  role: string | null;
+  userRoles: string[];
+  displayName: string | null;
   loading: boolean;
   configured: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signIn: (email: string, password: string) => Promise<{ error: string | null; role: string | null; userRole: string | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -15,19 +23,73 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const [userRoles, setUserRoles] = useState<string[]>([]);
+  const [displayName, setDisplayName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  async function loadUserData(userId: string) {
+    if (!supabase) return { role: null, roles: [], displayName: null };
+    try {
+      const [rolesRes, profileRes] = await Promise.all([
+        supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', userId)
+          .is('revoked_at', null),
+        supabase
+          .from('profiles')
+          .select('display_name')
+          .eq('id', userId)
+          .maybeSingle(),
+      ]);
+
+      const fetchedRoles = (rolesRes.data ?? []).map((r) => r.role as string);
+      let primaryRole: string | null = null;
+      for (const priority of ROLE_PRIORITY) {
+        if (fetchedRoles.includes(priority)) {
+          primaryRole = priority;
+          break;
+        }
+      }
+      if (!primaryRole && fetchedRoles.length > 0) {
+        primaryRole = fetchedRoles[0];
+      }
+
+      const fetchedName = profileRes.data?.display_name ?? null;
+      setUserRole(primaryRole);
+      setUserRoles(fetchedRoles);
+      setDisplayName(fetchedName);
+      return { role: primaryRole, roles: fetchedRoles, displayName: fetchedName };
+    } catch {
+      setUserRole(null);
+      setUserRoles([]);
+      setDisplayName(null);
+      return { role: null, roles: [], displayName: null };
+    }
+  }
 
   useEffect(() => {
     if (!supabase) {
       setLoading(false);
       return;
     }
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
+      if (data.session?.user) {
+        await loadUserData(data.session.user.id);
+      }
       setLoading(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, next) => {
       setSession(next);
+      if (next?.user) {
+        await loadUserData(next.user.id);
+      } else {
+        setUserRole(null);
+        setUserRoles([]);
+        setDisplayName(null);
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -35,17 +97,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => ({
     session,
     user: session?.user ?? null,
+    userRole,
+    role: userRole,
+    userRoles,
+    displayName,
     loading,
     configured: Boolean(supabase),
     signIn: async (email, password) => {
-      if (!supabase) return { error: 'Supabase is not configured.' };
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      return { error: error?.message ?? null };
+      if (!supabase) return { error: 'Supabase is not configured.', role: null, userRole: null };
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return { error: error.message, role: null, userRole: null };
+      let fetchedRole: string | null = null;
+      if (data?.user) {
+        const res = await loadUserData(data.user.id);
+        fetchedRole = res.role;
+      }
+      return { error: null, role: fetchedRole, userRole: fetchedRole };
     },
     signOut: async () => {
+      setSession(null);
+      setUserRole(null);
+      setUserRoles([]);
+      setDisplayName(null);
       if (supabase) await supabase.auth.signOut();
     },
-  }), [session, loading]);
+  }), [session, userRole, userRoles, displayName, loading]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

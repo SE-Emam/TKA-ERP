@@ -23,6 +23,13 @@
 .role-table th{background:var(--paper);color:var(--ink);font-weight:800}
 .role-table td{color:var(--muted)}
 .role-table tr:last-child td{border-bottom:0}
+.role-table .table-skeleton-row td{padding:16px 18px}
+.role-table .table-skeleton-bar{height:14px;border-radius:4px;background:linear-gradient(90deg,#f0f0eb 25%,#e4e4dd 50%,#f0f0eb 75%);background-size:200% 100%;animation:tableSkeletonShimmer 1.5s infinite}
+.role-table .table-empty-cell{padding:36px 20px;text-align:center}
+.role-table .table-empty-icon{font-size:32px;display:block;margin-bottom:8px}
+.role-table .table-empty-title{font-size:14px;font-weight:700;color:var(--ink);margin:0 0 4px}
+.role-table .table-empty-desc{font-size:12px;color:var(--muted);margin:0}
+.role-table .table-error-cell{padding:24px 20px;text-align:center;background:#fdf2f2;color:#9b1c1c;font-size:13px;font-weight:600}
 .role-nav a:focus-visible,.role-table-scroll:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(max-width:900px){.role-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.role-demo-notice{display:grid;gap:4px}.role-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.role-nav a{padding:8px;font-size:11px}.role-nav .role-return-link{margin-inline-start:0}.role-section{padding-top:30px}.role-cards{grid-template-columns:1fr;gap:9px}}

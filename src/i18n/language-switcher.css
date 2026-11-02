@@ -2,3 +2,19 @@
 .footer-language a{text-decoration:underline;text-underline-offset:3px}
 .footer-language a:hover{color:#fff}
 .footer-language [aria-current="true"]{color:#fff;font-weight:800;text-decoration:none}
+
+/* Authenticated Header & User Badge */
+.nav-auth-group{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.nav-user-info{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+[dir="rtl"] .nav-user-info{align-items:flex-start}
+.nav-user-name{font-weight:700;font-size:12px;color:var(--ink);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-user-role{font-size:10px;color:var(--blue);font-weight:800;background:rgba(8,70,237,.08);padding:1px 6px;border-radius:4px;width:fit-content}
+.logout-button{display:inline-grid;place-items:center;min-width:70px;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s ease}
+.logout-button:hover{background:#fdf2f2;border-color:#f8b4b4;color:#9b1c1c;box-shadow:none;transform:none}
+@media(max-width:700px){
+  .nav-user-info{display:none}
+  .logout-button{min-height:32px;padding:0 10px;font-size:11px}
+}
+
+/* Accessibility Focus Outline */
+:focus-visible{outline:3px solid #FEB700;outline-offset:2px}

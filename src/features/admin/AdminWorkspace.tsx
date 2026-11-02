@@ -72,35 +72,91 @@ function countLabel(count: number): LocalePair {
   return { ar: `${count} سجلًا توضيحيًا`, en: `${count} demo records` };
 }
 
-function DemoTable({ caption, columns, rows }: { caption: string; columns: string[]; rows: string[][] }) {
-  const { t, tr } = useLocale();
+function DemoTable({
+  caption,
+  columns,
+  rows,
+  loading = false,
+  error = null,
+}: {
+  caption: string;
+  columns: string[];
+  rows: string[][];
+  loading?: boolean;
+  error?: string | null;
+}) {
+  const { t, tr, locale } = useLocale();
   const searchId = useId();
   const [query, setQuery] = useState('');
-  const filteredRows = rows.filter((row) => row.some((value) => value.toLocaleLowerCase().includes(query.toLocaleLowerCase())));
+  const filteredRows = rows.filter((row) =>
+    row.some((value) => value.toLocaleLowerCase().includes(query.toLocaleLowerCase())),
+  );
 
   return (
     <div className="admin-table-card">
       <div className="admin-table-toolbar">
-        <label htmlFor={searchId}>{t('بحث داخل بيانات العرض')}<input
+        <label htmlFor={searchId}>
+          {t('بحث داخل بيانات العرض')}
+          <input
             id={searchId}
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('اكتب كلمة للبحث')}
+            disabled={loading}
           />
         </label>
-        <span role="status">{tr(countLabel(filteredRows.length))}</span>
+        <span role="status">{loading ? (locale === 'ar' ? 'جارٍ التحميل…' : 'Loading…') : tr(countLabel(filteredRows.length))}</span>
       </div>
       <div className="admin-table-scroll" role="region" aria-label={t(caption)} tabIndex={0}>
         <table className="admin-table">
           <caption>{t(caption)}</caption>
-          <thead><tr>{columns.map((column) => <th key={column} scope="col">{t(column)}</th>)}</tr></thead>
+          <thead>
+            <tr>
+              {columns.map((column) => (
+                <th key={column} scope="col">
+                  {t(column)}
+                </th>
+              ))}
+            </tr>
+          </thead>
           <tbody>
-            {filteredRows.map((row) => (
-              <tr key={row[0]}>{row.map((value, index) => <td key={`${row[0]}-${index}`}>{t(value)}</td>)}</tr>
-            ))}
-            {filteredRows.length === 0 && (
-              <tr><td className="admin-table-empty" colSpan={columns.length}>{t('لا توجد نتائج مطابقة في بيانات العرض.')}</td></tr>
+            {loading ? (
+              [1, 2, 3].map((idx) => (
+                <tr key={`skeleton-${idx}`} className="table-skeleton-row">
+                  {columns.map((col, cIdx) => (
+                    <td key={`skeleton-${idx}-${cIdx}`}>
+                      <div className="table-skeleton-bar" style={{ width: `${60 + ((idx + cIdx) % 3) * 15}%` }} />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : error ? (
+              <tr>
+                <td className="table-error-cell" colSpan={columns.length} role="alert">
+                  ⚠️ {error}
+                </td>
+              </tr>
+            ) : filteredRows.length > 0 ? (
+              filteredRows.map((row) => (
+                <tr key={row[0]}>
+                  {row.map((value, index) => (
+                    <td key={`${row[0]}-${index}`}>{t(value)}</td>
+                  ))}
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td className="table-empty-cell" colSpan={columns.length}>
+                  <span className="table-empty-icon" aria-hidden="true">📭</span>
+                  <p className="table-empty-title">{locale === 'ar' ? 'لا توجد سجلات مطابقة' : 'No matching records'}</p>
+                  <p className="table-empty-desc">
+                    {query
+                      ? (locale === 'ar' ? 'جرب تعديل مصطلح البحث للعثور على النتائج المطلوبة.' : 'Try adjusting your search terms to find what you are looking for.')
+                      : (locale === 'ar' ? 'لا توجد بيانات متاحة في هذا الجدول حالياً.' : 'No data available in this table right now.')}
+                  </p>
+                </td>
+              </tr>
             )}
           </tbody>
         </table>

@@ -1,26 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../web/assets/logo-blue-header.png';
 import footerLogo from '../../web/assets/logo-white-header.png';
 import { AdminWorkspace } from '../features/admin/AdminWorkspace';
-import { CertificateIssuePage } from '../features/certificates/CertificateIssuePage';
-import { AuthProvider } from '../features/auth/AuthProvider';
+import { CertificateLookupPage } from '../features/certificates/CertificateLookupPage';
+import { AuthProvider, useAuth } from '../features/auth/AuthProvider';
 import { LoginPage } from '../features/auth/LoginPage';
+import { ProtectedRoute } from '../features/auth/ProtectedRoute';
 import { RoleWorkspace } from '../features/workspaces/RoleWorkspace';
 import { detectLocale, isLocale, LocaleProvider, LOCALES, rememberLocale, useLocale } from '../i18n/locale';
 import { ui } from '../i18n/ui';
+import { HomePage } from '../pages/HomePage';
+import { AboutPage } from '../pages/AboutPage';
 import { authenticatedRoutes, programRoutes, publicRoutes } from './routeRegistry';
 import '../i18n/language-switcher.css';
-
-const STATIC_PATHS = new Set(['/', '/about']);
-
-/** Hands the home and about routes back to the protected static design pages. */
-function StaticRedirect({ to }: { to: string }) {
-  useEffect(() => {
-    window.location.replace(to);
-  }, [to]);
-  return null;
-}
 
 function NotFound() {
   const { tr, href } = useLocale();
@@ -38,7 +31,9 @@ function NotFound() {
 
 function AppShell() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { locale, appPath, href, tr } = useLocale();
+  const { user, userRole, signOut } = useAuth();
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [programsOpen, setProgramsOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -49,8 +44,14 @@ function AppShell() {
     setProgramsOpen(false);
   }
 
+  async function handleLogout() {
+    closeNavigation();
+    await signOut();
+    navigate(href('/login'), { replace: true });
+  }
+
   const languageTarget = (next: (typeof LOCALES)[number]) => {
-    if (appPath === '/') return '/';
+    if (appPath === '/') return `/${next}`;
     return `/${next}${appPath}`;
   };
 
@@ -120,28 +121,95 @@ function AppShell() {
                 ))}
               </div>
             </div>
-            <a className="nav-link" href="/web/admissions.html">{tr(ui.admissions)}</a>
-            <a className="nav-link" href="/web/certificate.html">{tr(ui.certificate)}</a>
+            <Link className="nav-link" to={href('/admissions')} onClick={closeNavigation}>{tr(ui.admissions)}</Link>
+            <Link className="nav-link" to={href('/certificate')} onClick={closeNavigation}>{tr(ui.certificate)}</Link>
           </nav>
-          <a className="login-button" href="/web/login.html" onClick={closeNavigation}>{tr(ui.login)}</a>
+
+          {user ? (
+            <div className="header-auth-actions" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+              <span
+                className="header-user-info"
+                title={`${user.email ?? ''} (${userRole ?? 'user'})`}
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: 'var(--ink)',
+                  maxWidth: 120,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  display: 'inline-block',
+                }}
+              >
+                {user.email?.split('@')[0]} ({userRole ?? 'user'})
+              </span>
+              <button
+                className="login-button logout-button"
+                type="button"
+                onClick={handleLogout}
+                style={{ cursor: 'pointer', border: 0 }}
+              >
+                {locale === 'ar' ? 'خروج' : 'Logout'}
+              </button>
+            </div>
+          ) : (
+            <Link className="login-button" to={href('/login')} onClick={closeNavigation}>{tr(ui.login)}</Link>
+          )}
         </div>
       </header>
 
       <main id="main-content" tabIndex={-1}>
         <Routes location={{ ...location, pathname: appPath }}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={<AboutPage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/certificate" element={<CertificateIssuePage />} />
+          <Route path="/certificate" element={<CertificateLookupPage />} />
           {publicRoutes.filter((r) => r.path !== '/login' && r.path !== '/certificate').map((route) => (
             <Route key={route.path} path={route.path} element={route.element} />
           ))}
           {authenticatedRoutes.map((route) => (
             <Route key={route.path} path={route.path} element={route.element} />
           ))}
-          <Route path="/admin/*" element={<AdminWorkspace />} />
-          <Route path="/student/*" element={<RoleWorkspace />} />
-          <Route path="/trainer/*" element={<RoleWorkspace />} />
-          <Route path="/guardian/*" element={<RoleWorkspace />} />
-          <Route path="/supervisor/*" element={<RoleWorkspace />} />
+          <Route
+            path="/admin/*"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'supervisor']}>
+                <AdminWorkspace />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/student/*"
+            element={
+              <ProtectedRoute allowedRoles={['student', 'admin']}>
+                <RoleWorkspace />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/trainer/*"
+            element={
+              <ProtectedRoute allowedRoles={['trainer', 'admin']}>
+                <RoleWorkspace />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/guardian/*"
+            element={
+              <ProtectedRoute allowedRoles={['guardian', 'admin']}>
+                <RoleWorkspace />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/supervisor/*"
+            element={
+              <ProtectedRoute allowedRoles={['supervisor', 'admin']}>
+                <RoleWorkspace />
+              </ProtectedRoute>
+            }
+          />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
@@ -164,9 +232,27 @@ function AppShell() {
               </div>
               <div>
                 <p className="footer-label">{tr(ui.quickLinks)}</p>
-                <a href="/web/admissions.html">{tr(ui.admissions)}</a>
-                <a href="/web/certificate.html">{tr(ui.certificate)}</a>
-                <a href="/web/login.html">{tr(ui.login)}</a>
+                <Link to={href('/admissions')} onClick={closeNavigation}>{tr(ui.admissions)}</Link>
+                <Link to={href('/certificate')} onClick={closeNavigation}>{tr(ui.certificate)}</Link>
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    style={{
+                      background: 'none',
+                      border: 0,
+                      padding: 0,
+                      color: 'inherit',
+                      font: 'inherit',
+                      cursor: 'pointer',
+                      textAlign: 'start',
+                    }}
+                  >
+                    {locale === 'ar' ? 'تسجيل الخروج' : 'Logout'}
+                  </button>
+                ) : (
+                  <Link to={href('/login')} onClick={closeNavigation}>{tr(ui.login)}</Link>
+                )}
               </div>
             </div>
           </div>
@@ -205,10 +291,6 @@ function LocaleGate() {
   }
 
   const appPath = `/${pathname.split('/').slice(2).join('/')}`.replace(/\/$/, '') || '/';
-
-  if (STATIC_PATHS.has(appPath)) {
-    return <StaticRedirect to={appPath} />;
-  }
 
   return (
     <LocaleProvider locale={segment} appPath={appPath}>

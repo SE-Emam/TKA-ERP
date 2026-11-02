@@ -23,4 +23,12 @@ export const ui: Record<string, LocalePair> = {
   backHome: { ar: 'العودة إلى الصفحة الرئيسية', en: 'Back to home' },
   swatchArabic: { ar: 'العربية', en: 'العربية' },
   swatchEnglish: { ar: 'English', en: 'English' },
+  logout: { ar: 'تسجيل الخروج', en: 'Logout' },
+  verifyCertificate: { ar: 'التحقق من الشهادة', en: 'Verify Certificate' },
+  certificateVerification: { ar: 'التحقق من الشهادات', en: 'Certificate Verification' },
+  roleAdmin: { ar: 'مدير', en: 'Admin' },
+  roleSupervisor: { ar: 'مشرف', en: 'Supervisor' },
+  roleStudent: { ar: 'طالب', en: 'Student' },
+  roleTrainer: { ar: 'مدرب', en: 'Trainer' },
+  roleGuardian: { ar: 'ولي أمر', en: 'Guardian' },
 };
