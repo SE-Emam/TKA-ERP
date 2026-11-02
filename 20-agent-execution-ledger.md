@@ -273,15 +273,15 @@
 **CHANGES**  
 1. `supabase/migrations/20261110000000_mutative_workflow_rpcs.sql`:
    - دوال خادم آمنة بصلاحيات `SECURITY DEFINER` مع فحص داخلي صارم للمصادقة والتفويض:
-     * `public.approve_admission_and_enroll(p_admission_id uuid, p_group_id uuid)`
-     * `public.reject_admission(p_admission_id uuid, p_reason_code text)`
-     * `public.request_admission_correction(p_admission_id uuid, p_notes text)`
-     * `public.record_attendance(p_lesson_id uuid, p_student_id uuid, p_status text, p_excused boolean)`
-     * `public.approve_lesson_attendance(p_lesson_id uuid)`
-     * `public.record_assessment(p_enrollment_id uuid, p_score numeric, p_component_scores jsonb, p_is_final boolean, p_approve boolean, p_notes text)`
-     * `public.approve_assessment(p_assessment_id uuid)`
-     * `public.create_manual_due(p_enrollment_id uuid, p_amount_minor bigint, p_currency text, p_due_on date)`
-     * `public.record_payment(p_due_id uuid, p_amount_minor bigint, p_currency text, p_method text, p_idempotency_key text, p_collected_by uuid)`
+     * `public.approve_and_enroll_admission(p_admission_id uuid, p_group_id uuid)`: اعتماد طلب القبول وتسكين الطالب فوراً في المجموعة والتسجيل.
+     * `public.approve_admission(p_admission_id uuid, p_decision text, p_reason_code text)`: رفض الطلب مع تسجيل رمز سبب الرفض المعتمد.
+     * `public.request_admission_correction(p_admission_id uuid, p_notes text)`: طلب تصحيح واستكمال بيانات مع توليد توكن تصحيح وتمديد 7 أيام.
+     * `public.record_attendance(p_lesson_id uuid, p_student_id uuid, p_status text, p_excuse_reason text default null)`: رصد الحضور (حاضر، غائب، معتذر) مع قيد حد أقصى 3 أعذار لكل طالب بالمجموعة.
+     * `public.approve_lesson_attendance(p_lesson_id uuid)`: اعتماد وتجميد حضور المحاضرة وقفله نهائياً دون رجعة.
+     * `public.record_assessment(p_enrollment_id uuid, p_score numeric, p_component_scores jsonb default '{}'::jsonb, p_is_final boolean default false, p_approve boolean default false, p_notes text default null)`: رصد التقييم ودرجات المكونات (حضور 20، مهام 40، اختبار 40).
+     * `public.approve_assessment(p_assessment_id uuid)`: اعتماد التقييم النهائي كإجراء حصين أحادي الاتجاه.
+     * `public.create_manual_due(p_enrollment_id uuid, p_amount_minor bigint, p_currency text, p_due_on date, p_subscription_period text default 'monthly')`: إنشاء استحقاق يدوي حصرياً بالعملات المعتمدة (EGP, SAR, AED).
+     * `public.record_payment(p_due_id uuid, p_amount_minor bigint, p_currency text, p_method text, p_idempotency_key text, p_collected_by uuid default null)`: سداد كامل ذري مع منع التكرار (Idempotency Key) وتحويل آمن لأنواع الدفع المعتمدة.
    - ضبط امتيازات التنفيذ وحظر الوصول العام ومنح `EXECUTE` حصرياً لدور `authenticated`.
 2. `src/features/admissions/AdmissionsActionManager.tsx`:
    - مكون تفاعلي لمراجعة طلبات القبول، اختيار المجموعة المناسبة للتسكين، أزرار القبول والتسكين، الرفض، وطلب الاستكمال مع تنبيهات وتحديث تلقائي للقائمة.
