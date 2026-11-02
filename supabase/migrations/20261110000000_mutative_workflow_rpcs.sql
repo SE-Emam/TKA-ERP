@@ -131,6 +131,13 @@ begin
     from public.attendance_records
     where lesson_id = p_lesson_id and student_id = p_student_id;
 
+  if p_status = 'excused' then
+    -- Defiant-9B Audit finding mitigation:
+    -- Serialize excuse count validation per (group_id, student_id) via transaction advisory lock
+    -- to completely prevent TOCTOU concurrent excuse threshold bypass.
+    perform pg_advisory_xact_lock(hashtext('attendance_excuse:' || v_group_id::text || ':' || p_student_id::text));
+  end if;
+
   if v_existing.id is not null then
     if v_existing.approved_at is not null then
       raise exception 'attendance_frozen: سجل الحضور معتمد ومقفل ولا يمكن تعديله';
