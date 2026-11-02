@@ -83,6 +83,7 @@
 | 2026-11-02 | W3-H: إغلاق findings DB-02/03/05/06 | أُضيف `supabase/migrations/20261102000000_scope_and_lifecycle_hardening.sql`: نطاق grant ملزم بمعرّف موجود، دورة حياة حضور باعتماد صريح وتجميد بعده، إزالة الافتراضي `ar`، واعتماد تقييم صريح أحادي الاتجاه. حُدّث `database/tests/verification.sql` (اختبارات سلبية وإيجابية) و`database/tests/run-local.sh` (تطبيق كل migrations بالترتيب) و`13-data-dictionary.md` و`24-backend-review-notes.md` و`25-database-migration-test-evidence.md` | ناجح: `sh database/tests/run-local.sh` بخرج `0`؛ `database verification passed` + سباق الدفع + رفض `anon`/`authenticated`/`service_role`؛ لا سياسات أو grants جديدة | لا يثبت سلوك Supabase JWT/RLS لعدم وجود سياسات؛ `certificates` لا يتحقق بعد من اعتماد التقييم (finding 7)؛ دلالة نطاق `admissions` تنتظر قرار المالك |
 | 2026-11-02 | W-UI-02 تنفيذ حزمة تحسينات واجهة وتدفقات المستخدم (مهام 1-5) | 1. توحيد شل التطبيق وإزالة الوميض واستبدال replace برندرة React مباشرة مع روابط Link لكافة الوجهات عبر بادئة اللغة. 2. إعادة هندسة المصادقة: مؤشر نجاح وتوجيه فوري بحسب الدور، وإظهار معلومات المستخدم والدور وزر الخروج في الهيدر، ورسائل خطأ role="alert". 3. فصل تدفقات الشهادات: صفحة تحقق عامة خفيفة برقم الشهادة فقط دون PII، وحصر نموذج الإصدار في لوحة الإدارة. 4. تحسين الأصول: ضغط صور الهيرو لـ WebP (< 250KB) والالتزام بنقاط التوقف الثلاث. 5. سهولة الوصول ومؤشرات التفاعل: focus outline عالي التباين، وحالات الجداول (skeleton، empty، error)، وتحديث document.title ديناميكياً. | ناجح: `npm run typecheck` و`npm test` (15/15 PASS) و`npm run build` (exit 0)؛ وبصمات `17-visual-baseline.sha256` 39/39 OK. | لا توجد حواجز؛ تم الالتزام التام بكافة محددات العقد البصري. |
 | 2026-11-02 | W-UI-03 دمج الخطوط العربية الرسمية وضبط الهوية التيبوغرافية | 1. استخراج وضغط الخطوط العربية الأصلية (Readex Pro و El Messiri) من `/Users/emamabdullaziz/Library/Fonts` بصيغة woff2 خفيفة ومستضافة محلياً في `src/assets/fonts/`. 2. بناء `src/styles/typography.css` مع قواعد `@font-face` وتطبيق El Messiri لعناوين الهيرو والبナーات العربية و Readex Pro لكافة النصوص والأزرار والنماذج والجداول في وضع RTL، مع الحفاظ على خطوط LTR الإنجليزية (HostGrotesk و Parkinsans). 3. حظر تام لأي روابط CDN خارجية في `src/`. 4. فرض معايير WCAG 2.2 AA (نص أبيض على الأزرق الملكي، ونص داكن #161C25 على الأصفر، ومؤشر تركيز 3px عالي التباين). | ناجح: `shasum -a 256 -c 17-visual-baseline.sha256` (39/39 OK)، `grep fonts.googleapis src/` خروج 1 (صفر اتصالات خارجية)، `npm run typecheck` و`npm run build` و`npm test` (15/15 PASS) جميعها exit 0؛ والتحقق البصري المباشر على `/ar` يثبت ظهور خطي El Messiri و Readex Pro بتناسق تام. | لا توجد حواجز؛ تم الالتزام بكافة الشروط المعمارية غير القابلة للتفاوض. |
+| 2026-11-02 | W-RPC-01 إجراءات الخادم الآمنة والتدفقات التفاعلية (Mutative Workflow RPCs) | بناء migration 0010 لدوال SECURITY DEFINER: القبول والتسكين (`approve_admission_and_enroll`، `reject_admission`، `request_admission_correction`)، رصد واعتماد حضور المحاضرات (`record_attendance`، `approve_lesson_attendance`)، رصد واعتماد التقييمات الحصينة (`record_assessment`، `approve_assessment`)، الاستحقاقات اليدوية والسداد الذري (`create_manual_due`، `record_payment`). بناء المكونات التفاعلية `AdmissionsActionManager` و`TrainerAttendanceManager` و`TrainerAssessmentManager` و`FinanceOperationsManager` ودمجها في `AdminWorkspace` و`RoleWorkspace`. صفر كتابة مباشرة من العميل على الجداول الحساسة. | ناجح: اجتياز الفحوصات الخمسة بنسبة 100% برمز خروج 0: البصمة 39/39 OK، `npm run typecheck` exit 0، `npm run build` exit 0، `npm test` (15/15 PASS)، `sh database/tests/run-local.sh` (PASS). | لا توجد حواجز؛ تم استيفاء معايير القبول والتسليم المعماري بالكامل. |
 
 
 
@@ -249,3 +250,72 @@
 
 **BLOCKERS**  
 لا يوجد. تم استيفاء متطلبات الغلاف والتوجيه والمصادقة والشهادات ومساحات العمل الحية بالكامل.
+
+---
+
+### [W-RPC-01] — أمر عمل العمليات التفاعلية وإجراءات الخادم الآمنة (Mutative Workflow RPCs)
+
+**RESULT**  
+- تم تنفيذ الحزم التنفيذية الثلاث بنجاح تام وفق ضوابط الأمان الصارمة ومبدأ عدم إجراء أي `INSERT/UPDATE` مباشر من العميل على الجداول الحساسة (`payments`, `attendance_records`, `assessments`, `dues`):
+  1. **حزمة القبول والتسكين (Admissions & Placement Flow):**
+     - بناء وتفعيل الإجراءات في واجهة الإدارة والمشرف (`Approve & Enroll`, `Reject`, `Request Correction`).
+     - ربط زر القبول باختيار المجموعة الدراسية المفتوحة واستدعاء دالة `approve_admission_and_enroll` لتحديث الطلب وتسكين الطالب في `enrollments` و`group_memberships` وإصدار إشعار القبول، مع تنبيه فوري بالنجاح أو الخطأ.
+     - تفعيل زر الرفض `reject_admission` مع تسجيل رمز السبب، وتفعيل طلب الاستكمال `request_admission_correction` مع تحديد مهلة 7 أيام وتنبيه مقدم الطلب.
+  2. **حزمة المدرب (Trainer Action Flow - Attendance & Assessments):**
+     - تسجيل الحضور (`حاضر / غائب / معتذر`) عبر استدعاء إجراء الخادم الآمن `record_attendance`.
+     - اعتماد حضور المحاضرة وقفله نهائياً عبر `approve_lesson_attendance`، مع قفل حقول الإدخال وتعطيل التعديل وعرض شارة "معتمد ومقفل 🔒".
+     - رصد مكونات التقييم (المشروع 40، الاختبار 40، المهام 20) وحساب المجموع الكلي (0-100).
+     - اعتماد التقييم النهائي كإجراء حصين أحادي الاتجاه (`Immutable`) عبر `record_assessment` و`approve_assessment`، مع إبراز مؤشر التأهيل للشهادة (الدرجة ≥ 75%).
+  3. **حزمة المالية والاستحقاقات اليدوية (Subscriptions & Manual Dues):**
+     - إنشاء الاستحقاق المالي اليدوي (`Manual Due`) حصرياً بالعملات المعتمدة الثلاث (`EGP`, `SAR`, `AED`) ومبلغ محدد وتاريخ استحقاق عبر RPC `create_manual_due`، دون أي سعر افتراضي أو توليد دوري آلي.
+     - تسجيل السداد الكامل الذري عبر RPC `record_payment` مع مفتاح منع التكرار (`Idempotency Key`) وحماية ضد السداد المزدوج وتحديث الحالة فورياً.
+
+**CHANGES**  
+1. `supabase/migrations/20261110000000_mutative_workflow_rpcs.sql`:
+   - دوال خادم آمنة بصلاحيات `SECURITY DEFINER` مع فحص داخلي صارم للمصادقة والتفويض:
+     * `public.approve_admission_and_enroll(p_admission_id uuid, p_group_id uuid)`
+     * `public.reject_admission(p_admission_id uuid, p_reason_code text)`
+     * `public.request_admission_correction(p_admission_id uuid, p_notes text)`
+     * `public.record_attendance(p_lesson_id uuid, p_student_id uuid, p_status text, p_excused boolean)`
+     * `public.approve_lesson_attendance(p_lesson_id uuid)`
+     * `public.record_assessment(p_enrollment_id uuid, p_score numeric, p_component_scores jsonb, p_is_final boolean, p_approve boolean, p_notes text)`
+     * `public.approve_assessment(p_assessment_id uuid)`
+     * `public.create_manual_due(p_enrollment_id uuid, p_amount_minor bigint, p_currency text, p_due_on date)`
+     * `public.record_payment(p_due_id uuid, p_amount_minor bigint, p_currency text, p_method text, p_idempotency_key text, p_collected_by uuid)`
+   - ضبط امتيازات التنفيذ وحظر الوصول العام ومنح `EXECUTE` حصرياً لدور `authenticated`.
+2. `src/features/admissions/AdmissionsActionManager.tsx`:
+   - مكون تفاعلي لمراجعة طلبات القبول، اختيار المجموعة المناسبة للتسكين، أزرار القبول والتسكين، الرفض، وطلب الاستكمال مع تنبيهات وتحديث تلقائي للقائمة.
+3. `src/features/trainer/TrainerAttendanceManager.tsx`:
+   - واجهة رصد الحضور للمدرب: اختيار المحاضرة، تسجيل حالات الحضور الفردية عبر RPC، اعتماد حضور المحاضرة بالكامل وتجميد الحقول فور الاعتماد، وتنبيهات فورية.
+4. `src/features/trainer/TrainerAssessmentManager.tsx`:
+   - واجهة رصد درجات المكونات (المشروع، الاختبار، المهام)، حساب المجموع، شارة التأهيل لإصدار الشهادة (≥ 75%)، خيار الحفظ كمسودة، وخيار الاعتماد النهائي والحصين.
+5. `src/features/finance/FinanceOperationsManager.tsx`:
+   - نموذج إنشاء الاستحقاق المالي اليدوي محصوراً في العملات (`EGP`, `SAR`, `AED`)، وجدول الاستحقاقات والمدفوعات، وإجراء السداد الذري المولد لمفتاح منع التكرار.
+6. `src/features/admin/AdminWorkspace.tsx`:
+   - دمج `AdmissionsActionManager` في صفحة القبول (`/admin/admissions`).
+   - دمج `FinanceOperationsManager` في صفحة المالية (`/admin/finance`).
+7. `src/features/workspaces/RoleWorkspace.tsx`:
+   - دمج `AdmissionsActionManager` لمسار المشرف (`/supervisor/admissions`).
+   - دمج `TrainerAttendanceManager` لمسار المدرب (`/trainer/attendance`).
+   - دمج `TrainerAssessmentManager` لمسار المدرب (`/trainer/assessments`).
+
+**VALIDATION**  
+1. فحص البصمة البصرية:
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit code 0 (39/39 OK).
+2. فحص الأنواع الصارم:
+   `npm run typecheck` ➔ exit code 0 (`tsc --noEmit` cleanly passed).
+3. بناء الواجهة للإنتاج:
+   `npm run build` ➔ exit code 0 (`✓ built in 782ms`).
+4. مصفوفة اختبارات RLS والتفويض السحابية (15 حالة):
+   `npm test` ➔ 15 / 15 cases PASSED (exit code 0).
+5. اختبارات قاعدة البيانات المحلية والتدافع والمهاجرات:
+   `sh database/tests/run-local.sh` ➔ exit code 0:
+   - `PASS: concurrent payment race produced exactly one payment`
+   - `PASS: anon direct query denied`
+   - `PASS: authenticated direct payments insert denied`
+   - `PASS: authenticated direct attendance_records insert denied`
+   - `PASS: authenticated direct audit_events insert denied`
+   - `PASS: migration, synthetic integrity tests, immutability, RLS and privilege verification`
+
+**BLOCKERS**  
+لا يوجد. تم استيفاء معايير القبول والتسليم المعماري بالكامل.

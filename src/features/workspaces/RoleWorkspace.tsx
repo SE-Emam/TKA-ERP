@@ -4,6 +4,9 @@ import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../../lib/supabase/client';
+import { AdmissionsActionManager } from '../admissions/AdmissionsActionManager';
+import { TrainerAttendanceManager } from '../trainer/TrainerAttendanceManager';
+import { TrainerAssessmentManager } from '../trainer/TrainerAssessmentManager';
 import './role-workspaces.css';
 
 type WorkspaceRole = 'student' | 'trainer' | 'guardian' | 'supervisor';
@@ -755,15 +758,23 @@ export function RoleWorkspace() {
             ))}
           </div>
 
-          {tableColumns.length > 0 && (
-            <LiveDataTable
-              caption={t(page.title)}
-              columns={tableColumns}
-              rows={tableRows}
-              loading={loading}
-              error={error}
-              emptyMessage={emptyMessage}
-            />
+          {page.path === '/trainer/attendance' ? (
+            <TrainerAttendanceManager />
+          ) : page.path === '/trainer/assessments' ? (
+            <TrainerAssessmentManager />
+          ) : page.path === '/supervisor/admissions' ? (
+            <AdmissionsActionManager />
+          ) : (
+            tableColumns.length > 0 && (
+              <LiveDataTable
+                caption={t(page.title)}
+                columns={tableColumns}
+                rows={tableRows}
+                loading={loading}
+                error={error}
+                emptyMessage={emptyMessage}
+              />
+            )
           )}
         </div>
       </section>

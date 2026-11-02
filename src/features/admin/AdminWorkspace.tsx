@@ -4,6 +4,8 @@ import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useAuth } from '../auth/AuthProvider';
 import { CertificateIssuePage } from '../certificates/CertificateIssuePage';
+import { AdmissionsActionManager } from '../admissions/AdmissionsActionManager';
+import { FinanceOperationsManager } from '../finance/FinanceOperationsManager';
 import { supabase } from '../../lib/supabase/client';
 import './admin.css';
 
@@ -294,59 +296,7 @@ function StudentsPage() {
 }
 
 function AdmissionsPage() {
-  const { t, locale } = useLocale();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [rows, setRows] = useState<(string | number)[][]>([]);
-
-  useEffect(() => {
-    if (!supabase) return;
-    let cancelled = false;
-
-    async function load() {
-      try {
-        if (!supabase) return;
-        const { data, error: admErr } = await supabase
-          .from('admissions')
-          .select('id, kind, status, created_at, course:courses(title)');
-
-        if (cancelled) return;
-        if (admErr) throw admErr;
-
-        const formatted = (data ?? []).map((a: any) => [
-          a.id.slice(0, 8),
-          a.kind || '—',
-          a.course?.title || t('عام'),
-          a.status || '—',
-          a.created_at ? new Date(a.created_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—',
-        ]);
-
-        setRows(formatted);
-      } catch (e: any) {
-        if (!cancelled) setError(e.message || String(e));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [t, locale]);
-
-  return (
-    <>
-      <LiveAdminTable
-        caption={t('طلبات القبول')}
-        columns={[t('رقم الطلب'), t('النوع'), t('البرنامج'), t('الحالة'), t('تاريخ التقديم')]}
-        rows={rows}
-        loading={loading}
-        error={error}
-        emptyMessage={t('لا توجد طلبات قبول معلقة حالياً.')}
-      />
-    </>
-  );
+  return <AdmissionsActionManager />;
 }
 
 function CoursesPage() {
@@ -554,27 +504,31 @@ function CertificatesPage() {
 function FinancePage() {
   const { t } = useLocale();
   return (
-    <div className="admin-content-grid">
-      <article className="program-card admin-info-card">
-        <p className="eyebrow eyebrow-blue">{t('الاشتراك')}</p>
-        <h3>{t('قيمة يحددها المشرف أو المدير')}</h3>
-        <p>{t('لا سعر افتراضي. العملات المعتمدة EGP وSAR وAED؛ ولا تحويل تلقائي.')}</p>
-      </article>
-      <article className="program-card admin-info-card">
-        <p className="eyebrow eyebrow-blue">{t('الاستحقاق')}</p>
-        <h3>{t('إنشاء يدوي بعد الاشتراك')}</h3>
-        <p>{t('لا ينشئ النظام استحقاقات دورية تلقائيًا أو عبر cron في الإصدار الأول.')}</p>
-      </article>
-      <article className="program-card admin-info-card">
-        <p className="eyebrow eyebrow-blue">{t('الحجب المالي')}</p>
-        <h3>{t('رفع الحجب يدويًا')}</h3>
-        <p>{t('لا يرفع النظام الحجب تلقائيًا بعد السداد إلا بقرار تدقيقي.')}</p>
-      </article>
-      <article className="program-card admin-info-card">
-        <p className="eyebrow eyebrow-blue">{t('حالة التفويض')}</p>
-        <h3>{t('خضوع لسياسات RLS')}</h3>
-        <p>{t('كل إجراء مالي يتطلب grant ونطاقًا وحالة حساب صحيحة وتدقيقًا خادميًا.')}</p>
-      </article>
+    <div style={{ display: 'grid', gap: 24 }}>
+      <FinanceOperationsManager />
+
+      <div className="admin-content-grid">
+        <article className="program-card admin-info-card">
+          <p className="eyebrow eyebrow-blue">{t('الاشتراك')}</p>
+          <h3>{t('قيمة يحددها المشرف أو المدير')}</h3>
+          <p>{t('لا سعر افتراضي. العملات المعتمدة EGP وSAR وAED؛ ولا تحويل تلقائي.')}</p>
+        </article>
+        <article className="program-card admin-info-card">
+          <p className="eyebrow eyebrow-blue">{t('الاستحقاق')}</p>
+          <h3>{t('إنشاء يدوي بعد الاشتراك')}</h3>
+          <p>{t('لا ينشئ النظام استحقاقات دورية تلقائيًا أو عبر cron في الإصدار الأول.')}</p>
+        </article>
+        <article className="program-card admin-info-card">
+          <p className="eyebrow eyebrow-blue">{t('الحجب المالي')}</p>
+          <h3>{t('رفع الحجب يدويًا')}</h3>
+          <p>{t('لا يرفع النظام الحجب تلقائيًا بعد السداد إلا بقرار تدقيقي.')}</p>
+        </article>
+        <article className="program-card admin-info-card">
+          <p className="eyebrow eyebrow-blue">{t('حالة التفويض')}</p>
+          <h3>{t('خضوع لسياسات RLS')}</h3>
+          <p>{t('كل إجراء مالي يتطلب grant ونطاقًا وحالة حساب صحيحة وتدقيقًا خادميًا.')}</p>
+        </article>
+      </div>
     </div>
   );
 }
