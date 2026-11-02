@@ -14,20 +14,22 @@ export function CertificateLookupPage() {
     setError(null);
     setResult(null);
     setBusy(true);
-    // 1. Try DB RPC (canonical, limited fields).
-    if (supabase) {
-      const { data, error: rpcErr } = await supabase.rpc('public_certificate_lookup', { p_certificate_number: number });
-      if (!rpcErr && data) { setResult(data); setBusy(false); return; }
-    }
-    // 2. Fallback to Google lookup script.
     try {
-      const res = await fetch(`https://script.google.com/macros/s/AKfycbwil60umtWD1EXqdw7S6MycmHKSgzBGHWwrGw-sKdVFXGF1yfqpWM5KBqnyOUp6rDk/exec?certificate_number=${encodeURIComponent(number)}`);
-      const text = await res.text();
-      setResult({ raw: text });
+      if (!supabase) throw new Error(t('خدمة Supabase غير متاحة حالياً.'));
+      const { data, error: rpcErr } = await supabase.rpc('public_certificate_lookup', {
+        p_certificate_number: number.trim(),
+      });
+      if (rpcErr) throw new Error(rpcErr.message);
+      if (!data) {
+        setError(t('لم يتم العثور على شهادة بهذا الرقم.'));
+      } else {
+        setResult(data);
+      }
     } catch (e) {
       setError(String(e));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   return (

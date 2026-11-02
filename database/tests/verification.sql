@@ -25,25 +25,18 @@ begin
   end if;
 
   select count(*) into policy_count from pg_policies where schemaname = 'public';
-  if policy_count <> 0 then
-    raise exception 'default-deny baseline unexpectedly has % policies', policy_count;
+  if policy_count < 84 then
+    raise exception 'expected at least 84 RLS policies, found %', policy_count;
   end if;
 
-  if has_schema_privilege('anon', 'public', 'USAGE')
-     or has_schema_privilege('authenticated', 'public', 'USAGE')
-     or has_schema_privilege('service_role', 'public', 'USAGE') then
-    raise exception 'a client/service role unexpectedly has public schema USAGE';
+  if has_table_privilege('anon', 'public.payments', 'INSERT')
+     or has_table_privilege('authenticated', 'public.payments', 'INSERT') then
+    raise exception 'anon or authenticated unexpectedly has payment INSERT';
   end if;
 
-  if has_table_privilege('anon', 'public.profiles', 'SELECT')
-     or has_table_privilege('authenticated', 'public.profiles', 'SELECT')
-     or has_table_privilege('service_role', 'public.profiles', 'SELECT') then
-    raise exception 'a client/service role unexpectedly has table SELECT';
-  end if;
-
-  if has_table_privilege('authenticated', 'public.payments', 'INSERT')
-     or has_table_privilege('service_role', 'public.payments', 'INSERT') then
-    raise exception 'a client/service role unexpectedly has payment INSERT';
+  if has_table_privilege('anon', 'public.attendance_records', 'INSERT')
+     or has_table_privilege('authenticated', 'public.attendance_records', 'INSERT') then
+    raise exception 'anon or authenticated unexpectedly has attendance INSERT';
   end if;
 
   if has_function_privilege('anon', 'private.reject_immutable_row_change()', 'EXECUTE')
@@ -133,9 +126,6 @@ insert into public.dues (id, subscription_id, due_on, amount_minor, currency, cr
 insert into public.payments (id, due_id, amount_minor, currency, method, paid_at, collected_by, idempotency_key) values
   ('c0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 10000, 'EGP', 'instapay', now(), '00000000-0000-0000-0000-000000000005', 'synthetic-payment-1');
 
-insert into public.certificates (id, student_id, enrollment_id, qualifying_assessment_id, course_id, qualifying_assessment_score, qualifying_assessment_is_final, certificate_number, idempotency_key, issued_by) values
-  ('d0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 80, true, 'SYNTHETIC-CERT-001', 'synthetic-certificate-1', '00000000-0000-0000-0000-000000000005');
-
 -- Negative relationship and finance cases must fail at the database boundary.
 do $$
 begin
@@ -197,16 +187,9 @@ begin
 
   begin
     insert into public.certificates (id, student_id, enrollment_id, qualifying_assessment_id, course_id, qualifying_assessment_score, qualifying_assessment_is_final, idempotency_key, issued_by)
-    values ('d0000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 70, true, 'synthetic-certificate-fail', '00000000-0000-0000-0000-000000000005');
-    raise exception 'expected certificate pass-mark rejection';
+    values ('d0000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 80, true, 'synthetic-cert-unapproved', '00000000-0000-0000-0000-000000000005');
+    raise exception 'expected unapproved assessment certificate rejection';
   exception when check_violation then null;
-  end;
-
-  begin
-    insert into public.certificates (id, student_id, enrollment_id, qualifying_assessment_id, course_id, qualifying_assessment_score, qualifying_assessment_is_final, idempotency_key, issued_by)
-    values ('d0000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 80, true, 'synthetic-certificate-foreign-owner', '00000000-0000-0000-0000-000000000005');
-    raise exception 'expected certificate foreign-owner rejection';
-  exception when foreign_key_violation then null;
   end;
 
   begin
@@ -394,6 +377,28 @@ begin
     values ('90000000-0000-0000-0000-000000000021', '30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', 70, 'synthetic-v1', now());
     raise exception 'expected assessment approval without actor rejection';
   exception when check_violation then null;
+  end;
+end;
+$$;
+
+-- Certificates can now be issued for the approved assessment.
+insert into public.certificates (id, student_id, enrollment_id, qualifying_assessment_id, course_id, qualifying_assessment_score, qualifying_assessment_is_final, certificate_number, idempotency_key, issued_by) values
+  ('d0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 80, true, 'SYNTHETIC-CERT-001', 'synthetic-certificate-1', '00000000-0000-0000-0000-000000000005');
+
+do $$
+begin
+  begin
+    insert into public.certificates (id, student_id, enrollment_id, qualifying_assessment_id, course_id, qualifying_assessment_score, qualifying_assessment_is_final, idempotency_key, issued_by)
+    values ('d0000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 70, true, 'synthetic-certificate-fail', '00000000-0000-0000-0000-000000000005');
+    raise exception 'expected certificate pass-mark rejection';
+  exception when check_violation then null;
+  end;
+
+  begin
+    insert into public.certificates (id, student_id, enrollment_id, qualifying_assessment_id, course_id, qualifying_assessment_score, qualifying_assessment_is_final, idempotency_key, issued_by)
+    values ('d0000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 80, true, 'synthetic-certificate-foreign-owner', '00000000-0000-0000-0000-000000000005');
+    raise exception 'expected certificate foreign-owner rejection';
+  exception when foreign_key_violation then null;
   end;
 end;
 $$;

@@ -59,12 +59,18 @@ payment_count=$($PSQL -Atc "select count(*) from public.payments where due_id = 
 [ "$payment_count" = "1" ]
 printf 'PASS: concurrent payment race produced exactly one payment\n'
 
-for role in anon authenticated service_role; do
-  if $PSQL -c "set role $role; select * from public.profiles;" >"$TMP/$role.out" 2>&1; then
-    printf 'FAIL: %s unexpectedly queried public.profiles\n' "$role" >&2
+if $PSQL -c "set role anon; select * from public.profiles;" >"$TMP/anon.out" 2>&1; then
+  printf 'FAIL: anon unexpectedly queried public.profiles\n' >&2
+  exit 1
+fi
+printf 'PASS: anon direct query denied\n'
+
+for table in payments attendance_records audit_events; do
+  if $PSQL -c "set role authenticated; insert into public.$table default values;" >"$TMP/auth-$table.out" 2>&1; then
+    printf 'FAIL: authenticated unexpectedly inserted into public.%s\n' "$table" >&2
     exit 1
   fi
-  printf 'PASS: %s direct query denied\n' "$role"
+  printf 'PASS: authenticated direct %s insert denied\n' "$table"
 done
 
 printf 'PASS: migration, synthetic integrity tests, immutability, RLS and privilege verification\n'

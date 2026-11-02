@@ -21,9 +21,16 @@ export function CertificateIssuePage() {
     setLookupBusy(true);
     setLookupResult(null);
     try {
-      const res = await fetch(`https://script.google.com/macros/s/AKfycbwil60umtWD1EXqdw7S6MycmHKSgzBGHWwrGw-sKdVFXGF1yfqpWM5KBqnyOUp6rDk/exec?certificate_number=${encodeURIComponent(lookupNumber)}`);
-      const text = await res.text();
-      setLookupResult(text);
+      if (!supabase) throw new Error(t('خدمة Supabase غير متاحة حالياً.'));
+      const { data, error: rpcErr } = await supabase.rpc('public_certificate_lookup', {
+        p_certificate_number: lookupNumber.trim(),
+      });
+      if (rpcErr) throw new Error(rpcErr.message);
+      if (!data) {
+        setLookupResult(t('لم يتم العثور على شهادة بهذا الرقم.'));
+      } else {
+        setLookupResult(JSON.stringify(data, null, 2));
+      }
     } catch (err) {
       setLookupResult(String(err));
     } finally {
@@ -44,10 +51,16 @@ export function CertificateIssuePage() {
     if (!validate()) { setError(t('يرجى تصحيح الأخطاء في حقول الإدخال أولاً.')); return; }
     setBusy(true);
     try {
-      const params = new URLSearchParams(form as any);
-      const url = `https://script.google.com/macros/s/AKfycbxsKfbBePP1tFQkTjiZdYwStlq-46qS4jLuwoYc4oW5D59b-PgqBmE8WwVXrSfN7Nvu/exec`;
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString() });
-      if (!res.ok) throw new Error('network ' + res.status);
+      if (!supabase) throw new Error(t('خدمة Supabase غير متاحة حالياً.'));
+      const { data, error: fnError } = await supabase.functions.invoke('issue-certificate-google', {
+        body: form,
+      });
+      if (fnError) {
+        throw new Error(fnError.message || t('فشل إرسال طلب الشهادة عبر الخادم.'));
+      }
+      if (data && data.ok === false) {
+        throw new Error(data.error || t('فشل إصدار الشهادة في الخدمة الخارجية.'));
+      }
       setSuccess(true);
     } catch (err) {
       setError(String(err));

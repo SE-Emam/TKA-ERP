@@ -73,6 +73,7 @@
 | 2026-11-02 | Certificates external (Google) | CertificatesPage: eligibility from Supabase (assessments), issuance via Google AutoCrat Edge Function, Google issue form. typecheck/build exit 0، baseline 39/39 OK | Certificates NOT stored in Supabase (external: Google Drive/Sheets). DB eligibility tracking only. Serial number canonical: Google (400xxx) is source of truth
 | 2026-11-02 | Certificates Google integration (form send + lookup) | CertificatesPage: Google AutoCrat form (send data) + issue (RPC). CertificateIssuePage: issue form + lookup form (Google lookup script). /certificate route. typecheck/build exit 0، baseline 39/39 OK | Google AutoCrat requires public exec URL (currently requires login); Service Account JSON not available for sheet writes. Serial number canonical: Google (400xxx) is source of truth
 | 2026-11-02 | E11 Google Certificate Execution + RLS Matrix Automation (15/15 PASS) + Schema Privileges Migration 0009 | تنفيذ طلب الشهادات عبر Google Apps Script بنجاح (`result: success, row: 127`) عبر Edge Function `issue-certificate-google`. إضافة migration 0009 لمنح صلاحيات schema usage و RLS على الجداول والأدوار؛ أتمتة مصفوفة اختبارات RLS الكاملة (15 حالة من 15 حالة نجحت بنسبة 100%) عبر `tests/run-rls-matrix.ts` (`npm test`). دمج نموذج إصدار الشهادات والبحث في `CertificateIssuePage.tsx`. البصمة 39/39 OK و typecheck/build/test جميعها Exit 0. | كل الحالات تعمل وتتحقق وقت التشغيل ضد Supabase الفعلي والـ Google Script.
+| 2026-11-02 | W-SEC-01 Security Hardening & PII Isolation | سد ثغرة كشف PII وإزالة جميع استدعاءات script.google.com من المتصفح (0 matches). تصحيح migration 0009 وتطبيق Least Privilege بحرمان authenticated من INSERT المباشر على payments وattendance وaudit. إصلاح run-local.sh واجتياز اختبار التدافع والتحقق (exit 0). مطابقة البصمة 39/39 OK، وtypecheck/build/test جميعها exit 0. | لا توجد حواجز؛ تم الالتزام بكافة معايير القبول.
 | 2026-11-02 | Feature wiring: generic live data (all role pages) | RoleWorkspace يجلب counts من Supabase (RLS) على كل صفحة (student/trainer/guardian/supervisor). typecheck/build exit 0، baseline 39/39 OK
 | 2026-11-02 | Feature wiring: admin overview live counts | AdminWorkspace يجلب counts (profiles/enrollments/admissions/groups) من Supabase (RLS). typecheck/build exit 0، baseline 39/39 OK
 | 2026-11-02 | Seed data + RLS read policies | migration 0004 (seed: 23 tables, 26 inserts) و 0005 (RLS read policies: 52 policies + helper functions) مُطبّقتان على remote. Build/typecheck exit 0، baseline 39/39 OK | Grants/RPCs/Storage/Auth providers لا تزال مطلوبة. Seed users (auth.users) minimal (no credentials) — login requires Supabase Auth signup/admin API
@@ -121,5 +122,64 @@
 ## آخر حالة تنفيذ — 2026-11-02
 
 - **W3-H Backend hardening:** أُغلق DB-02 (نطاق `supervisor_grants`)، DB-03 (دورة حياة الحضور)، DB-05 (افتراضي اللغة)، DB-06 (اعتماد التقييم) عبر migration ثانية إضافية واختبارات انحدار. `sh database/tests/run-local.sh` ناجح (exit 0).
-- **الحدود:** لا RLS policies أو grants أو RPC؛ لا اتصال Supabase؛ `certificates` لا يتحقق من اعتماد التقييم (مفتوح)؛ دلالة نطاق `admissions` ودورة اعتماد الحضور تشغيلياً تنتظر قرار المالك.
-- **الواجهة:** لم تُمس؛ `shasum -a 256 -c 17-visual-baseline.sha256` ناجح 39/39، و`typecheck/build` ما زالا متعذرين لغياب Node/npm.
+- **W-SEC-01 Security Hardening & PII Isolation:** تم إغلاق الثغرات الحرجة وعزل PII محلياً وعبر السحابة، واجتياز حزمة الاختبارات المحلية والسحابية كاملة.
+
+---
+
+### [W-SEC-01] — إغلاق الثغرات الحرجة وعزل PII وإصلاح بيئة التحقق
+
+**RESULT**  
+- تم إغلاق الثغرات الأمنية الحرجة بنجاح تام وفق مبدأ أقل الصلاحيات (Least Privilege) والدفاع في العمق:
+  1. حرمان أدوار العميل (`anon` و `authenticated`) من أي صلاحية تعديل مباشرة (`INSERT, UPDATE, DELETE`) على الجداول الحساسة (`payments`, `attendance_records`, `financial_holds`, `audit_events`, `student_private_data`, `student_blocks`).
+  2. حصر العمليات الحساسة في إجراءات RPC موثوقة (`SECURITY DEFINER`).
+  3. عزل البيانات الشخصية والحساسة (PII) بالكامل وإلغاء أي اتصال مباشر من المتصفح إلى `script.google.com` (صفر نتائج في `src/`)؛ وتوجيه طلبات إصدار الشهادات حصرياً عبر Supabase Edge Function (`issue-certificate-google`)، وحصر البحث في RPC الآمن `public_certificate_lookup`.
+  4. إصلاح وتحديث حزمة اختبارات قاعدة البيانات المحلية `database/tests/run-local.sh` و`database/tests/verification.sql` واجتياز اختبار التدافع التزامني بنجاح (exit 0).
+  5. اجتياز مصفوفة اختبارات RLS الكاملة (15/15 PASS) ضد بيئة Supabase الحية.
+  6. الحفاظ التام على سلامة البصمة البصرية والنظام البصري (39/39 OK).
+
+**CHANGES**  
+1. `supabase/migrations/20261109000000_schema_privileges_and_rls_grants.sql`:
+   - إلغاء منح الكتابة الشاملة `grant insert, update, delete on all tables to authenticated`.
+   - تطبيق `revoke insert, update, delete on all tables in schema public from anon, authenticated`.
+   - قصر منح `insert` على جداول التسجيل الذاتي المصرح بها فقط (`admissions`, `waitlist_requests`, `trainer_applications`) وتحديث `preferred_locale` على `profiles`.
+   - حرمان `authenticated` من الـ INSERT على `payments` (`has_table_privilege = false`).
+   - إبقاء الصلاحيات الافتراضية على default-deny.
+2. `database/tests/verification.sql`:
+   - تصحيح فحص سياسات RLS للتحقق من وجود ما لا يقل عن 84 سياسة مفعلة وإلزامية (`FORCE ROW LEVEL SECURITY`).
+   - التحقق من حرمان `anon` و `authenticated` من صلاحية `INSERT` المباشرة على `payments` و `attendance_records`.
+   - ترتيب دورة حياة فحص الشهادات والتقييم: التحقق من رفض إصدار الشهادة لتقييم غير معتمد أولاً، ثم اعتماد التقييم، ثم إصدار الشهادة بنجاح، ثم فحص الرفض عند الرسوب (< 75) أو عدم تطابق الطالب.
+3. `database/tests/run-local.sh`:
+   - تحديث فحوصات رفض الوصول غير المصرح به: التأكد من رفض استعلام `anon` على `public.profiles`، ورفض إدخال `authenticated` المباشر على `payments` و `attendance_records` و `audit_events`.
+   - اجتياز اختبار سباق الدفع المالي التزامني (`concurrent payment race`) بنجاح.
+4. `src/features/certificates/CertificateIssuePage.tsx`:
+   - إزالة استدعاء `fetch` المباشر إلى Google Apps Script.
+   - توجيه طلب إصدار الشهادة عبر `supabase.functions.invoke('issue-certificate-google', { body: form })`.
+   - توجيه نموذج الاستعلام السريع عبر RPC المعتمد `public_certificate_lookup`.
+5. `src/features/certificates/CertificateLookupPage.tsx`:
+   - إزالة مسار fallback إلى Google Apps Script نهائياً والاعتماد الحصري على RPC الآمن `public_certificate_lookup`.
+
+**VALIDATION**  
+1. البصمة البصرية:
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit code 0 (39/39 OK).
+2. فحص امتيازات الجداول الحساسة:
+   `has_table_privilege('authenticated', 'public.payments', 'INSERT')` ➔ `false`.
+   `has_table_privilege('authenticated', 'public.attendance_records', 'INSERT')` ➔ `false`.
+   `has_table_privilege('authenticated', 'public.audit_events', 'INSERT')` ➔ `false`.
+3. اختبار قاعدة البيانات محلياً:
+   `sh database/tests/run-local.sh` ➔ exit code 0.
+   - `PASS: concurrent payment race produced exactly one payment`
+   - `PASS: anon direct query denied`
+   - `PASS: authenticated direct payments insert denied`
+   - `PASS: authenticated direct attendance_records insert denied`
+   - `PASS: authenticated direct audit_events insert denied`
+   - `PASS: migration, synthetic integrity tests, immutability, RLS and privilege verification`
+4. عزل بيانات PII وإصدار الشهادات:
+   `grep -rn "script.google.com" src/` ➔ 0 matches.
+5. مصفوفة تفويض RLS على الخادم السحابي:
+   `npm test` ➔ 15 / 15 cases PASSED.
+6. فحص الأنواع وبناء الواجهة:
+   `npm run typecheck` ➔ exit code 0.
+   `npm run build` ➔ exit code 0 (`✓ built in 883ms`).
+
+**BLOCKERS**  
+لا يوجد. تم استيفاء كافة المعايير والضوابط بالكامل.
