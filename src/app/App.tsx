@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../web/assets/logo-blue-header.png';
 import footerLogo from '../../web/assets/logo-white-header.png';
+import headerWingWhite from '../../web/assets/header-wing-white.png';
 import { AdminWorkspace } from '../features/admin/AdminWorkspace';
 import { CertificateLookupPage } from '../features/certificates/CertificateLookupPage';
 import { AuthProvider, useAuth } from '../features/auth/AuthProvider';
@@ -58,27 +59,28 @@ function AppShell() {
   return (
     <>
       <a className="skip-link" href="#main-content">{tr(ui.skip)}</a>
-      <header
-        className="site-header"
-        id="top"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && programsOpen) {
-            setProgramsOpen(false);
-            programsButtonRef.current?.focus();
-          } else if (event.key === 'Escape' && navigationOpen) {
-            setNavigationOpen(false);
-            menuButtonRef.current?.focus();
-          }
-        }}
-        onBlur={(event) => {
-          const nextTarget = event.relatedTarget as Node | null;
-          if (!nextTarget || !event.currentTarget.contains(nextTarget)) closeNavigation();
-        }}
-      >
-        <div className="header-inner wrap">
-          <Link className="brand" to={href('/')} aria-label={tr(ui.brandHome)}>
-            <img src={logo} alt="TKA Egypt" />
-          </Link>
+      <div className="home-top-frame">
+        <header
+          className="site-header"
+          id="top"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && programsOpen) {
+              setProgramsOpen(false);
+              programsButtonRef.current?.focus();
+            } else if (event.key === 'Escape' && navigationOpen) {
+              setNavigationOpen(false);
+              menuButtonRef.current?.focus();
+            }
+          }}
+          onBlur={(event) => {
+            const nextTarget = event.relatedTarget as Node | null;
+            if (!nextTarget || !event.currentTarget.contains(nextTarget)) closeNavigation();
+          }}
+        >
+          <div className="header-inner wrap header-home">
+            <Link className="brand" to={href('/')} aria-label={tr(ui.brandHome)}>
+              <img src={logo} alt="TKA Egypt" />
+            </Link>
           <button
             ref={menuButtonRef}
             className="menu-toggle"
@@ -155,8 +157,11 @@ function AppShell() {
           ) : (
             <Link className="login-button" to={href('/login')} onClick={closeNavigation}>{tr(ui.login)}</Link>
           )}
+          <img className="header-wing wing-left" src={headerWingWhite} alt="" aria-hidden="true" />
+          <img className="header-wing wing-right" src={headerWingWhite} alt="" aria-hidden="true" />
         </div>
       </header>
+    </div>
 
       <main id="main-content" tabIndex={-1}>
         <Routes location={{ ...location, pathname: appPath }}>
