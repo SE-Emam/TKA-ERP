@@ -23,14 +23,14 @@ async function waitForServer(url, timeoutMs = 15000) {
 async function run() {
   console.log('====================================================');
   console.log('Order 28 / WP-4 Verification & Evidence Capture');
-  console.log('Certificate State, Localized Error Mappings, & Visuals');
+  console.log('Certificate State, Localized Statuses, & Visuals');
   console.log('====================================================');
 
   if (!fs.existsSync(EVIDENCE_DIR)) {
     fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
   }
 
-  console.log('[1/5] Launching Vite preview server on port 4182...');
+  console.log('[1/6] Launching Vite preview server on port 4182...');
   const previewProcess = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', '4182', '--strictPort'], {
     cwd: path.resolve(__dirname, '../../..'),
     env: { ...process.env, PATH: `/Users/emamabdullaziz/.nvm/versions/node/v24.15.0/bin:${process.env.PATH}` },
@@ -48,14 +48,14 @@ async function run() {
   let browser;
   try {
     await waitForServer(BASE_URL, 15000);
-    console.log('[2/5] Preview server responsive at', BASE_URL);
+    console.log('[2/6] Preview server responsive at', BASE_URL);
 
     browser = await chromium.launch({ headless: true });
 
     // -------------------------------------------------------------
     // 1. Student Persona: Desktop Viewport (1440x900)
     // -------------------------------------------------------------
-    console.log('[3/5] Capturing Student Profile on Desktop (1440x900)...');
+    console.log('[3/6] Capturing Student Profile on Desktop (1440x900)...');
     const studentContext = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       locale: 'ar-EG',
@@ -78,9 +78,24 @@ async function run() {
     console.log('  Saved: 01-student-profile-desktop.png');
 
     // -------------------------------------------------------------
-    // 2. Student Persona: Mobile Viewport (390x844)
+    // 2. Student Assessments & Certificate Ready State Tab
     // -------------------------------------------------------------
-    console.log('[4/5] Capturing Student Profile on Mobile (390x844)...');
+    console.log('[4/6] Capturing Student Assessments & Live Certificate State...');
+    const assessTabButton = studentPage.locator('button#tab-assessments');
+    if (await assessTabButton.count() > 0) {
+      await assessTabButton.click();
+      await studentPage.waitForTimeout(500);
+      await studentPage.screenshot({
+        path: path.join(EVIDENCE_DIR, '04-student-assessments-ready-tab.png'),
+        fullPage: true,
+      });
+      console.log('  Saved: 04-student-assessments-ready-tab.png');
+    }
+
+    // -------------------------------------------------------------
+    // 3. Student Persona: Mobile Viewport (390x844)
+    // -------------------------------------------------------------
+    console.log('[5/6] Capturing Student Profile on Mobile (390x844)...');
     await studentPage.setViewportSize({ width: 390, height: 844 });
     await studentPage.waitForTimeout(500);
 
@@ -91,16 +106,29 @@ async function run() {
     console.log('  Saved: 02-student-profile-mobile.png');
 
     // -------------------------------------------------------------
-    // 3. Certificate Lookup with query parameter
+    // 4. Unbacked Tab Notice Verification (/student/notifications)
     // -------------------------------------------------------------
-    console.log('[5/5] Capturing Certificate Lookup page with auto-lookup...');
+    console.log('[6/6] Capturing Unbacked Tab Notice ("معاينة توضيحية")...');
+    await studentPage.setViewportSize({ width: 1440, height: 900 });
+    await studentPage.goto(`${BASE_URL}/student/notifications`);
+    await studentPage.waitForTimeout(600);
+    await studentPage.screenshot({
+      path: path.join(EVIDENCE_DIR, '05-unbacked-tab-notice.png'),
+      fullPage: false,
+    });
+    console.log('  Saved: 05-unbacked-tab-notice.png');
+
+    // -------------------------------------------------------------
+    // 5. Certificate Lookup with query parameter and real lookup
+    // -------------------------------------------------------------
+    console.log('Capturing Certificate Lookup page with auto-lookup for CERT-36A4485CAB93...');
     const certContext = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       locale: 'ar-EG',
     });
     const certPage = await certContext.newPage();
-    await certPage.goto(`${BASE_URL}/certificate?cert=TKA-2026-CERT-0001`);
-    await certPage.waitForTimeout(1000);
+    await certPage.goto(`${BASE_URL}/certificate?cert=CERT-36A4485CAB93`);
+    await certPage.waitForTimeout(1500);
 
     await certPage.screenshot({
       path: path.join(EVIDENCE_DIR, '03-certificate-lookup-desktop.png'),

@@ -680,5 +680,59 @@
 **BLOCKERS**  
 لا يوجد. الحزمة مكتملة وموثقة بانتظار الاعتماد المعماري والانتقال لـ WP-4.
 
+---
+
+### [28-WP-4] — حالة «شهادتك جاهزة» وتوطين الأخطاء ومعالجة واجهة الطالب (Certificate State, Localized Error Mappings, and Student UI Remediation)
+
+**RESULT**  
+- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`28-architect-work-order-ui-remediation.md`)، تم إنجاز حزمة WP-4 بالكامل على الفرع `28/wp-4-certificate-state-and-i18n` واستيفاء كافة بوابات القبول بالأدلة القطعية:
+  1. **حالات الشهادة الأكاديمية المستندة لبيانات حية (`StudentProfileDashboard.tsx`):**
+     - استبدال الأرقام الشكلية الثابتة (88، 19/20) بربط فعلي مع جدولي `certificates` و`assessments`.
+     - دعم الحالات الثلاث الرسمية:
+       - «صدرت الشهادة» (`issued`): مع رقم الشهادة الرسمي وزر ينقل لفحص الشهادة الفوري (`/certificate?cert=...`).
+       - «مؤهل للإصدار» (`ready`): عند وجود تقييم نهائي معتمد (`is_final = true` و `approved_at is not null`) بنتيجة >= 75% مع إبراز نتيجة الطالب الحقيقية.
+       - «قيد الدراسة» (`in_progress`): عرض قائمة النواقص الأكاديمية وعتبة الاجتياز 75%.
+  2. **فحص الشهادات التلقائي عبر المعاملات (`CertificateLookupPage.tsx`):**
+     - قراءة معاملات الرابط (`?cert=` أو `?number=`) لإجراء استعلام فوري وعرض بيانات الشهادة دون إعادة إدخال يدوي.
+  3. **تعريب رسائل أخطاء Supabase/RLS وتوحيد الحالات الأكاديمية:**
+     - إنشاء `src/lib/errors.ts` لترجمة أخطاء الصلاحيات والـ RLS والجلسات المنتهية إلى رسائل مفهومة للمستخدم، ودمجه في `StatusPanel.tsx`.
+     - إنشاء معجم الحالات الموحد `src/i18n/status.ts` وتحديث قواميس الترجمة `src/i18n/dictionary.en.ts` لتغطية حالات القيد والحضور والقبول والمجموعات والدروس.
+  4. **استئصال كلمة "Unauthorized" بالكامل:**
+     - استبدال العبارات الفنية بـ «غير مصرح بالوصول» و «Access Restricted». فحص `grep -rn "Unauthorized" src/` يحقق كود خروج 1 (0 مطابقات).
+  5. **تصحيح شارة البيانات الحية (`RoleWorkspace.tsx`):**
+     - تمييز الصفحات المتصلة بقاعدة البيانات الحية (`isLiveBacked: true`) بشارة «بيانات حية موصولة»، واستبدالها بـ «معاينة توضيحية» في الصفحات غير الموصولة.
+  6. **إصلاح التشوهات البصرية لصفحة الطالب:**
+     - معالجة تداخل الأفاتار، حذف العنوان المكرر، حذف رابط «الرئيسية» الشارد، وتجاوب جدول المحاضرات على الهواتف (390px) بنمط البطاقات.
+
+**CHANGES**  
+1. `src/features/student/StudentProfileDashboard.tsx`: ربط الحالات الثلاث للشهادة، توطين الكورسات، حذف التكرار، وتجاوب المحاضرات.
+2. `src/features/student/student-profile.css`: تصحيح موضع الأفاتار، نمط البطاقات للمحاضرات في الموبايل، وتوحيد التنسيق.
+3. `src/features/workspaces/RoleWorkspace.tsx`: إضافة `isLiveBacked`، استبدال الشارات الوهمية بـ «معاينة توضيحية»، وتوطين حالات الجداول.
+4. `src/features/certificates/CertificateLookupPage.tsx`: دعم الاستعلام التلقائي من رابط الصفحة (`?cert=`).
+5. `src/lib/errors.ts`: وحدة مركزية لتعريب رسائل الأخطاء والأمان.
+6. `src/components/shared/StatusPanel.tsx`: دمج التعريب التلقائي لرسائل الأخطاء.
+7. `src/i18n/status.ts`: دوال ومعاجم ترجمة الحالات الأكاديمية الرسمية.
+8. `src/i18n/dictionary.en.ts`: تحديث مفردات الحالات والأخطاء بالإنجليزية.
+9. `src/features/admin/AdminWorkspace.tsx` & `src/features/auth/ProtectedRoute.tsx`: استئصال تعبيرات "Unauthorized".
+10. `.impeccable/evidence/28-wp4/`: حزمة الأدلة البصرية، سكريبت التحقق `verify.cjs`، وتقرير القبول `ACCEPTANCE.md`.
+
+**VALIDATION**  
+1. فحص خلو الكود من Unauthorized:
+   `grep -rn "Unauthorized" src/ ; echo "exit-code:$?"` ➔ exit-code:1 (0 matches).
+2. فحص البصمة البصرية الشامل:
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ `39/39 OK`.
+3. فحص الأنواع الصارم:
+   `npm run typecheck` ➔ exit code 0 (`tsc --noEmit` cleanly passed).
+4. بناء الإنتاج:
+   `npm run build` ➔ exit code 0 (`✓ built in 849ms`).
+5. مصفوفة أمان RLS والتفويض (15 حالة):
+   `npm test` ➔ 15 / 15 cases PASSED (exit code 0).
+6. أدلة الفحص البصري عبر Playwright:
+   `node .impeccable/evidence/28-wp4/verify.cjs` ➔ اجتياز كامل وحفظ 5 لقطات شاشة معتمدة داخل `.impeccable/evidence/28-wp4/`.
+
+**BLOCKERS**  
+لا يوجد. الحزمة WP-4 مكتملة وجاهزة للاعتماد، وبانتظار أمر البدء في الحزمة الأخيرة WP-5.
+
+
 
 
