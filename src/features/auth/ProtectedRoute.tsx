@@ -9,7 +9,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-  const { user, userRole, loading } = useAuth();
+  const { user, userRole, userRoles, loading } = useAuth();
   const { href, locale } = useLocale();
   const location = useLocation();
 
@@ -38,7 +38,10 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   }
 
   if (allowedRoles && allowedRoles.length > 0) {
-    const hasAllowedRole = userRole && (allowedRoles.includes(userRole) || userRole === 'admin');
+    const hasAllowedRole =
+      userRole === 'admin' ||
+      (userRole && allowedRoles.includes(userRole)) ||
+      (userRoles && userRoles.some((r) => allowedRoles.includes(r)));
     if (!hasAllowedRole) {
       return (
         <section className="section">

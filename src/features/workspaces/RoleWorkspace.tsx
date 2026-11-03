@@ -7,6 +7,8 @@ import { supabase } from '../../lib/supabase/client';
 import { AdmissionsActionManager } from '../admissions/AdmissionsActionManager';
 import { TrainerAttendanceManager } from '../trainer/TrainerAttendanceManager';
 import { TrainerAssessmentManager } from '../trainer/TrainerAssessmentManager';
+import { TrainerLessonsManager } from '../trainer/TrainerLessonsManager';
+import { StudentProfileDashboard } from '../student/StudentProfileDashboard';
 import './role-workspaces.css';
 
 type WorkspaceRole = 'student' | 'trainer' | 'guardian' | 'supervisor';
@@ -380,7 +382,7 @@ function LiveDataTable({
 
 export function RoleWorkspace() {
   const { appPath, dir, href, locale, t } = useLocale();
-  const { user } = useAuth();
+  const { user, userRole, userRoles } = useAuth();
   const page = pages.find((item) => item.path === appPath);
 
   // Live data states
@@ -694,8 +696,56 @@ export function RoleWorkspace() {
     );
   }
 
+  if (!user) {
+    return (
+      <div className="role-workspace" dir={dir} lang={locale}>
+        <section className="page-banner role-banner">
+          <div className="wrap">
+            <p className="eyebrow"><span /> {t('مساحات العمل')}</p>
+            <h1>{locale === 'ar' ? 'تسجيل الدخول مطلوب' : 'Sign In Required'}</h1>
+            <p>{locale === 'ar' ? 'يرجى تسجيل الدخول للوصول إلى مساحة العمل الأكاديمية.' : 'Please sign in to access your academic workspace.'}</p>
+          </div>
+        </section>
+        <section className="section">
+          <div className="wrap">
+            <Link className="button button-blue" to={href('/login')}>
+              {locale === 'ar' ? 'تسجيل الدخول' : 'Sign In'}
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   const role = roleDetails[page.role];
   const rolePages = pages.filter((item) => item.role === page.role);
+
+  const hasRoleAccess =
+    userRole === 'admin' ||
+    userRole === page.role ||
+    (userRoles && userRoles.includes(page.role)) ||
+    (userRoles && userRoles.includes('admin'));
+
+  if (!hasRoleAccess) {
+    return (
+      <div className="role-workspace" dir={dir} lang={locale}>
+        <section className="page-banner role-banner">
+          <div className="wrap">
+            <p className="eyebrow"><span /> {t(role.title)}</p>
+            <h1>{locale === 'ar' ? 'غير مصرح بالوصول' : 'Access Unauthorized'}</h1>
+            <p>{locale === 'ar' ? 'ليس لديك الصلاحية الأكاديمية للدخول إلى هذه المساحة.' : 'You do not have academic authorization to access this workspace.'}</p>
+          </div>
+        </section>
+        <section className="section">
+          <div className="wrap">
+            <Link className="button button-blue" to={href('/')}>
+              {t('العودة إلى الرئيسية')}
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="role-workspace" dir={dir} lang={locale}>
@@ -736,45 +786,53 @@ export function RoleWorkspace() {
             </div>
           </div>
 
-          {summaryStats.length > 0 && (
-            <div className="admin-stats" style={{ marginBottom: 24 }}>
-              {summaryStats.map(([value, label, note]) => (
-                <article className="program-card admin-stat" key={label}>
-                  <span className="admin-stat-value">{value}</span>
-                  <h3>{label}</h3>
-                  <p>{note}</p>
-                </article>
-              ))}
-            </div>
-          )}
-
-          <div className="role-cards" style={{ marginBottom: 24 }}>
-            {page.cards.map((card) => (
-              <article className="program-card role-card" key={card.title}>
-                <p className="eyebrow eyebrow-blue">{t(card.eyebrow)}</p>
-                <h3>{t(card.title)}</h3>
-                <p>{t(card.description)}</p>
-              </article>
-            ))}
-          </div>
-
-          {page.path === '/trainer/attendance' ? (
-            <TrainerAttendanceManager />
-          ) : page.path === '/trainer/assessments' ? (
-            <TrainerAssessmentManager />
-          ) : page.path === '/supervisor/admissions' ? (
-            <AdmissionsActionManager />
+          {page.path === '/student' ? (
+            <StudentProfileDashboard />
           ) : (
-            tableColumns.length > 0 && (
-              <LiveDataTable
-                caption={t(page.title)}
-                columns={tableColumns}
-                rows={tableRows}
-                loading={loading}
-                error={error}
-                emptyMessage={emptyMessage}
-              />
-            )
+            <>
+              {summaryStats.length > 0 && (
+                <div className="admin-stats" style={{ marginBottom: 24 }}>
+                  {summaryStats.map(([value, label, note]) => (
+                    <article className="program-card admin-stat" key={label}>
+                      <span className="admin-stat-value">{value}</span>
+                      <h3>{label}</h3>
+                      <p>{note}</p>
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              <div className="role-cards" style={{ marginBottom: 24 }}>
+                {page.cards.map((card) => (
+                  <article className="program-card role-card" key={card.title}>
+                    <p className="eyebrow eyebrow-blue">{t(card.eyebrow)}</p>
+                    <h3>{t(card.title)}</h3>
+                    <p>{t(card.description)}</p>
+                  </article>
+                ))}
+              </div>
+
+              {page.path === '/trainer/lessons' ? (
+                <TrainerLessonsManager />
+              ) : page.path === '/trainer/attendance' ? (
+                <TrainerAttendanceManager />
+              ) : page.path === '/trainer/assessments' ? (
+                <TrainerAssessmentManager />
+              ) : page.path === '/supervisor/admissions' ? (
+                <AdmissionsActionManager />
+              ) : (
+                tableColumns.length > 0 && (
+                  <LiveDataTable
+                    caption={t(page.title)}
+                    columns={tableColumns}
+                    rows={tableRows}
+                    loading={loading}
+                    error={error}
+                    emptyMessage={emptyMessage}
+                  />
+                )
+              )}
+            </>
           )}
         </div>
       </section>

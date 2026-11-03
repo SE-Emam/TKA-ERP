@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
@@ -170,68 +170,536 @@ function Overview({ counts, error }: { counts: Record<string, number> | null; er
   );
 }
 
+interface SupervisorGrantRecord {
+  id: string;
+  supervisor_id: string;
+  permission_key: string;
+  scope_type: string;
+  scope_id: string | null;
+  granted_at: string;
+  revoked_at: string | null;
+}
+
+interface UserProfileRecord {
+  id: string;
+  display_name: string | null;
+  preferred_locale: string | null;
+  created_at: string | null;
+  roles: string[];
+  grants: SupervisorGrantRecord[];
+}
+
+const SUPERVISOR_GRANTS_CATALOG = [
+  {
+    key: 'admissions.review',
+    title: 'مراجعة طلبات القبول والتسجيل',
+    description: 'فحص وقبول ورفض وإحالة طلبات التقديم على المنصة.',
+    defaultScope: 'admissions',
+  },
+  {
+    key: 'groups.view',
+    title: 'استعراض بيانات المجموعات',
+    description: 'الاطلاع على المجموعات الصفية وقوائم الطلاب.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'groups.manage',
+    title: 'إدارة المجموعات والجداول',
+    description: 'إنشاء وتعديل المجموعات وتسكين الطلاب وضبط الجداول.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'trainers.view',
+    title: 'استعراض بيانات المدربين',
+    description: 'الاطلاع على ملفات المدربين وجداول محاضراتهم.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'finance.view',
+    title: 'استعراض السجلات المالية',
+    description: 'الاطلاع على الاشتراكات والاستحقاقات ومدفوعات الطلاب.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'finance.manage',
+    title: 'إدارة الشؤون والتحصيلات المالية',
+    description: 'إنشاء الاشتراكات اليدوية وإدارة المدفوعات والحجب المالي.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'operations.view',
+    title: 'استعراض سجل العمليات والتدقيق',
+    description: 'الاطلاع على audit_events لمراقبة نزاهة النظام التشغيلي.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'archive.view',
+    title: 'استعراض سجلات الأرشيف',
+    description: 'الاطلاع على المقررات والمجموعات المؤرشفة تاريخياً.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'reports.view',
+    title: 'استعراض وتوليد التقارير',
+    description: 'الاطلاع على مؤشرات الأداء والتقارير الأكاديمية.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'permissions.view',
+    title: 'استعراض مصفوفة الصلاحيات',
+    description: 'الاطلاع على مصفوفة الصلاحيات والأذونات الممنوحة.',
+    defaultScope: 'all',
+  },
+];
+
+function getRoleBadge(role: string, t: (s: string) => string) {
+  switch (role) {
+    case 'admin':
+      return <span key={role} className="admin-badge admin-badge-orange">{t('مدير نظام')}</span>;
+    case 'supervisor':
+      return <span key={role} className="admin-badge admin-badge-blue">{t('مشرف أكاديمي')}</span>;
+    case 'trainer':
+      return <span key={role} className="admin-badge admin-badge-green">{t('مدرب')}</span>;
+    case 'student':
+      return <span key={role} className="admin-badge admin-badge-gray">{t('طالب')}</span>;
+    case 'guardian':
+      return <span key={role} className="admin-badge admin-badge-gray">{t('ولي أمر')}</span>;
+    default:
+      return <span key={role} className="admin-badge admin-badge-gray">{role}</span>;
+  }
+}
+
 function UsersPage() {
   const { t, locale } = useLocale();
+  const searchId = useId();
+  const [users, setUsers] = useState<UserProfileRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [rows, setRows] = useState<(string | number)[][]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedUser, setSelectedUser] = useState<UserProfileRecord | null>(null);
+  const [roleToAssign, setRoleToAssign] = useState('trainer');
+  const [modalNotice, setModalNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+  const [processing, setProcessing] = useState(false);
+
+  async function loadData() {
+    if (!supabase) return;
+    try {
+      setLoading(true);
+      setError(null);
+      const [pRes, rRes, gRes] = await Promise.all([
+        supabase.from('profiles').select('id, display_name, preferred_locale, created_at'),
+        supabase.from('user_roles').select('user_id, role, granted_at, revoked_at'),
+        supabase.from('supervisor_grants').select('id, supervisor_id, permission_key, scope_type, scope_id, granted_at, revoked_at'),
+      ]);
+
+      if (pRes.error) throw pRes.error;
+      if (rRes.error) throw rRes.error;
+
+      const roleMap = new Map<string, string[]>();
+      for (const r of rRes.data ?? []) {
+        if (!r.revoked_at) {
+          const list = roleMap.get(r.user_id) ?? [];
+          list.push(r.role);
+          roleMap.set(r.user_id, list);
+        }
+      }
+
+      const grantMap = new Map<string, SupervisorGrantRecord[]>();
+      for (const g of gRes.data ?? []) {
+        if (!g.revoked_at) {
+          const list = grantMap.get(g.supervisor_id) ?? [];
+          list.push(g);
+          grantMap.set(g.supervisor_id, list);
+        }
+      }
+
+      const userList: UserProfileRecord[] = (pRes.data ?? []).map((p) => ({
+        id: p.id,
+        display_name: p.display_name,
+        preferred_locale: p.preferred_locale,
+        created_at: p.created_at,
+        roles: roleMap.get(p.id) ?? [],
+        grants: grantMap.get(p.id) ?? [],
+      }));
+
+      setUsers(userList);
+      if (selectedUser) {
+        const updated = userList.find((u) => u.id === selectedUser.id);
+        if (updated) setSelectedUser(updated);
+      }
+    } catch (e: any) {
+      setError(e.message || String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    if (!supabase) return;
-    let cancelled = false;
+    loadData();
+  }, []);
 
-    async function load() {
-      try {
-        if (!supabase) return;
-        const [pRes, rRes] = await Promise.all([
-          supabase.from('profiles').select('id, display_name, preferred_locale, created_at'),
-          supabase.from('user_roles').select('user_id, role, granted_at, revoked_at'),
-        ]);
-
-        if (cancelled) return;
-        if (pRes.error) throw pRes.error;
-        if (rRes.error) throw rRes.error;
-
-        const roleMap = new Map<string, string[]>();
-        for (const r of rRes.data ?? []) {
-          if (!r.revoked_at) {
-            const list = roleMap.get(r.user_id) ?? [];
-            list.push(r.role);
-            roleMap.set(r.user_id, list);
-          }
-        }
-
-        const formatted = (pRes.data ?? []).map((p) => [
-          p.display_name || p.id.slice(0, 8),
-          roleMap.get(p.id)?.join(', ') || t('مستخدم'),
-          p.preferred_locale?.toUpperCase() || 'AR',
-          p.created_at ? new Date(p.created_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—',
-        ]);
-
-        setRows(formatted);
-      } catch (e: any) {
-        if (!cancelled) setError(e.message || String(e));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+  async function handleAssignRole() {
+    if (!supabase || !selectedUser) return;
+    setProcessing(true);
+    setModalNotice(null);
+    try {
+      const { error: rpcErr } = await supabase.rpc('admin_assign_role', {
+        p_user_id: selectedUser.id,
+        p_role: roleToAssign,
+      });
+      if (rpcErr) throw rpcErr;
+      setModalNotice({
+        kind: 'success',
+        message: locale === 'ar' ? `تم إسناد الدور (${roleToAssign}) بنجاح للمستخدم.` : `Role (${roleToAssign}) successfully assigned.`,
+      });
+      await loadData();
+    } catch (err: any) {
+      setModalNotice({ kind: 'error', message: err.message || String(err) });
+    } finally {
+      setProcessing(false);
     }
+  }
 
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [t, locale]);
+  async function handleRevokeRole(role: string) {
+    if (!supabase || !selectedUser) return;
+    setProcessing(true);
+    setModalNotice(null);
+    try {
+      const { error: rpcErr } = await supabase.rpc('admin_revoke_role', {
+        p_user_id: selectedUser.id,
+        p_role: role,
+      });
+      if (rpcErr) throw rpcErr;
+      setModalNotice({
+        kind: 'success',
+        message: locale === 'ar' ? `تم سحب الدور (${role}) بنجاح من المستخدم.` : `Role (${role}) successfully revoked.`,
+      });
+      await loadData();
+    } catch (err: any) {
+      setModalNotice({ kind: 'error', message: err.message || String(err) });
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  async function handleGrantSupervisorPermission(grantKey: string, defaultScope: string) {
+    if (!supabase || !selectedUser) return;
+    setProcessing(true);
+    setModalNotice(null);
+    try {
+      const { error: rpcErr } = await supabase.rpc('admin_grant_supervisor_permission', {
+        p_supervisor_id: selectedUser.id,
+        p_permission_key: grantKey,
+        p_scope_type: defaultScope,
+        p_scope_id: null,
+      });
+      if (rpcErr) throw rpcErr;
+      setModalNotice({
+        kind: 'success',
+        message: locale === 'ar' ? `تم منح الإذن (${grantKey}) للمشرف بنجاح.` : `Permission (${grantKey}) granted successfully.`,
+      });
+      await loadData();
+    } catch (err: any) {
+      setModalNotice({ kind: 'error', message: err.message || String(err) });
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  async function handleRevokeSupervisorPermission(grantId: string) {
+    if (!supabase || !selectedUser) return;
+    setProcessing(true);
+    setModalNotice(null);
+    try {
+      const { error: rpcErr } = await supabase.rpc('admin_revoke_supervisor_permission', {
+        p_grant_id: grantId,
+      });
+      if (rpcErr) throw rpcErr;
+      setModalNotice({
+        kind: 'success',
+        message: locale === 'ar' ? 'تم سحب الإذن بنجاح من المشرف.' : 'Permission successfully revoked.',
+      });
+      await loadData();
+    } catch (err: any) {
+      setModalNotice({ kind: 'error', message: err.message || String(err) });
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  const filteredUsers = users.filter((u) => {
+    const q = searchQuery.toLowerCase();
+    const nameMatch = (u.display_name || '').toLowerCase().includes(q);
+    const idMatch = u.id.toLowerCase().includes(q);
+    const roleMatch = u.roles.some((r) => r.toLowerCase().includes(q));
+    return nameMatch || idMatch || roleMatch;
+  });
 
   return (
     <>
-      <LiveAdminTable
-        caption={t('المستخدمون والصلاحيات')}
-        columns={[t('المستخدم'), t('الأدوار'), t('اللغة'), t('تاريخ الإنشاء')]}
-        rows={rows}
-        loading={loading}
-        error={error}
-        emptyMessage={t('لا يوجد مستخدمون مسجلون حالياً.')}
-      />
+      <div className="admin-action-bar">
+        <div>
+          <h3>{t('إدارة المستخدمين والصلاحيات وحزم المشرفين')}</h3>
+          <p>{t('تعيين الأدوار الأكاديمية وإدارة مصفوفة أذونات المشرفين العشرة المعتمدة وفقاً للائحة الحوكمة.')}</p>
+        </div>
+      </div>
+
+      {loading && <StatusPanel kind="loading" message={t('جارٍ جلب سجلات المستخدمين والصلاحيات…')} />}
+      {error && <StatusPanel kind="error" message={error} />}
+
+      {!loading && !error && (
+        <div className="admin-table-card">
+          <div className="admin-table-toolbar">
+            <label htmlFor={searchId}>
+              {t('بحث داخل المستخدمين')}
+              <input
+                id={searchId}
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('اكتب اسماً، دوراً، أو معرفاً…')}
+              />
+            </label>
+            <span>
+              {t('عدد النتائج')}: {filteredUsers.length} {t('من أصل')} {users.length}
+            </span>
+          </div>
+          <div className="admin-table-scroll" tabIndex={0} aria-label={t('المستخدمون والصلاحيات')}>
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>{t('المستخدم')}</th>
+                  <th>{t('الأدوار الأكاديمية')}</th>
+                  <th>{t('أذونات المشرف')}</th>
+                  <th>{t('اللغة')}</th>
+                  <th>{t('تاريخ الإنشاء')}</th>
+                  <th>{t('إجراءات')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredUsers.map((u) => {
+                  const isSupervisor = u.roles.includes('supervisor');
+                  return (
+                    <tr key={u.id}>
+                      <td>
+                        <strong>{u.display_name || t('بدون اسم')}</strong>
+                        <br />
+                        <code style={{ fontSize: 11, color: 'var(--muted)' }}>{u.id.slice(0, 8)}</code>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                          {u.roles.length > 0 ? (
+                            u.roles.map((r) => getRoleBadge(r, t))
+                          ) : (
+                            <span className="admin-badge admin-badge-gray">{t('مستخدم مسجل')}</span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        {isSupervisor ? (
+                          <span className="admin-badge admin-badge-blue">
+                            {u.grants.length} / 10 {t('أذونات نشطة')}
+                          </span>
+                        ) : (
+                          <span style={{ color: 'var(--muted)' }}>—</span>
+                        )}
+                      </td>
+                      <td>{u.preferred_locale?.toUpperCase() || 'AR'}</td>
+                      <td>
+                        {u.created_at
+                          ? new Date(u.created_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US')
+                          : '—'}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-primary admin-btn-sm"
+                          onClick={() => {
+                            setSelectedUser(u);
+                            setModalNotice(null);
+                          }}
+                        >
+                          {t('إدارة الأدوار والأذونات')}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filteredUsers.length === 0 && (
+                  <tr>
+                    <td className="admin-table-empty" colSpan={6}>
+                      {t('لا توجد نتائج مطابقة لبحثك.')}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Dialog for Roles & Supervisor Grants */}
+      {selectedUser && (
+        <div className="admin-modal-overlay" onClick={() => setSelectedUser(null)}>
+          <div className="admin-modal-card" style={{ maxWidth: 620 }} onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <div>
+                <h3>{t('إدارة أدوار وصلاحيات المستخدم')}</h3>
+                <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+                  {selectedUser.display_name || selectedUser.id} (<code>{selectedUser.id.slice(0, 8)}</code>)
+                </p>
+              </div>
+              <button
+                type="button"
+                className="admin-modal-close"
+                onClick={() => setSelectedUser(null)}
+                aria-label={t('إغلاق')}
+              >
+                ✕
+              </button>
+            </div>
+
+            {modalNotice && (
+              <div style={{ marginBottom: 14 }}>
+                <StatusPanel kind={modalNotice.kind} message={modalNotice.message} />
+              </div>
+            )}
+
+            {/* Section 1: Roles Management */}
+            <div style={{ marginBottom: 22, paddingBottom: 18, borderBottom: '1px solid var(--line)' }}>
+              <h4 style={{ margin: '0 0 10px', fontSize: 15 }}>{t('الأدوار الأكاديمية والتشغيلية الممنوحة')}</h4>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+                {selectedUser.roles.length > 0 ? (
+                  selectedUser.roles.map((r) => (
+                    <div
+                      key={r}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '4px 10px',
+                        borderRadius: 8,
+                        background: 'var(--paper)',
+                        border: '1px solid var(--line)',
+                      }}
+                    >
+                      {getRoleBadge(r, t)}
+                      <button
+                        type="button"
+                        disabled={processing}
+                        className="admin-btn admin-btn-danger admin-btn-sm"
+                        style={{ padding: '2px 6px', fontSize: 10 }}
+                        onClick={() => handleRevokeRole(r)}
+                      >
+                        {t('سحب')}
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
+                    {t('لا توجد أدوار مخصصة لهذا الحساب حتى الآن.')}
+                  </p>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <select
+                  value={roleToAssign}
+                  onChange={(e) => setRoleToAssign(e.target.value)}
+                  disabled={processing}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 8,
+                    border: '1px solid var(--line)',
+                    fontSize: 13,
+                    flex: 1,
+                  }}
+                >
+                  <option value="student">{t('طالب (student)')}</option>
+                  <option value="guardian">{t('ولي أمر (guardian)')}</option>
+                  <option value="trainer">{t('مدرب أكاديمي (trainer)')}</option>
+                  <option value="supervisor">{t('مشرف أكاديمي (supervisor)')}</option>
+                  <option value="admin">{t('مدير نظام (admin)')}</option>
+                </select>
+                <button
+                  type="button"
+                  disabled={processing}
+                  className="admin-btn admin-btn-primary admin-btn-sm"
+                  onClick={handleAssignRole}
+                >
+                  {t('+ إسناد الدور')}
+                </button>
+              </div>
+            </div>
+
+            {/* Section 2: Supervisor Grants Checklist */}
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <h4 style={{ margin: 0, fontSize: 15 }}>{t('مصفوفة أذونات المشرفين العشرة المعتمدة')}</h4>
+                <span className="admin-badge admin-badge-blue">
+                  {selectedUser.grants.length} / 10 {t('مفعل')}
+                </span>
+              </div>
+              <p style={{ margin: '0 0 14px', fontSize: 12, color: 'var(--muted)' }}>
+                {t(
+                  'وفقاً للائحة الحوكمة (docs/supervisor-grant-matrix.md)، يتطلب كل إجراء خادمي إذنًا محددًا ونطاقًا ساريًا.',
+                )}
+              </p>
+
+              <div style={{ display: 'grid', gap: 8, maxHeight: 340, overflowY: 'auto', paddingInlineEnd: 4 }}>
+                {SUPERVISOR_GRANTS_CATALOG.map((item) => {
+                  const activeGrant = selectedUser.grants.find((g) => g.permission_key === item.key);
+                  const isActive = Boolean(activeGrant);
+
+                  return (
+                    <div key={item.key} className="admin-grant-item">
+                      <div style={{ flex: 1, marginInlineEnd: 12 }}>
+                        <span>{t(item.title)}</span>
+                        <small>{t(item.description)}</small>
+                        <code style={{ fontSize: 10, color: 'var(--muted)' }}>{item.key} ({item.defaultScope})</code>
+                      </div>
+                      <div>
+                        {isActive && activeGrant ? (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span className="admin-badge admin-badge-green">✓ {t('مفعل')}</span>
+                            <button
+                              type="button"
+                              disabled={processing}
+                              className="admin-btn admin-btn-danger admin-btn-sm"
+                              onClick={() => handleRevokeSupervisorPermission(activeGrant.id)}
+                            >
+                              {t('سحب')}
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={processing}
+                            className="admin-btn admin-btn-success admin-btn-sm"
+                            onClick={() => handleGrantSupervisorPermission(item.key, item.defaultScope)}
+                          >
+                            + {t('منح الإذن')}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div style={{ marginTop: 20, textAlign: 'end' }}>
+              <button
+                type="button"
+                className="admin-btn"
+                onClick={() => setSelectedUser(null)}
+              >
+                {t('إغلاق')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -299,114 +767,990 @@ function AdmissionsPage() {
   return <AdmissionsActionManager />;
 }
 
+interface ProgramOption {
+  id: string;
+  title: string;
+  slug: string;
+}
+
+interface CourseItemRecord {
+  id: string;
+  title: string;
+  slug: string;
+  mode: string;
+  published: boolean;
+  program?: { id: string; title: string } | null;
+}
+
 function CoursesPage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const searchId = useId();
+  const [courses, setCourses] = useState<CourseItemRecord[]>([]);
+  const [programs, setPrograms] = useState<ProgramOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [rows, setRows] = useState<(string | number)[][]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [actionNotice, setActionNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+
+  // Modal create state
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [modalTitle, setModalTitle] = useState('');
+  const [modalSlug, setModalSlug] = useState('');
+  const [modalProgramId, setModalProgramId] = useState('');
+  const [modalMode, setModalMode] = useState<'cohort' | 'self_paced'>('cohort');
+  const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
+
+  async function loadData() {
+    if (!supabase) return;
+    try {
+      setLoading(true);
+      setError(null);
+      const [cRes, pRes] = await Promise.all([
+        supabase
+          .from('courses')
+          .select('id, title, mode, published, slug, program:programs(id, title)')
+          .order('title'),
+        supabase
+          .from('programs')
+          .select('id, title, slug')
+          .order('title'),
+      ]);
+
+      if (cRes.error) throw cRes.error;
+      if (pRes.error) throw pRes.error;
+
+      setCourses(
+        (cRes.data ?? []).map((c: any) => ({
+          id: c.id,
+          title: c.title,
+          slug: c.slug,
+          mode: c.mode,
+          published: c.published,
+          program: Array.isArray(c.program) ? c.program[0] : c.program,
+        }))
+      );
+      setPrograms(pRes.data ?? []);
+      if (pRes.data && pRes.data.length > 0 && !modalProgramId) {
+        setModalProgramId(pRes.data[0].id);
+      }
+    } catch (e: any) {
+      setError(e.message || String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
+    loadData();
+  }, []);
+
+  async function handleCreateCourse(e: FormEvent) {
+    e.preventDefault();
     if (!supabase) return;
-    let cancelled = false;
-
-    async function load() {
-      try {
-        if (!supabase) return;
-        const { data, error: cErr } = await supabase
-          .from('courses')
-          .select('id, title, mode, published, slug, program:programs(title)');
-
-        if (cancelled) return;
-        if (cErr) throw cErr;
-
-        const formatted = (data ?? []).map((c: any) => [
-          c.title,
-          c.program?.title || t('عام'),
-          c.mode || '—',
-          c.published ? t('منشور') : t('مسودة'),
-          c.slug,
-        ]);
-
-        setRows(formatted);
-      } catch (e: any) {
-        if (!cancelled) setError(e.message || String(e));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+    if (!modalTitle.trim()) {
+      setModalError(locale === 'ar' ? 'يرجى إدخال عنوان المقرر.' : 'Please enter the course title.');
+      return;
     }
+    const cleanSlug = (modalSlug.trim() || modalTitle.trim().toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-')).toLowerCase();
 
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [t]);
+    setSubmitting(true);
+    setModalError(null);
+    try {
+      const { error: rpcErr } = await supabase.rpc('create_course', {
+        p_title: modalTitle.trim(),
+        p_slug: cleanSlug,
+        p_program_id: modalProgramId || null,
+        p_mode: modalMode,
+      });
+
+      if (rpcErr) throw rpcErr;
+
+      setActionNotice({
+        kind: 'success',
+        message: locale === 'ar' ? `تم إنشاء المقرر (${modalTitle}) بنجاح وتفعيله بالكتالوج.` : `Course (${modalTitle}) created successfully.`,
+      });
+      setShowCreateModal(false);
+      setModalTitle('');
+      setModalSlug('');
+      await loadData();
+    } catch (err: any) {
+      setModalError(err.message || String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const filteredCourses = courses.filter((c) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      c.title.toLowerCase().includes(q) ||
+      c.slug.toLowerCase().includes(q) ||
+      (c.program?.title || '').toLowerCase().includes(q)
+    );
+  });
 
   return (
     <>
-      <LiveAdminTable
-        caption={t('كتالوج المقررات والدورات')}
-        columns={[t('المقرر'), t('البرنامج'), t('نمط التدريس'), t('حالة النشر'), t('المعرف المختصر')]}
-        rows={rows}
-        loading={loading}
-        error={error}
-        emptyMessage={t('لا توجد مقررات مسجلة في الكتالوج.')}
-      />
+      <div className="admin-action-bar">
+        <div>
+          <h3>{t('كتالوج المقررات والدورات الأكاديمية')}</h3>
+          <p>{t('إدارة المقررات الدراسية وإضافة دورات جديدة للمسارات التكنولوجية المعتمدة.')}</p>
+        </div>
+        <div className="admin-action-buttons">
+          <button
+            type="button"
+            className="admin-btn admin-btn-primary"
+            onClick={() => {
+              setShowCreateModal(true);
+              setModalError(null);
+            }}
+          >
+            + {t('إضافة مقرر دراسي جديد')}
+          </button>
+        </div>
+      </div>
+
+      {actionNotice && (
+        <div style={{ marginBottom: 16 }}>
+          <StatusPanel kind={actionNotice.kind} message={actionNotice.message} />
+        </div>
+      )}
+
+      {loading && <StatusPanel kind="loading" message={t('جارٍ جلب كتالوج المقررات من قاعدة البيانات…')} />}
+      {error && <StatusPanel kind="error" message={error} />}
+
+      {!loading && !error && (
+        <div className="admin-table-card">
+          <div className="admin-table-toolbar">
+            <label htmlFor={searchId}>
+              {t('بحث داخل المقررات')}
+              <input
+                id={searchId}
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('اكتب اسم المقرر أو معرفه…')}
+              />
+            </label>
+            <span>
+              {t('عدد النتائج')}: {filteredCourses.length} {t('من أصل')} {courses.length}
+            </span>
+          </div>
+
+          <div className="admin-table-scroll" tabIndex={0} aria-label={t('كتالوج المقررات')}>
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>{t('المقرر الدراسي')}</th>
+                  <th>{t('البرنامج / المسار')}</th>
+                  <th>{t('نمط التدريس')}</th>
+                  <th>{t('حالة النشر')}</th>
+                  <th>{t('المعرف المختصر (Slug)')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredCourses.map((c) => (
+                  <tr key={c.id}>
+                    <td>
+                      <strong>{c.title}</strong>
+                      <br />
+                      <code style={{ fontSize: 11, color: 'var(--muted)' }}>{c.id.slice(0, 8)}</code>
+                    </td>
+                    <td>{c.program?.title || t('مسار عام')}</td>
+                    <td>
+                      <span className="admin-badge admin-badge-blue">
+                        {c.mode === 'cohort' ? t('مجموعات تفاعلية') : t('دراسة ذاتية')}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`admin-badge ${c.published ? 'admin-badge-green' : 'admin-badge-orange'}`}>
+                        {c.published ? t('منشور معتمد') : t('مسودة')}
+                      </span>
+                    </td>
+                    <td>
+                      <code>{c.slug}</code>
+                    </td>
+                  </tr>
+                ))}
+                {filteredCourses.length === 0 && (
+                  <tr>
+                    <td className="admin-table-empty" colSpan={5}>
+                      {t('لا توجد مقررات مطابقة للبحث.')}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Create Course */}
+      {showCreateModal && (
+        <div className="admin-modal-overlay" onClick={() => setShowCreateModal(false)}>
+          <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <h3>{t('إضافة مقرر دراسي جديد')}</h3>
+              <button
+                type="button"
+                className="admin-modal-close"
+                onClick={() => setShowCreateModal(false)}
+                aria-label={t('إغلاق')}
+              >
+                ✕
+              </button>
+            </div>
+
+            {modalError && (
+              <div style={{ marginBottom: 14 }}>
+                <StatusPanel kind="error" message={modalError} />
+              </div>
+            )}
+
+            <form onSubmit={handleCreateCourse}>
+              <div className="admin-form-group">
+                <label>{t('عنوان المقرر الأكاديمي')} *</label>
+                <input
+                  type="text"
+                  required
+                  value={modalTitle}
+                  onChange={(e) => {
+                    setModalTitle(e.target.value);
+                    if (!modalSlug) {
+                      setModalSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-'));
+                    }
+                  }}
+                  placeholder={t('مثال: الذكاء الاصطناعي وتطبيقاته للناشئين')}
+                />
+              </div>
+
+              <div className="admin-form-group">
+                <label>{t('المعرف المختصر (Slug)')} *</label>
+                <input
+                  type="text"
+                  required
+                  value={modalSlug}
+                  onChange={(e) => setModalSlug(e.target.value)}
+                  placeholder={t('مثال: ai-juniors-level-1')}
+                />
+              </div>
+
+              <div className="admin-form-group">
+                <label>{t('البرنامج الأكاديمي التابع له')} *</label>
+                <select
+                  value={modalProgramId}
+                  onChange={(e) => setModalProgramId(e.target.value)}
+                  required
+                >
+                  {programs.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="admin-form-group">
+                <label>{t('نمط التدريس')} *</label>
+                <select
+                  value={modalMode}
+                  onChange={(e) => setModalMode(e.target.value as any)}
+                >
+                  <option value="cohort">{t('مجموعات صفية تفاعلية (Cohort)')}</option>
+                  <option value="self_paced">{t('دراسة ذاتية (Self-Paced)')}</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
+                <button
+                  type="button"
+                  className="admin-btn"
+                  onClick={() => setShowCreateModal(false)}
+                  disabled={submitting}
+                >
+                  {t('إلغاء')}
+                </button>
+                <button
+                  type="submit"
+                  className="admin-btn admin-btn-primary"
+                  disabled={submitting}
+                >
+                  {submitting ? t('جارٍ الإنشاء…') : t('إنشاء المقرر وتفعيله')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }
 
+interface GroupItemRecord {
+  id: string;
+  code: string;
+  level_name: string;
+  status: string;
+  planned_lessons: number;
+  lesson_minutes: number;
+  course_id: string;
+  course?: { id: string; title: string } | null;
+  assigned_trainer?: {
+    assignment_id: string;
+    trainer_id: string;
+    name: string;
+    subject: string;
+  } | null;
+}
+
 function GroupsPage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const searchId = useId();
+  const [groups, setGroups] = useState<GroupItemRecord[]>([]);
+  const [courses, setCourses] = useState<{ id: string; title: string }[]>([]);
+  const [trainers, setTrainers] = useState<{ id: string; display_name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [rows, setRows] = useState<(string | number)[][]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [actionNotice, setActionNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+
+  // Modal 1: Create Group
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createCourseId, setCreateCourseId] = useState('');
+  const [createCode, setCreateCode] = useState('');
+  const [createLevelName, setCreateLevelName] = useState('');
+  const [createPlannedLessons, setCreatePlannedLessons] = useState(12);
+  const [createLessonMinutes, setCreateLessonMinutes] = useState(60);
+  const [createStatus, setCreateStatus] = useState<'open' | 'in_progress' | 'closed'>('open');
+  const [createSubmitting, setCreateSubmitting] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  // Modal 2: Assign Trainer
+  const [assignModalGroup, setAssignModalGroup] = useState<GroupItemRecord | null>(null);
+  const [assignTrainerId, setAssignTrainerId] = useState('');
+  const [assignSubject, setAssignSubject] = useState('');
+  const [assignSubmitting, setAssignSubmitting] = useState(false);
+  const [assignError, setAssignError] = useState<string | null>(null);
+
+  // Modal 3: Schedule Lesson
+  const [scheduleModalGroup, setScheduleModalGroup] = useState<GroupItemRecord | null>(null);
+  const [scheduleStartsAt, setScheduleStartsAt] = useState('');
+  const [scheduleMeetingUrl, setScheduleMeetingUrl] = useState('');
+  const [scheduleSubmitting, setScheduleSubmitting] = useState(false);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+
+  async function loadData() {
+    if (!supabase) return;
+    try {
+      setLoading(true);
+      setError(null);
+      const [gRes, tRes, cRes, pRes] = await Promise.all([
+        supabase
+          .from('groups')
+          .select('id, code, level_name, status, planned_lessons, lesson_minutes, course_id, course:courses(id, title)')
+          .order('code'),
+        supabase
+          .from('trainer_assignments')
+          .select('id, group_id, trainer_id, subject, ended_at, trainer:profiles(id, display_name)')
+          .is('ended_at', null),
+        supabase
+          .from('courses')
+          .select('id, title')
+          .order('title'),
+        supabase
+          .from('profiles')
+          .select('id, display_name')
+          .order('display_name'),
+      ]);
+
+      if (gRes.error) throw gRes.error;
+      if (tRes.error) throw tRes.error;
+      if (cRes.error) throw cRes.error;
+      if (pRes.error) throw pRes.error;
+
+      const trainerMap = new Map<string, { assignment_id: string; trainer_id: string; name: string; subject: string }>();
+      for (const item of tRes.data ?? []) {
+        const trainerObj = Array.isArray(item.trainer) ? item.trainer[0] : item.trainer;
+        trainerMap.set(item.group_id, {
+          assignment_id: item.id,
+          trainer_id: item.trainer_id,
+          name: trainerObj?.display_name || item.trainer_id.slice(0, 8),
+          subject: item.subject,
+        });
+      }
+
+      const parsedGroups: GroupItemRecord[] = (gRes.data ?? []).map((g: any) => ({
+        id: g.id,
+        code: g.code,
+        level_name: g.level_name,
+        status: g.status,
+        planned_lessons: g.planned_lessons,
+        lesson_minutes: g.lesson_minutes,
+        course_id: g.course_id,
+        course: Array.isArray(g.course) ? g.course[0] : g.course,
+        assigned_trainer: trainerMap.get(g.id) || null,
+      }));
+
+      setGroups(parsedGroups);
+      setCourses(cRes.data ?? []);
+      setTrainers(
+        (pRes.data ?? []).map((p: any) => ({
+          id: p.id,
+          display_name: p.display_name || p.id.slice(0, 8),
+        }))
+      );
+
+      if (cRes.data && cRes.data.length > 0 && !createCourseId) {
+        setCreateCourseId(cRes.data[0].id);
+      }
+      if (pRes.data && pRes.data.length > 0 && !assignTrainerId) {
+        setAssignTrainerId(pRes.data[0].id);
+      }
+    } catch (e: any) {
+      setError(e.message || String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
+    loadData();
+  }, []);
+
+  // 1. Create Group
+  async function handleCreateGroup(e: FormEvent) {
+    e.preventDefault();
     if (!supabase) return;
-    let cancelled = false;
-
-    async function load() {
-      try {
-        if (!supabase) return;
-        const { data, error: gErr } = await supabase
-          .from('groups')
-          .select('id, code, level_name, status, planned_lessons, course:courses(title)');
-
-        if (cancelled) return;
-        if (gErr) throw gErr;
-
-        const formatted = (data ?? []).map((g: any) => [
-          g.code,
-          g.course?.title || '—',
-          g.level_name,
-          g.status,
-          g.planned_lessons,
-        ]);
-
-        setRows(formatted);
-      } catch (e: any) {
-        if (!cancelled) setError(e.message || String(e));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+    if (!createCourseId || !createCode.trim() || !createLevelName.trim()) {
+      setCreateError(locale === 'ar' ? 'يرجى استيفاء جميع الحقول الإلزامية للمجموعة.' : 'Please fill all required group fields.');
+      return;
     }
 
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [t]);
+    setCreateSubmitting(true);
+    setCreateError(null);
+    try {
+      const { error: rpcErr } = await supabase.rpc('create_group', {
+        p_course_id: createCourseId,
+        p_code: createCode.trim(),
+        p_level_name: createLevelName.trim(),
+        p_planned_lessons: createPlannedLessons,
+        p_lesson_minutes: createLessonMinutes,
+        p_status: createStatus,
+      });
+
+      if (rpcErr) throw rpcErr;
+
+      setActionNotice({
+        kind: 'success',
+        message: locale === 'ar' ? `تم إنشاء المجموعة (${createCode}) بنجاح.` : `Group (${createCode}) created successfully.`,
+      });
+      setShowCreateModal(false);
+      setCreateCode('');
+      setCreateLevelName('');
+      await loadData();
+    } catch (err: any) {
+      setCreateError(err.message || String(err));
+    } finally {
+      setCreateSubmitting(false);
+    }
+  }
+
+  // 2. Assign Trainer
+  async function handleAssignTrainer(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase || !assignModalGroup) return;
+    if (!assignTrainerId) {
+      setAssignError(locale === 'ar' ? 'يرجى اختيار المدرب.' : 'Please select a trainer.');
+      return;
+    }
+
+    setAssignSubmitting(true);
+    setAssignError(null);
+    try {
+      const { error: rpcErr } = await supabase.rpc('assign_trainer_to_group', {
+        p_group_id: assignModalGroup.id,
+        p_trainer_id: assignTrainerId,
+        p_subject: assignSubject.trim() || assignModalGroup.course?.title || 'Computer Science',
+      });
+
+      if (rpcErr) throw rpcErr;
+
+      setActionNotice({
+        kind: 'success',
+        message: locale === 'ar' ? `تم إسناد المدرب للمجموعة (${assignModalGroup.code}) بنجاح.` : `Trainer assigned to group (${assignModalGroup.code}) successfully.`,
+      });
+      setAssignModalGroup(null);
+      await loadData();
+    } catch (err: any) {
+      setAssignError(err.message || String(err));
+    } finally {
+      setAssignSubmitting(false);
+    }
+  }
+
+  // 3. Schedule Lesson
+  async function handleScheduleLesson(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase || !scheduleModalGroup) return;
+    if (!scheduleStartsAt) {
+      setScheduleError(locale === 'ar' ? 'يرجى تحديد موعد المحاضرة.' : 'Please select lesson start time.');
+      return;
+    }
+
+    setScheduleSubmitting(true);
+    setScheduleError(null);
+    try {
+      const { error: rpcErr } = await supabase.rpc('schedule_group_lesson', {
+        p_group_id: scheduleModalGroup.id,
+        p_starts_at: new Date(scheduleStartsAt).toISOString(),
+        p_meeting_url: scheduleMeetingUrl.trim(),
+      });
+
+      if (rpcErr) throw rpcErr;
+
+      setActionNotice({
+        kind: 'success',
+        message: locale === 'ar' ? `تمت جدولة المحاضرة للمجموعة (${scheduleModalGroup.code}) بنجاح وتفعيل رابط Jitsi.` : `Lesson scheduled for group (${scheduleModalGroup.code}) with Jitsi link.`,
+      });
+      setScheduleModalGroup(null);
+      await loadData();
+    } catch (err: any) {
+      setScheduleError(err.message || String(err));
+    } finally {
+      setScheduleSubmitting(false);
+    }
+  }
+
+  const filteredGroups = groups.filter((g) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      g.code.toLowerCase().includes(q) ||
+      g.level_name.toLowerCase().includes(q) ||
+      (g.course?.title || '').toLowerCase().includes(q) ||
+      (g.assigned_trainer?.name || '').toLowerCase().includes(q)
+    );
+  });
 
   return (
     <>
-      <LiveAdminTable
-        caption={t('المجموعات الدراسية')}
-        columns={[t('رمز المجموعة'), t('المقرر'), t('المستوى'), t('الحالة'), t('الدروس المقررة')]}
-        rows={rows}
-        loading={loading}
-        error={error}
-        emptyMessage={t('لا توجد مجموعات مسجلة حالياً.')}
-      />
+      <div className="admin-action-bar">
+        <div>
+          <h3>{t('المجموعات الدراسية والتدريب')}</h3>
+          <p>{t('إنشاء المجموعات وإسناد المدربين الأكاديميين وجدولة المحاضرات التفاعلية مع Jitsi.')}</p>
+        </div>
+        <div className="admin-action-buttons">
+          <button
+            type="button"
+            className="admin-btn admin-btn-primary"
+            onClick={() => {
+              setShowCreateModal(true);
+              setCreateError(null);
+            }}
+          >
+            + {t('إنشاء مجموعة دراسية جديدة')}
+          </button>
+        </div>
+      </div>
+
+      {actionNotice && (
+        <div style={{ marginBottom: 16 }}>
+          <StatusPanel kind={actionNotice.kind} message={actionNotice.message} />
+        </div>
+      )}
+
+      {loading && <StatusPanel kind="loading" message={t('جارٍ جلب المجموعات الدراسية…')} />}
+      {error && <StatusPanel kind="error" message={error} />}
+
+      {!loading && !error && (
+        <div className="admin-table-card">
+          <div className="admin-table-toolbar">
+            <label htmlFor={searchId}>
+              {t('بحث داخل المجموعات')}
+              <input
+                id={searchId}
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('اكتب رمز المجموعة أو المقرر أو المدرب…')}
+              />
+            </label>
+            <span>
+              {t('عدد النتائج')}: {filteredGroups.length} {t('من أصل')} {groups.length}
+            </span>
+          </div>
+
+          <div className="admin-table-scroll" tabIndex={0} aria-label={t('المجموعات الدراسية')}>
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>{t('رمز المجموعة')}</th>
+                  <th>{t('المقرر الدراسي')}</th>
+                  <th>{t('المستوى الأكاديمي')}</th>
+                  <th>{t('الحالة')}</th>
+                  <th>{t('الخطة')}</th>
+                  <th>{t('المدرب المسند')}</th>
+                  <th>{t('إجراءات تشغيلية')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredGroups.map((g) => {
+                  let statusBadge = <span className="admin-badge admin-badge-gray">{g.status}</span>;
+                  if (g.status === 'open') {
+                    statusBadge = <span className="admin-badge admin-badge-green">{t('مفتوحة للقبول')}</span>;
+                  } else if (g.status === 'in_progress') {
+                    statusBadge = <span className="admin-badge admin-badge-blue">{t('قيد التدريس')}</span>;
+                  } else if (g.status === 'closed') {
+                    statusBadge = <span className="admin-badge admin-badge-gray">{t('مغلقة')}</span>;
+                  }
+
+                  return (
+                    <tr key={g.id}>
+                      <td>
+                        <strong>{g.code}</strong>
+                        <br />
+                        <code style={{ fontSize: 11, color: 'var(--muted)' }}>{g.id.slice(0, 8)}</code>
+                      </td>
+                      <td>{g.course?.title || t('مقرر عام')}</td>
+                      <td>{g.level_name}</td>
+                      <td>{statusBadge}</td>
+                      <td>
+                        <span style={{ fontSize: 12 }}>
+                          {g.planned_lessons} {t('محاضرة')} / {g.lesson_minutes} {t('دقيقة')}
+                        </span>
+                      </td>
+                      <td>
+                        {g.assigned_trainer ? (
+                          <div>
+                            <span className="admin-badge admin-badge-blue">{g.assigned_trainer.name}</span>
+                            <br />
+                            <small style={{ fontSize: 11, color: 'var(--muted)' }}>
+                              {g.assigned_trainer.subject}
+                            </small>
+                          </div>
+                        ) : (
+                          <span className="admin-badge admin-badge-orange">{t('غير مسند')}</span>
+                        )}
+                      </td>
+                      <td>
+                        <div className="admin-actions-cell">
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-sm"
+                            onClick={() => {
+                              setAssignModalGroup(g);
+                              setAssignSubject(g.course?.title || 'Computer Science');
+                              setAssignError(null);
+                            }}
+                          >
+                            {t('إسناد مدرب')}
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-primary admin-btn-sm"
+                            onClick={() => {
+                              setScheduleModalGroup(g);
+                              const cleanCode = g.code.toLowerCase().replace(/[^a-z0-9]/g, '');
+                              setScheduleMeetingUrl(`https://meet.jit.si/tka-${cleanCode}-${Date.now().toString(36)}`);
+                              setScheduleError(null);
+                            }}
+                          >
+                            {t('جدولة محاضرة (Jitsi)')}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filteredGroups.length === 0 && (
+                  <tr>
+                    <td className="admin-table-empty" colSpan={7}>
+                      {t('لا توجد مجموعات مطابقة للبحث.')}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 1: Create Group */}
+      {showCreateModal && (
+        <div className="admin-modal-overlay" onClick={() => setShowCreateModal(false)}>
+          <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <h3>{t('إنشاء مجموعة دراسية جديدة')}</h3>
+              <button
+                type="button"
+                className="admin-modal-close"
+                onClick={() => setShowCreateModal(false)}
+                aria-label={t('إغلاق')}
+              >
+                ✕
+              </button>
+            </div>
+
+            {createError && (
+              <div style={{ marginBottom: 14 }}>
+                <StatusPanel kind="error" message={createError} />
+              </div>
+            )}
+
+            <form onSubmit={handleCreateGroup}>
+              <div className="admin-form-group">
+                <label>{t('المقرر الدراسي')} *</label>
+                <select
+                  value={createCourseId}
+                  onChange={(e) => setCreateCourseId(e.target.value)}
+                  required
+                >
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="admin-form-group">
+                <label>{t('رمز المجموعة (Code)')} *</label>
+                <input
+                  type="text"
+                  required
+                  value={createCode}
+                  onChange={(e) => setCreateCode(e.target.value)}
+                  placeholder={t('مثال: GRP-AI101-C')}
+                />
+              </div>
+
+              <div className="admin-form-group">
+                <label>{t('اسم المستوى الأكاديمي')} *</label>
+                <input
+                  type="text"
+                  required
+                  value={createLevelName}
+                  onChange={(e) => setCreateLevelName(e.target.value)}
+                  placeholder={t('مثال: المستوى 01: أساسيات الخوارزميات')}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div className="admin-form-group">
+                  <label>{t('عدد المحاضرات المقررة')} *</label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={createPlannedLessons}
+                    onChange={(e) => setCreatePlannedLessons(parseInt(e.target.value, 10) || 12)}
+                  />
+                </div>
+                <div className="admin-form-group">
+                  <label>{t('مدة المحاضرة (بالدقائق)')} *</label>
+                  <input
+                    type="number"
+                    min={15}
+                    step={15}
+                    required
+                    value={createLessonMinutes}
+                    onChange={(e) => setCreateLessonMinutes(parseInt(e.target.value, 10) || 60)}
+                  />
+                </div>
+              </div>
+
+              <div className="admin-form-group">
+                <label>{t('حالة المجموعة')} *</label>
+                <select
+                  value={createStatus}
+                  onChange={(e) => setCreateStatus(e.target.value as any)}
+                >
+                  <option value="open">{t('مفتوحة للقبول والتسكين (open)')}</option>
+                  <option value="in_progress">{t('قيد التدريس والنشاط (in_progress)')}</option>
+                  <option value="closed">{t('مغلقة ومكتملة (closed)')}</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
+                <button
+                  type="button"
+                  className="admin-btn"
+                  onClick={() => setShowCreateModal(false)}
+                  disabled={createSubmitting}
+                >
+                  {t('إلغاء')}
+                </button>
+                <button
+                  type="submit"
+                  className="admin-btn admin-btn-primary"
+                  disabled={createSubmitting}
+                >
+                  {createSubmitting ? t('جارٍ الإنشاء…') : t('إنشاء المجموعة وتفعيلها')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 2: Assign Trainer */}
+      {assignModalGroup && (
+        <div className="admin-modal-overlay" onClick={() => setAssignModalGroup(null)}>
+          <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <div>
+                <h3>{t('إسناد مدرب للمجموعة')}</h3>
+                <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+                  {assignModalGroup.code} — {assignModalGroup.course?.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="admin-modal-close"
+                onClick={() => setAssignModalGroup(null)}
+                aria-label={t('إغلاق')}
+              >
+                ✕
+              </button>
+            </div>
+
+            {assignError && (
+              <div style={{ marginBottom: 14 }}>
+                <StatusPanel kind="error" message={assignError} />
+              </div>
+            )}
+
+            <form onSubmit={handleAssignTrainer}>
+              <div className="admin-form-group">
+                <label>{t('اختيار المدرب')} *</label>
+                <select
+                  value={assignTrainerId}
+                  onChange={(e) => setAssignTrainerId(e.target.value)}
+                  required
+                >
+                  {trainers.map((tr) => (
+                    <option key={tr.id} value={tr.id}>
+                      {tr.display_name} ({tr.id.slice(0, 8)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="admin-form-group">
+                <label>{t('التخصص / المادة الدراسية')} *</label>
+                <input
+                  type="text"
+                  required
+                  value={assignSubject}
+                  onChange={(e) => setAssignSubject(e.target.value)}
+                  placeholder={t('مثال: علوم الحاسب والبرمجة')}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
+                <button
+                  type="button"
+                  className="admin-btn"
+                  onClick={() => setAssignModalGroup(null)}
+                  disabled={assignSubmitting}
+                >
+                  {t('إلغاء')}
+                </button>
+                <button
+                  type="submit"
+                  className="admin-btn admin-btn-primary"
+                  disabled={assignSubmitting}
+                >
+                  {assignSubmitting ? t('جارٍ الإسناد…') : t('إسناد المدرب للمجموعة')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 3: Schedule Lesson (Jitsi) */}
+      {scheduleModalGroup && (
+        <div className="admin-modal-overlay" onClick={() => setScheduleModalGroup(null)}>
+          <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <div>
+                <h3>{t('جدولة محاضرة تفاعلية (Jitsi)')}</h3>
+                <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+                  {scheduleModalGroup.code} — {scheduleModalGroup.course?.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="admin-modal-close"
+                onClick={() => setScheduleModalGroup(null)}
+                aria-label={t('إغلاق')}
+              >
+                ✕
+              </button>
+            </div>
+
+            {scheduleError && (
+              <div style={{ marginBottom: 14 }}>
+                <StatusPanel kind="error" message={scheduleError} />
+              </div>
+            )}
+
+            {!scheduleModalGroup.assigned_trainer && (
+              <div style={{ marginBottom: 14 }}>
+                <StatusPanel
+                  kind="error"
+                  message={t('تنبيه: لا يوجد مدرب مسند لهذه المجموعة حالياً. يرجى إسناد مدرب أولاً قبل جدولة المحاضرة.')}
+                />
+              </div>
+            )}
+
+            <form onSubmit={handleScheduleLesson}>
+              <div className="admin-form-group">
+                <label>{t('موعد ووقت بدء المحاضرة')} *</label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={scheduleStartsAt}
+                  onChange={(e) => setScheduleStartsAt(e.target.value)}
+                />
+              </div>
+
+              <div className="admin-form-group">
+                <label>{t('رابط غرفة الاجتماع التفاعلي (Jitsi Meet)')} *</label>
+                <input
+                  type="url"
+                  required
+                  value={scheduleMeetingUrl}
+                  onChange={(e) => setScheduleMeetingUrl(e.target.value)}
+                  placeholder="https://meet.jit.si/tka-room-..."
+                />
+                <small style={{ fontSize: 11, color: 'var(--muted)' }}>
+                  {t('يتم إنشاء رابط Jitsi عشوائي ومباشر بدون تسجيل دخول خارجي.')}
+                </small>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
+                <button
+                  type="button"
+                  className="admin-btn"
+                  onClick={() => setScheduleModalGroup(null)}
+                  disabled={scheduleSubmitting}
+                >
+                  {t('إلغاء')}
+                </button>
+                <button
+                  type="submit"
+                  className="admin-btn admin-btn-primary"
+                  disabled={scheduleSubmitting || !scheduleModalGroup.assigned_trainer}
+                >
+                  {scheduleSubmitting ? t('جارٍ الحفظ…') : t('جدولة المحاضرة وتفعيل البث')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -598,14 +1942,16 @@ function SettingsPage() {
 
 export function AdminWorkspace() {
   const { appPath, dir, href, locale, t } = useLocale();
-  const { user } = useAuth();
+  const { user, userRole, userRoles } = useAuth();
   const page = pages.find((item) => item.path === appPath);
 
   const [liveCounts, setLiveCounts] = useState<Record<string, number> | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
 
+  const isAdmin = userRole === 'admin' || (userRoles && userRoles.includes('admin'));
+
   useEffect(() => {
-    if (!user || !supabase) return;
+    if (!user || !isAdmin || !supabase) return;
     let cancelled = false;
     Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
@@ -628,11 +1974,32 @@ export function AdminWorkspace() {
     return () => {
       cancelled = true;
     };
-  }, [user, page?.id]);
+  }, [user, isAdmin, page?.id]);
 
   useEffect(() => {
     document.title = page ? `${t(page.title)} | TKA Egypt` : `${t('الصفحة غير موجودة')} | TKA Egypt`;
   }, [page, t]);
+
+  if (!user || !isAdmin) {
+    return (
+      <div className="admin-workspace" dir={dir} lang={locale}>
+        <section className="page-banner admin-banner">
+          <div className="wrap">
+            <p className="eyebrow"><span />{t('مساحة النظام الإداري')}</p>
+            <h1>{locale === 'ar' ? 'غير مصرح بالوصول' : 'Access Unauthorized'}</h1>
+            <p>{locale === 'ar' ? 'هذه المساحة مخصصة حصرياً لمديري النظام.' : 'This workspace is restricted exclusively to system administrators.'}</p>
+          </div>
+        </section>
+        <section className="section">
+          <div className="wrap">
+            <Link className="button button-blue" to={href('/')}>
+              {t('العودة إلى الرئيسية')}
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   if (!page) {
     return (

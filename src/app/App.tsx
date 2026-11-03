@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import logo from '../../web/assets/logo-blue-header.png';
 import footerLogo from '../../web/assets/logo-white-header.png';
 import headerWingWhite from '../../web/assets/header-wing-white.png';
@@ -32,7 +32,6 @@ function NotFound() {
 
 function AppShell() {
   const location = useLocation();
-  const navigate = useNavigate();
   const { locale, appPath, href, tr } = useLocale();
   const { user, userRole, signOut } = useAuth();
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -40,20 +39,27 @@ function AppShell() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const programsButtonRef = useRef<HTMLButtonElement>(null);
 
+  async function handleLogout() {
+    await signOut();
+    closeNavigation();
+  }
+
   function closeNavigation() {
     setNavigationOpen(false);
     setProgramsOpen(false);
   }
 
-  async function handleLogout() {
-    closeNavigation();
-    await signOut();
-    navigate(href('/login'), { replace: true });
-  }
-
   const languageTarget = (next: (typeof LOCALES)[number]) => {
     if (appPath === '/') return `/${next}`;
     return `/${next}${appPath}`;
+  };
+
+  const getWorkspacePath = (role: string | null): string => {
+    if (role === 'admin') return '/admin';
+    if (role === 'supervisor') return '/supervisor';
+    if (role === 'trainer') return '/trainer';
+    if (role === 'guardian') return '/guardian';
+    return '/student';
   };
 
   return (
@@ -128,34 +134,17 @@ function AppShell() {
           </nav>
 
           {user ? (
-            <div className="header-auth-actions" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-              <span
-                className="header-user-info"
-                title={`${user.email ?? ''} (${userRole ?? 'user'})`}
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: 'var(--ink)',
-                  maxWidth: 120,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  display: 'inline-block',
-                }}
-              >
-                {user.email?.split('@')[0]} ({userRole ?? 'user'})
-              </span>
-              <button
-                className="login-button logout-button"
-                type="button"
-                onClick={handleLogout}
-                style={{ cursor: 'pointer', border: 0 }}
-              >
-                {locale === 'ar' ? 'خروج' : 'Logout'}
-              </button>
-            </div>
+            <Link
+              className="login-button"
+              to={href(getWorkspacePath(userRole))}
+              onClick={closeNavigation}
+            >
+              {locale === 'ar' ? 'حسابي' : 'My Account'}
+            </Link>
           ) : (
-            <Link className="login-button" to={href('/login')} onClick={closeNavigation}>{tr(ui.login)}</Link>
+            <Link className="login-button" to={href('/login')} onClick={closeNavigation}>
+              {tr(ui.login)}
+            </Link>
           )}
           <img className="header-wing wing-left" src={headerWingWhite} alt="" aria-hidden="true" />
           <img className="header-wing wing-right" src={headerWingWhite} alt="" aria-hidden="true" />
@@ -178,7 +167,7 @@ function AppShell() {
           <Route
             path="/admin/*"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'supervisor']}>
+              <ProtectedRoute allowedRoles={['admin']}>
                 <AdminWorkspace />
               </ProtectedRoute>
             }
