@@ -57,7 +57,7 @@ interface LocaleContextValue {
   tr: (pair: LocalePair) => string;
 }
 
-const LocaleContext = createContext<LocaleContextValue | null>(null);
+export const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 interface LocaleProviderProps {
   locale: Locale;

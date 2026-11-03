@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { supabase } from '../../lib/supabase/client';
+import { translateEnrollmentStatus, translateAttendanceStatus } from '../../i18n/status';
 import {
   IconLiveVideo,
   IconWhatsApp,
@@ -22,7 +24,21 @@ interface EnrolledCourse {
   title: string;
   mode: string;
   status: string;
+  rawStatus: string;
   progress: number;
+}
+
+export type CertificateLiveStatus = 'issued' | 'ready' | 'in_progress';
+
+export interface StudentCertificateLiveState {
+  status: CertificateLiveStatus;
+  certificateNumber?: string;
+  issuedAt?: string;
+  courseTitle?: string;
+  score?: number;
+  passingThreshold: number;
+  approvedFinalAssessment: boolean;
+  missingRequirements: string[];
 }
 
 interface ScheduledLecture {
@@ -46,7 +62,7 @@ interface AssignmentItem {
 
 export function StudentProfileDashboard() {
   const { user } = useAuth();
-  const { locale } = useLocale();
+  const { locale, href } = useLocale();
   const isAr = locale === 'ar';
 
   const [activeTab, setActiveTab] = useState<'lectures' | 'courses' | 'assignments' | 'assessments'>('lectures');
@@ -60,12 +76,20 @@ export function StudentProfileDashboard() {
     passingThreshold: '75%',
   });
 
+  const [certificateState, setCertificateState] = useState<StudentCertificateLiveState>({
+    status: 'in_progress',
+    passingThreshold: 75,
+    approvedFinalAssessment: false,
+    missingRequirements: [],
+  });
+
   const [courses, setCourses] = useState<EnrolledCourse[]>([
     {
       id: 'c1',
       title: 'برمجة الروبوتات والذكاء الاصطناعي للأطفال (RoboAI)',
       mode: 'حضوري / هجين',
-      status: 'نشط',
+      status: 'منتظم / نشط',
+      rawStatus: 'active',
       progress: 65,
     },
     {
@@ -73,6 +97,7 @@ export function StudentProfileDashboard() {
       title: 'مبادئ التفكير المنطقي والخوارزميات (Logic & Scratch)',
       mode: 'أونلاين تفاعلي',
       status: 'مكتمل',
+      rawStatus: 'completed',
       progress: 100,
     },
   ]);
@@ -172,8 +197,9 @@ export function StudentProfileDashboard() {
             id: e.id || `c-${index}`,
             title: e.course?.title || (isAr ? 'كورس معتمد في التكنولوجيا' : 'Accredited Tech Course'),
             mode: e.course?.mode === 'free' ? (isAr ? 'مفتوح' : 'Free') : (isAr ? 'حضور معتمد' : 'Accredited'),
-            status: e.status === 'active' ? (isAr ? 'نشط ومستمر' : 'Active') : (isAr ? 'مسجل' : 'Enrolled'),
-            progress: index === 0 ? 65 : 100,
+            status: translateEnrollmentStatus(e.status, locale),
+            rawStatus: e.status,
+            progress: e.status === 'completed' ? 100 : (index === 0 ? 65 : 40),
           }));
           setCourses(mappedCourses);
           setStats((prev) => ({ ...prev, coursesCount: enrollData.length }));
@@ -227,18 +253,99 @@ export function StudentProfileDashboard() {
           }
         }
 
-        // 5. Assessments query
+        // 5. Assessments query with course details
         const { data: assessData } = await supabase
           .from('assessments')
-          .select('id, score, is_final, approved_at, component_scores')
+          .select('id, score, is_final, approved_at, component_scores, enrollment:enrollments!assessments_enrollment_id_fkey(id, course:courses(id, title))')
           .eq('student_id', user.id);
 
-        if (!cancelled && assessData && assessData.length > 0) {
-          const approvedAssessments = assessData.filter((a: any) => a.approved_at !== null);
+        // 6. Certificates query
+        const { data: certData } = await supabase
+          .from('certificates')
+          .select('id, certificate_number, issued_at, course_id, qualifying_assessment_score, course:courses(title)')
+          .eq('student_id', user.id);
+
+        if (!cancelled) {
+          const approvedAssessments = (assessData || []).filter((a: any) => a.approved_at !== null);
           setStats((prev) => ({
             ...prev,
-            assessmentsCount: Math.max(approvedAssessments.length, 1),
+            assessmentsCount: approvedAssessments.length,
           }));
+
+          if (certData && certData.length > 0) {
+            // State 1: Issued certificate
+            const c = certData[0] as any;
+            const certCourse = Array.isArray(c.course) ? c.course[0] : c.course;
+            setCertificateState({
+              status: 'issued',
+              certificateNumber: c.certificate_number,
+              issuedAt: c.issued_at,
+              courseTitle: certCourse?.title || (isAr ? 'كورس معتمد في التكنولوجيا' : 'Accredited Tech Course'),
+              score: c.qualifying_assessment_score ? Number(c.qualifying_assessment_score) : undefined,
+              passingThreshold: 75,
+              approvedFinalAssessment: true,
+              missingRequirements: [],
+            });
+          } else {
+            // Check if student has a qualifying final assessment (ready)
+            const qualifying = (assessData || []).find(
+              (a: any) => a.is_final === true && a.approved_at !== null && Number(a.score) >= 75
+            ) as any;
+
+            if (qualifying) {
+              // State 2: Ready for issuance
+              const qEnroll = Array.isArray(qualifying.enrollment) ? qualifying.enrollment[0] : qualifying.enrollment;
+              const qCourse = Array.isArray(qEnroll?.course) ? qEnroll.course[0] : qEnroll?.course;
+              setCertificateState({
+                status: 'ready',
+                courseTitle: qCourse?.title || (isAr ? 'كورس معتمد في التكنولوجيا' : 'Accredited Tech Course'),
+                score: Number(qualifying.score),
+                passingThreshold: 75,
+                approvedFinalAssessment: true,
+                missingRequirements: [],
+              });
+            } else {
+              // State 3: In progress
+              const highestAssess = ((assessData || []) as any[]).sort((a: any, b: any) => Number(b.score) - Number(a.score))[0];
+              const missing: string[] = [];
+
+              if (!assessData || assessData.length === 0) {
+                missing.push(isAr ? 'حضور محاضرات المقرر والتفاعل مع المحتوى الأكاديمي' : 'Attend scheduled lectures and coursework');
+                missing.push(isAr ? 'أداء التقييم العملي والنهائي للمقرر' : 'Complete final course practical assessment');
+                missing.push(isAr ? 'تحقيق عتبة الاجتياز (75% فأعلى) واعتماد النتيجة' : 'Achieve passing grade (75%+) and instructor approval');
+              } else {
+                const hasFinal = assessData.some((a: any) => a.is_final === true);
+                const hasApproved = assessData.some((a: any) => a.approved_at !== null);
+                const highestScore = Math.max(...assessData.map((a: any) => Number(a.score) || 0));
+
+                if (!hasFinal) {
+                  missing.push(isAr ? 'التقدم للتقييم النهائي للمقرر (التقييمات الحالية مرحلية)' : 'Complete final course assessment (current are midterm)');
+                }
+                if (!hasApproved) {
+                  missing.push(isAr ? 'اعتماد الدرجات رسمياً من المدرب المشرف' : 'Official instructor approval on assessment scores');
+                }
+                if (highestScore < 75) {
+                  missing.push(
+                    isAr
+                      ? `تحقيق نسبة الاجتياز المعتمدة (75% فأعلى) — أعلى درجة مسجلة حالياً ${highestScore}%`
+                      : `Achieve passing threshold (75%+) — current top score is ${highestScore}%`
+                  );
+                }
+              }
+
+              const hEnroll = Array.isArray(highestAssess?.enrollment) ? highestAssess.enrollment[0] : highestAssess?.enrollment;
+              const hCourse = Array.isArray(hEnroll?.course) ? hEnroll.course[0] : hEnroll?.course;
+
+              setCertificateState({
+                status: 'in_progress',
+                courseTitle: hCourse?.title || (isAr ? 'كورس معتمد في التكنولوجيا' : 'Accredited Tech Course'),
+                score: highestAssess ? Number(highestAssess.score) : undefined,
+                passingThreshold: 75,
+                approvedFinalAssessment: false,
+                missingRequirements: missing,
+              });
+            }
+          }
         }
       } catch (err) {
         console.warn('Live student data fetch handled gracefully:', err);
@@ -249,7 +356,7 @@ export function StudentProfileDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [supabase, user, isAr]);
+  }, [supabase, user, isAr, locale]);
 
   const handleAssignmentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -486,9 +593,21 @@ export function StudentProfileDashboard() {
             <IconAcademicBadge width="24" height="24" />
           </div>
           <div>
-            <span className="sp-metric-value">{stats.passingThreshold}</span>
-            <h4 className="sp-metric-label">{isAr ? 'عتبة الاجتياز الأكاديمي' : 'Passing Threshold'}</h4>
-            <p className="sp-metric-note">{isAr ? 'المعيار المطلوب لإصدار الشهادة' : 'Certified Graduation Standard'}</p>
+            <span className="sp-metric-value">
+              {certificateState.status === 'issued'
+                ? (isAr ? 'صادرة' : 'Issued')
+                : certificateState.status === 'ready'
+                ? (isAr ? 'مؤهل' : 'Ready')
+                : (isAr ? 'قيد الدراسة' : 'In Progress')}
+            </span>
+            <h4 className="sp-metric-label">{isAr ? 'حالة الشهادة الأكاديمية' : 'Certificate Status'}</h4>
+            <p className="sp-metric-note">
+              {certificateState.status === 'issued'
+                ? (isAr ? 'رقم الشهادة معتمد' : 'Verified Number')
+                : certificateState.status === 'ready'
+                ? (isAr ? 'بانتظار الاعتماد الإداري' : 'Pending Admin Issuance')
+                : (isAr ? 'عتبة الاجتياز 75%' : '75% Pass Standard')}
+            </p>
           </div>
         </article>
       </section>
@@ -618,6 +737,47 @@ export function StudentProfileDashboard() {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile Responsive Cards (Screens <= 700px) */}
+            <div className="sp-lecture-mobile-cards">
+              {lectures.map((lec) => (
+                <article className="sp-lecture-mobile-card" key={`mobile-${lec.id}`}>
+                  <div className="sp-lmc-header">
+                    <span className="sp-lmc-number">#{lec.num}</span>
+                    <h4 className="sp-lmc-title">{lec.title}</h4>
+                  </div>
+                  <div className="sp-lmc-meta">
+                    <span className="sp-lmc-time">
+                      <IconCalendarClock width="14" height="14" />
+                      <span>{lec.dateStr} — {lec.timeStr}</span>
+                    </span>
+                    {lec.status === 'present' ? (
+                      <span className="sp-status-chip sp-status-present">
+                        <IconCheckCircle width="14" height="14" />
+                        {isAr ? 'حاضر (معتمد)' : 'Present'}
+                      </span>
+                    ) : lec.status === 'absent' ? (
+                      <span className="sp-status-chip sp-status-absent">
+                        {isAr ? 'غائب' : 'Absent'}
+                      </span>
+                    ) : (
+                      <span className="sp-status-chip sp-status-upcoming">
+                        <IconCalendarClock width="14" height="14" />
+                        {isAr ? 'محاضرة قادمة' : 'Upcoming'}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="sp-btn-join sp-btn-join-mobile"
+                    onClick={() => handleJoinLive(lec.title, lec.meetingUrl)}
+                  >
+                    <IconLiveVideo width="16" height="16" />
+                    <span>{isAr ? 'دخول الغرفة الافتراضية' : 'Join Virtual Room'}</span>
+                  </button>
+                </article>
+              ))}
+            </div>
           </section>
         )}
 
@@ -643,7 +803,9 @@ export function StudentProfileDashboard() {
                 <div key={course.id} className="sp-course-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                     <h4 style={{ margin: '0 0 6px', fontSize: 16, color: 'var(--ink)' }}>{course.title}</h4>
-                    <span className="badge badge-success">{course.status}</span>
+                    <span className={`badge ${course.rawStatus === 'active' ? 'badge-success' : course.rawStatus === 'completed' ? 'badge-blue' : 'badge-warn'}`}>
+                      {course.status}
+                    </span>
                   </div>
                   <p style={{ margin: '4px 0 12px', fontSize: 12, color: 'var(--muted)' }}>
                     <strong>{isAr ? 'نمط الدراسة:' : 'Study Mode:'}</strong> {course.mode}
@@ -846,57 +1008,164 @@ export function StudentProfileDashboard() {
               </p>
             </div>
 
-            {/* Score Card Banner */}
-            <div className="sp-assessment-score-card">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <div className="sp-score-circle">
-                  <span className="sp-score-circle-num">88</span>
-                  <span className="sp-score-circle-label">من 100</span>
-                </div>
-                <div>
-                  <h4 style={{ margin: '0 0 4px', fontSize: 16, color: 'var(--success)' }}>
-                    {isAr ? 'مستوفي شروط الاجتياز والشهادة بنجاح' : 'Qualified for Certified Graduation'}
-                  </h4>
-                  <p style={{ margin: 0, fontSize: 12, color: 'var(--success)' }}>
-                    {isAr
-                      ? 'حصلت على 88% وتجاوزت عتبة الـ 75% المعتمدة بلائحة أكاديمية TKA.'
-                      : 'Achieved 88%, surpassing the required 75% academic certification standard.'}
-                  </p>
-                </div>
-              </div>
+            {/* Live Certificate Status Card (3 Authentic States) */}
+            {certificateState.status === 'issued' ? (
+              <div
+                className="sp-assessment-score-card"
+                style={{
+                  background: 'var(--success-bg)',
+                  borderColor: 'rgba(5, 150, 105, 0.3)',
+                  flexDirection: 'column',
+                  alignItems: 'stretch',
+                  gap: 16,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <div className="sp-score-circle" style={{ background: 'var(--success)', color: '#fff' }}>
+                      <IconAcademicBadge width="28" height="28" />
+                    </div>
+                    <div>
+                      <span className="badge badge-success" style={{ marginBottom: 6 }}>
+                        <IconCheckCircle width="14" height="14" />
+                        {isAr ? 'صدرت الشهادة رسمياً' : 'Certificate Officially Issued'}
+                      </span>
+                      <h4 style={{ margin: '4px 0 2px', fontSize: 18, color: 'var(--ink)' }}>
+                        {certificateState.courseTitle}
+                      </h4>
+                      <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
+                        {isAr ? 'تم توثيق وإصدار الشهادة الأكاديمية بنجاح من إدارة المنصة.' : 'Academic certificate has been officially issued and verified.'}
+                      </p>
+                    </div>
+                  </div>
 
-              <div className="badge badge-success" style={{ fontSize: 13, padding: '8px 14px' }}>
-                <IconCheckCircle width="16" height="16" />
-                <span>{isAr ? 'الشهادة جاهزة للمرحلة الختامية' : 'Certification Ready'}</span>
+                  <div style={{ textAlign: isAr ? 'left' : 'right' }}>
+                    <div style={{ fontSize: 12, color: 'var(--muted)' }}>{isAr ? 'رقم الشهادة الأكاديمية:' : 'Certificate Number:'}</div>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--ink)', letterSpacing: '0.05em' }}>
+                      {certificateState.certificateNumber}
+                    </div>
+                    {certificateState.issuedAt && (
+                      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                        {isAr ? 'تاريخ الإصدار:' : 'Issued:'} {new Date(certificateState.issuedAt).toLocaleDateString(isAr ? 'ar-EG' : 'en-US')}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 12, borderTop: '1px solid rgba(5, 150, 105, 0.2)' }}>
+                  <Link
+                    to={href(`/certificate?cert=${encodeURIComponent(certificateState.certificateNumber || '')}`)}
+                    className="btn btn-primary"
+                    style={{ gap: 8 }}
+                  >
+                    <IconAcademicBadge width="16" height="16" />
+                    <span>{isAr ? 'اطّلع على شهادتك' : 'View Your Certificate'}</span>
+                  </Link>
+                </div>
               </div>
-            </div>
+            ) : certificateState.status === 'ready' ? (
+              <div className="sp-assessment-score-card">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div className="sp-score-circle">
+                    <span className="sp-score-circle-num">{certificateState.score ?? 75}</span>
+                    <span className="sp-score-circle-label">{isAr ? 'من 100' : '/ 100'}</span>
+                  </div>
+                  <div>
+                    <h4 style={{ margin: '0 0 4px', fontSize: 16, color: 'var(--success)' }}>
+                      {isAr ? 'مستوفي شروط الاجتياز والشهادة بنجاح' : 'Qualified for Certified Graduation'}
+                    </h4>
+                    <p style={{ margin: 0, fontSize: 12, color: 'var(--ink)' }}>
+                      {isAr
+                        ? `حصلت على ${certificateState.score ?? 75}% وتجاوزت عتبة الـ 75% المعتمدة. تم اعتماد التقييم النهائي وجاري إصدار الشهادة من إدارة الأكاديمية.`
+                        : `Achieved ${certificateState.score ?? 75}%, surpassing the required 75% standard. Final assessment is approved; certificate issuance pending admin review.`}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="badge badge-success" style={{ fontSize: 13, padding: '8px 14px' }}>
+                  <IconCheckCircle width="16" height="16" />
+                  <span>{isAr ? 'مؤهل لإصدار الشهادة' : 'Ready for Issuance'}</span>
+                </div>
+              </div>
+            ) : (
+              <div
+                className="sp-assessment-score-card"
+                style={{
+                  background: 'var(--paper)',
+                  borderColor: 'var(--line)',
+                  flexDirection: 'column',
+                  alignItems: 'stretch',
+                  gap: 14,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <div className="sp-score-circle" style={{ background: 'var(--paper)', borderColor: 'var(--line)', color: 'var(--muted)' }}>
+                      <span className="sp-score-circle-num">{certificateState.score !== undefined ? certificateState.score : '—'}</span>
+                      <span className="sp-score-circle-label">{isAr ? 'الدرجة الحالية' : 'Current Grade'}</span>
+                    </div>
+                    <div>
+                      <h4 style={{ margin: '0 0 4px', fontSize: 16, color: 'var(--ink)' }}>
+                        {isAr ? 'متطلبات استحقاق الشهادة الأكاديمية' : 'Graduation & Certification Requirements'}
+                      </h4>
+                      <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>
+                        {isAr
+                          ? 'يشترط لإصدار الشهادة الرسمية استكمال كافة المتطلبات الأكاديمية الموضحة أدناه واعتمادها.'
+                          : 'Official certificate issuance requires completing and approving all criteria below.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="badge badge-warn" style={{ fontSize: 13, padding: '8px 14px' }}>
+                    <IconCalendarClock width="16" height="16" />
+                    <span>{isAr ? 'قيد الدراسة ومتابعة المتطلبات' : 'Requirements In Progress'}</span>
+                  </div>
+                </div>
+
+                {certificateState.missingRequirements.length > 0 && (
+                  <div style={{ paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 8 }}>
+                      {isAr ? 'المتطلبات المتبقية لاستحقاق الشهادة:' : 'Pending Requirements Checklist:'}
+                    </div>
+                    <ul style={{ margin: 0, paddingInlineStart: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {certificateState.missingRequirements.map((req, idx) => (
+                        <li key={idx} style={{ fontSize: 12, color: 'var(--muted)' }}>
+                          <span style={{ marginInlineEnd: 6, color: 'var(--warn)' }}>⏳</span>
+                          <strong>{req}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Component breakdown */}
-            <h4 style={{ margin: '0 0 8px', fontSize: 14, color: 'var(--ink)' }}>
-              {isAr ? 'تفاصيل بنود التقييم الأكاديمي المعتمد:' : 'Grading Components Breakdown:'}
+            <h4 style={{ margin: '16px 0 8px', fontSize: 14, color: 'var(--ink)' }}>
+              {isAr ? 'معايير التقييم الأكاديمي المعتمد ولائحة الاجتياز:' : 'Academic Grading & Certification Standards:'}
             </h4>
 
             <div className="sp-components-grid">
               <div className="sp-component-box">
-                <span>{isAr ? 'الحضور والمشاركة والتفاعل (20%)' : 'Attendance & Engagement (20%)'}</span>
-                <strong>19 / 20</strong>
+                <span>{isAr ? 'الحضور والمشاركة والتفاعل' : 'Attendance & Engagement'}</span>
+                <strong>{isAr ? '20% من الإجمالي' : '20% of Total'}</strong>
               </div>
 
               <div className="sp-component-box">
-                <span>{isAr ? 'التطبيقات العملية والمهام (40%)' : 'Practical Tasks & Labs (40%)'}</span>
-                <strong>36 / 40</strong>
+                <span>{isAr ? 'التطبيقات العملية والمهام' : 'Practical Tasks & Labs'}</span>
+                <strong>{isAr ? '40% من الإجمالي' : '40% of Total'}</strong>
               </div>
 
               <div className="sp-component-box">
-                <span>{isAr ? 'المشروع النهائي والعرض (40%)' : 'Final Project & Demo (40%)'}</span>
-                <strong>33 / 40</strong>
+                <span>{isAr ? 'المشروع النهائي والعرض' : 'Final Project & Demo'}</span>
+                <strong>{isAr ? '40% من الإجمالي' : '40% of Total'}</strong>
               </div>
             </div>
 
             <p style={{ margin: '14px 0 0', fontSize: 12, color: 'var(--muted)' }}>
               * {isAr
-                ? 'تخضع كافة الدرجات للاعتماد النهائي من المشرف الأكاديمي ووفق ضوابط الحوكمة المعتمدة.'
-                : 'All assessments are verified and locked under academic supervisory governance.'}
+                ? 'تخضع كافة الدرجات للاعتماد النهائي من المشرف الأكاديمي. عتبة استحقاق الشهادة الرسمية هي 75% كحد أدنى في التقييم النهائي المعتمد.'
+                : 'All assessments are verified under academic supervisory governance. Minimum certification threshold is 75% on the approved final evaluation.'}
             </p>
           </section>
         )}

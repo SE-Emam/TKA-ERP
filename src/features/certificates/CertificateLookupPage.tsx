@@ -23,8 +23,8 @@ export function CertificateLookupPage() {
       locale === 'ar' ? 'التحقق من الشهادات | TKA Egypt' : 'Certificate Verification | TKA Egypt';
   }, [locale]);
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
+  async function performLookup(certNum: string) {
+    if (!certNum.trim()) return;
     setError(null);
     setResult(null);
     setSearched(true);
@@ -33,7 +33,7 @@ export function CertificateLookupPage() {
     try {
       if (!supabase) throw new Error(t('خدمة Supabase غير متاحة حالياً.'));
       const { data, error: rpcErr } = await supabase.rpc('public_certificate_lookup', {
-        p_certificate_number: number.trim(),
+        p_certificate_number: certNum.trim(),
       });
       if (rpcErr) throw new Error(rpcErr.message);
 
@@ -52,6 +52,24 @@ export function CertificateLookupPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  useEffect(() => {
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const queryCert = searchParams.get('cert') || searchParams.get('number');
+      if (queryCert) {
+        setNumber(queryCert);
+        performLookup(queryCert);
+      }
+    } catch {
+      // query param lookup optional
+    }
+  }, []);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    await performLookup(number);
   }
 
   return (

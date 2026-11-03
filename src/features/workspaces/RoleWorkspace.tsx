@@ -4,6 +4,13 @@ import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../../lib/supabase/client';
+import {
+  translateEnrollmentStatus,
+  translateAttendanceStatus,
+  translateAdmissionStatus,
+  translateGroupStatus,
+  translateLessonStatus,
+} from '../../i18n/status';
 import { AdmissionsActionManager } from '../admissions/AdmissionsActionManager';
 import { TrainerAttendanceManager } from '../trainer/TrainerAttendanceManager';
 import { TrainerAssessmentManager } from '../trainer/TrainerAssessmentManager';
@@ -20,6 +27,7 @@ interface WorkspacePage {
   title: string;
   description: string;
   notice: string;
+  isLiveBacked?: boolean;
   cards: { eyebrow: string; title: string; description: string }[];
 }
 
@@ -31,6 +39,7 @@ const pages: WorkspacePage[] = [
     title: 'مساحة الطالب',
     description: 'ملخص تسجيلاتك الدراسية وتقدمك الأكاديمي.',
     notice: 'بيانات حية موصولة بقاعدة البيانات وفق سياسات RLS للطالب.',
+    isLiveBacked: true,
     cards: [
       { eyebrow: 'التسجيلات', title: 'الكورسات المسجلة', description: 'التسجيلات المعتمدة المرتبطة بحسابك الأكاديمي.' },
       { eyebrow: 'التقدم', title: 'المستوى والتقييمات', description: 'النتائج المعتمدة وسجل المحاولات الرسمية.' },
@@ -44,6 +53,7 @@ const pages: WorkspacePage[] = [
     title: 'كورساتي وتسجيلاتي',
     description: 'سجل الكورسات وحالة كل تسجيل.',
     notice: 'بيانات حية موصولة بجدول enrollments.',
+    isLiveBacked: true,
     cards: [{ eyebrow: 'حالة الوصول', title: 'التسجيل المعتمد', description: 'يُفتح محتوى الكورس وفق حالة التسجيل المعتمدة.' }],
   },
   {
@@ -53,6 +63,7 @@ const pages: WorkspacePage[] = [
     title: 'المحاضرات والجدول',
     description: 'محاضرات المجموعات المسجلة وحالة الحضور.',
     notice: 'بيانات حية موصولة بجدول attendance_records.',
+    isLiveBacked: true,
     cards: [{ eyebrow: 'الحضور', title: 'سجل الحضور', description: 'حالات الحضور والغياب المعتمدة من المدرب.' }],
   },
   {
@@ -62,6 +73,7 @@ const pages: WorkspacePage[] = [
     title: 'التقدم والتقييمات',
     description: 'نتائج التقييمات المعتمدة ومسار المستوى.',
     notice: 'بيانات حية موصولة بجدول assessments (الدرجات المعتمدة).',
+    isLiveBacked: true,
     cards: [
       { eyebrow: 'حد الاجتياز', title: '75% للتقييم النهائي', description: 'يُحفظ الاعتماد النهائي للمدرب كمرجع رسمي لاجتياز المستوى.' },
       { eyebrow: 'إعادة التقييم', title: 'محاولات مستقلة', description: 'كل تقييم جديد يُحفظ بسجل مستقل في سجل التقييمات.' },
@@ -73,7 +85,8 @@ const pages: WorkspacePage[] = [
     navLabel: 'الإشعارات',
     title: 'إشعارات الطالب',
     description: 'حالة إشعارات الدراسة والتسجيل والتنبيهات الأكاديمية.',
-    notice: 'نظام الإشعارات المعتمد.',
+    notice: 'معاينة تجريبية لنظام الإشعارات الأكاديمية والتنبيهات.',
+    isLiveBacked: false,
     cards: [{ eyebrow: 'الإشعارات', title: 'تنبيهات النظام', description: 'تظهر هنا التنبيهات الأكاديمية والجدولية.' }],
   },
   {
@@ -82,7 +95,8 @@ const pages: WorkspacePage[] = [
     navLabel: 'الملف الشخصي',
     title: 'الملف الشخصي للطالب',
     description: 'عرض الملف الشخصي وفق الحقول المعتمدة.',
-    notice: 'بيانات الحساب الشخصي المحمي.',
+    notice: 'معاينة لبيانات الحساب الشخصي واللغة المفضلة.',
+    isLiveBacked: false,
     cards: [{ eyebrow: 'البيانات الشخصية', title: 'بيانات الحساب', description: 'اسم العرض والبريد الإلكتروني واللغة المفضلة.' }],
   },
   {
@@ -92,6 +106,7 @@ const pages: WorkspacePage[] = [
     title: 'مساحة المدرب',
     description: 'ملخص المجموعات والمواد المسندة والمهام التعليمية.',
     notice: 'بيانات حية موصولة بإسنادات المدرب وجدول المجموعات.',
+    isLiveBacked: true,
     cards: [
       { eyebrow: 'الإسناد', title: 'مجموعاتي المسندة', description: 'المجموعات والطلاب المسندين للمدرب عبر trainer_assignments.' },
       { eyebrow: 'المحاضرات', title: 'الجدولة والرابط', description: 'محاضرات المجموعات المسندة ومواعيدها.' },
@@ -105,6 +120,7 @@ const pages: WorkspacePage[] = [
     title: 'مجموعات المدرب',
     description: 'المجموعات المرتبطة بإسنادات المدرب النشطة.',
     notice: 'بيانات حية موصولة بجدول groups عبر trainer_assignments.',
+    isLiveBacked: true,
     cards: [{ eyebrow: 'النطاق', title: 'الإسناد يحدد الوصول', description: 'لكل مدرب مادة أو تخصص محدد ضمن المجموعة.' }],
   },
   {
@@ -114,6 +130,7 @@ const pages: WorkspacePage[] = [
     title: 'محاضرات المدرب',
     description: 'المحاضرات ومواعيدها وروابطها ضمن الإسناد.',
     notice: 'بيانات حية موصولة بجدول lessons.',
+    isLiveBacked: true,
     cards: [{ eyebrow: 'الجدول', title: 'المحاضرات المجدولة', description: 'جدول المحاضرات وحالتها الزمنية.' }],
   },
   {
@@ -123,6 +140,7 @@ const pages: WorkspacePage[] = [
     title: 'الحضور والغياب',
     description: 'سجل حضور كل طالب لكل محاضرة.',
     notice: 'بيانات حية موصولة بجدول attendance_records.',
+    isLiveBacked: true,
     cards: [
       { eyebrow: 'الاعتذار', title: 'حد أقصى ثلاثة أعذار', description: 'تُطبق القاعدة عند حفظ السجل من خلال الخدمة المعتمدة.' },
       { eyebrow: 'الاعتماد', title: 'اعتماد المدرب', description: 'تسجيل الحضور يخضع لسياسات التجميد والتدقيق.' },
@@ -135,6 +153,7 @@ const pages: WorkspacePage[] = [
     title: 'التقييمات',
     description: 'التقييمات المسجلة من المدرب للطلاب.',
     notice: 'بيانات حية موصولة بجدول assessments.',
+    isLiveBacked: true,
     cards: [
       { eyebrow: 'النهائي', title: 'عتبة الاجتياز 75%', description: 'النتيجة النهائية المعتمدة تؤهل لإصدار الشهادة.' },
       { eyebrow: 'الانقطاع', title: 'ضوابط الاستمرارية', description: 'شهر أو أكثر يتطلب قرار إعادة التسكين.' },
@@ -146,7 +165,8 @@ const pages: WorkspacePage[] = [
     navLabel: 'المهام',
     title: 'المهام والواجبات',
     description: 'مهام الطلاب ومشاريعهم ضمن المجموعة المسندة.',
-    notice: 'متابعة الأنشطة العملية والواجبات.',
+    notice: 'معاينة لأنشطة ومشاريع الطلاب ضمن المجموعات.',
+    isLiveBacked: false,
     cards: [{ eyebrow: 'المواد', title: 'الأنشطة العملية', description: 'متابعة تقدم الطلاب في المشاريع والمهام.' }],
   },
   {
@@ -155,7 +175,8 @@ const pages: WorkspacePage[] = [
     navLabel: 'الإشعارات',
     title: 'إشعارات المدرب',
     description: 'تنبيهات أعمال الطلاب ومواعيد المجموعات.',
-    notice: 'تنبيهات المدرب التشغيلية.',
+    notice: 'معاينة للتنبيهات التشغيلية وجدول المجموعات.',
+    isLiveBacked: false,
     cards: [{ eyebrow: 'التنبيهات', title: 'جدول المجموعات', description: 'إشعارات المواعيد ومتابعات المهام.' }],
   },
   {
@@ -164,7 +185,8 @@ const pages: WorkspacePage[] = [
     navLabel: 'الملف الشخصي',
     title: 'ملف المدرب',
     description: 'بيانات المدرب وفق الحقول المعتمدة.',
-    notice: 'الملف المهني للمدرب.',
+    notice: 'معاينة للملف المهني وبيانات التواصل.',
+    isLiveBacked: false,
     cards: [{ eyebrow: 'الملف', title: 'بيانات المدرب', description: 'المعلومات الشخصية واللغة المفضلة.' }],
   },
   {
@@ -174,6 +196,7 @@ const pages: WorkspacePage[] = [
     title: 'مساحة ولي الأمر',
     description: 'ملخص لبيانات الطالب المرتبط فقط وفق سياسات الخصوصية.',
     notice: 'بيانات حية موصولة عبر جدول guardian_links.',
+    isLiveBacked: true,
     cards: [
       { eyebrow: 'النطاق', title: 'طالب مرتبط', description: 'يُعرض الطالب المرتبط بحسابك وفق التحقق الرسمي.' },
       { eyebrow: 'المتابعة', title: 'حالة الدراسة', description: 'متابعة تسجيلات الطالب والدرجات المعتمدة.' },
@@ -187,6 +210,7 @@ const pages: WorkspacePage[] = [
     title: 'ملخص الطالب المرتبط',
     description: 'بيانات وكورسات الطالب المرتبط بحسابك.',
     notice: 'بيانات حية موصولة بجدول guardian_links و enrollments.',
+    isLiveBacked: true,
     cards: [{ eyebrow: 'عرض آمن', title: 'حماية البيانات', description: 'تُعرض بيانات الطالب المرتبط فقط دون غيره.' }],
   },
   {
@@ -196,6 +220,7 @@ const pages: WorkspacePage[] = [
     title: 'كورسات وإنجازات الطالب',
     description: 'الكورسات المسجلة والمكتملة للطالب المرتبط.',
     notice: 'بيانات حية موصولة بسجلات التسجيل الأكاديمية.',
+    isLiveBacked: true,
     cards: [{ eyebrow: 'الكورسات', title: 'التسجيلات الدراسية', description: 'سجل البرامج والدورات التي يدرسها الطالب.' }],
   },
   {
@@ -204,7 +229,8 @@ const pages: WorkspacePage[] = [
     navLabel: 'خطابات التقييم',
     title: 'خطابات التقييم',
     description: 'نسخ الخطابات والتقييمات الصادرة للطالب.',
-    notice: 'التقييمات النهائية المعتمدة.',
+    notice: 'معاينة لخطابات التقييم والتقارير الأكاديمية الصادرة.',
+    isLiveBacked: false,
     cards: [{ eyebrow: 'الخطابات', title: 'تقييمات الأداء', description: 'نتائج تقييم المدرب وتقارير التقدم.' }],
   },
   {
@@ -213,7 +239,8 @@ const pages: WorkspacePage[] = [
     navLabel: 'الإشعارات',
     title: 'إشعارات ولي الأمر',
     description: 'التنبيهات الأكاديمية الخاصة بالطالب المرتبط.',
-    notice: 'تنبيهات ولي الأمر.',
+    notice: 'معاينة للإشعارات والمتابعات الدورية لولي الأمر.',
+    isLiveBacked: false,
     cards: [{ eyebrow: 'الإشعارات', title: 'المتابعة الدورية', description: 'تنبيهات الحضور والإنجازات الدراسية.' }],
   },
   {
@@ -223,6 +250,7 @@ const pages: WorkspacePage[] = [
     title: 'مساحة المشرف',
     description: 'أعمال المشرف ضمن التفويضات والنطاقات المعتمدة (Supervisor Grants).',
     notice: 'بيانات حية موصولة بجدول supervisor_grants و admissions.',
+    isLiveBacked: true,
     cards: [
       { eyebrow: 'الطلبات', title: 'مراجعة طلبات القبول', description: 'طلبات التسجيل المتاحة ضمن نطاق المشرف النشط.' },
       { eyebrow: 'الصلاحيات', title: 'التفويضات النشطة', description: 'سجل Grants الممنوحة من المدير بحسب النطاق.' },
@@ -236,6 +264,7 @@ const pages: WorkspacePage[] = [
     title: 'مراجعة طلبات القبول',
     description: 'طلبات التسجيل التي تقع ضمن نطاق تفويض المشرف.',
     notice: 'بيانات حية موصولة بجدول admissions.',
+    isLiveBacked: true,
     cards: [{ eyebrow: 'القبول', title: 'مراجعة الطلبات', description: 'مراجعة بيانات المتقدمين واتخاذ قرارات القبول.' }],
   },
   {
@@ -245,6 +274,7 @@ const pages: WorkspacePage[] = [
     title: 'المجموعات والتسكين',
     description: 'المجموعات والانتظار والتسكين ضمن نطاق المشرف.',
     notice: 'بيانات حية موصولة بجدول groups.',
+    isLiveBacked: true,
     cards: [{ eyebrow: 'المجموعات', title: 'حالة المجموعات', description: 'متابعة أعداد الطلاب وتسكين المجموعات.' }],
   },
   {
@@ -253,7 +283,8 @@ const pages: WorkspacePage[] = [
     navLabel: 'المدربون',
     title: 'متابعة المدربين',
     description: 'إسنادات ومتابعة عمل المدربين ضمن النطاق.',
-    notice: 'متابعة إسنادات المدربين.',
+    notice: 'معاينة لإسنادات ومتابعة أداء المدربين.',
+    isLiveBacked: false,
     cards: [{ eyebrow: 'المدربون', title: 'متابعة الأداء', description: 'المدربون المسندون للمجموعات.' }],
   },
   {
@@ -263,6 +294,7 @@ const pages: WorkspacePage[] = [
     title: 'التفويضات والـ Grants',
     description: 'سجل صلاحيات المشرف ونطاقاتها الرسمية.',
     notice: 'بيانات حية موصولة بجدول supervisor_grants.',
+    isLiveBacked: true,
     cards: [{ eyebrow: 'التفويض', title: 'الصلاحيات المعتمدة', description: 'تفويضات المشرف الممنوحة من المدير العام.' }],
   },
   {
@@ -271,7 +303,8 @@ const pages: WorkspacePage[] = [
     navLabel: 'الأعمال',
     title: 'سجل الأعمال التشغيلية',
     description: 'العمليات التشغيلية المعتمدة للمشرف.',
-    notice: 'العمليات وسجل التدقيق.',
+    notice: 'معاينة لسجل العمليات التشغيلية والمهام الأكاديمية.',
+    isLiveBacked: false,
     cards: [{ eyebrow: 'الأعمال', title: 'المهام التشغيلية', description: 'إدارة وتنسيق الأنشطة الأكاديمية.' }],
   },
 ];
@@ -430,8 +463,8 @@ export function RoleWorkspace() {
             setTableRows(
               (data ?? []).map((e: any) => [
                 e.course?.title ?? t('كورس غير مسمى'),
-                e.course?.mode ?? '—',
-                e.status ?? '—',
+                e.course?.mode === 'free' ? (locale === 'ar' ? 'مفتوح' : 'Free') : (locale === 'ar' ? 'معتمد' : 'Accredited'),
+                translateEnrollmentStatus(e.status, locale),
                 e.started_at ? new Date(e.started_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—',
               ]),
             );
@@ -463,7 +496,7 @@ export function RoleWorkspace() {
             setTableRows(
               (data ?? []).map((att: any) => [
                 att.lesson?.group?.code ?? t('مجموعة دراسية'),
-                att.status ?? '—',
+                translateAttendanceStatus(att.status, locale),
                 att.submitted_at ? new Date(att.submitted_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—',
               ]),
             );
@@ -497,7 +530,7 @@ export function RoleWorkspace() {
                 tItem.group?.code ?? '—',
                 tItem.group?.level_name ?? '—',
                 tItem.subject ?? '—',
-                tItem.group?.status ?? '—',
+                translateGroupStatus(tItem.group?.status, locale),
                 tItem.group?.planned_lessons ?? '—',
               ]),
             );
@@ -514,7 +547,7 @@ export function RoleWorkspace() {
               (data ?? []).map((l: any) => [
                 l.group?.code ?? '—',
                 l.starts_at ? new Date(l.starts_at).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—',
-                l.status ?? '—',
+                translateLessonStatus(l.status, locale),
                 l.meeting_url ? t('رابط متاح') : t('غير محدد'),
               ]),
             );
@@ -530,7 +563,7 @@ export function RoleWorkspace() {
             setTableRows(
               (data ?? []).map((rec: any) => [
                 rec.lesson?.group?.code ?? '—',
-                rec.status ?? '—',
+                translateAttendanceStatus(rec.status, locale),
                 rec.submitted_at ? new Date(rec.submitted_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—',
               ]),
             );
@@ -584,7 +617,7 @@ export function RoleWorkspace() {
               (enrolls.data ?? []).map((e: any) => [
                 profMap.get(e.student_id) ?? e.student_id.slice(0, 8),
                 e.course?.title ?? '—',
-                e.status ?? '—',
+                translateEnrollmentStatus(e.status, locale),
                 e.started_at ? new Date(e.started_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—',
               ]),
             );
@@ -619,9 +652,9 @@ export function RoleWorkspace() {
             setTableRows(
               (data ?? []).map((a: any) => [
                 a.id.slice(0, 8),
-                a.kind ?? '—',
+                a.kind === 'student_course' ? (locale === 'ar' ? 'التحاق طالب' : 'Student Enrollment') : (a.kind === 'trainer_application' ? (locale === 'ar' ? 'طلب انضمام مدرب' : 'Trainer Application') : (a.kind ?? '—')),
                 a.course?.title ?? t('عام'),
-                a.status ?? '—',
+                translateAdmissionStatus(a.status, locale),
                 a.created_at ? new Date(a.created_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—',
               ]),
             );
@@ -656,7 +689,7 @@ export function RoleWorkspace() {
                 g.code,
                 g.course?.title ?? '—',
                 g.level_name,
-                g.status,
+                translateGroupStatus(g.status, locale),
                 g.planned_lessons,
               ]),
             );
@@ -732,7 +765,7 @@ export function RoleWorkspace() {
         <section className="page-banner role-banner">
           <div className="wrap">
             <p className="eyebrow"><span /> {t(role.title)}</p>
-            <h1>{locale === 'ar' ? 'غير مصرح بالوصول' : 'Access Unauthorized'}</h1>
+            <h1>{locale === 'ar' ? 'غير مصرح بالوصول' : 'Access Restricted'}</h1>
             <p>{locale === 'ar' ? 'ليس لديك الصلاحية الأكاديمية للدخول إلى هذه المساحة.' : 'You do not have academic authorization to access this workspace.'}</p>
           </div>
         </section>
@@ -759,32 +792,35 @@ export function RoleWorkspace() {
 
       <div className="wrap role-content">
         <div className="role-demo-notice" role="note">
-          <strong>{t('بيانات حية موصولة')}</strong>
+          <strong>{page.isLiveBacked ? t('بيانات حية موصولة') : t('معاينة توضيحية')}</strong>
           <span>{t(page.notice)}</span>
         </div>
-        <nav className="role-nav" aria-label={t('صفحات {role}', { role: t(role.title) })}>
-          {rolePages.map((item) => (
-            <Link
-              key={item.path}
-              to={href(item.path)}
-              className={item.path === page.path ? 'active' : ''}
-              aria-current={item.path === page.path ? 'page' : undefined}
-            >
-              {t(item.navLabel)}
-            </Link>
-          ))}
-          <Link to={href(role.basePath)} className="role-return-link">{t('الرئيسية')}</Link>
-        </nav>
+        {page.path !== '/student' && (
+          <nav className="role-nav" aria-label={t('صفحات {role}', { role: t(role.title) })}>
+            {rolePages.map((item) => (
+              <Link
+                key={item.path}
+                to={href(item.path)}
+                className={item.path === page.path ? 'active' : ''}
+                aria-current={item.path === page.path ? 'page' : undefined}
+              >
+                {t(item.navLabel)}
+              </Link>
+            ))}
+          </nav>
+        )}
       </div>
 
       <section className="section role-section">
         <div className="wrap">
-          <div className="section-heading role-section-heading">
-            <div>
-              <p className="eyebrow eyebrow-blue"><span /> {t('مساحة العمل')}</p>
-              <h2>{t(page.title)}</h2>
+          {page.path !== '/student' && (
+            <div className="section-heading role-section-heading">
+              <div>
+                <p className="eyebrow eyebrow-blue"><span /> {t('مساحة العمل')}</p>
+                <h2>{t(page.title)}</h2>
+              </div>
             </div>
-          </div>
+          )}
 
           {page.path === '/student' ? (
             <StudentProfileDashboard />

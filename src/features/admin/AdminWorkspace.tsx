@@ -1990,7 +1990,7 @@ export function AdminWorkspace() {
         <section className="page-banner admin-banner">
           <div className="wrap">
             <p className="eyebrow"><span />{t('مساحة النظام الإداري')}</p>
-            <h1>{locale === 'ar' ? 'غير مصرح بالوصول' : 'Access Unauthorized'}</h1>
+            <h1>{locale === 'ar' ? 'غير مصرح بالوصول' : 'Access Restricted'}</h1>
             <p>{locale === 'ar' ? 'هذه المساحة مخصصة حصرياً لمديري النظام.' : 'This workspace is restricted exclusively to system administrators.'}</p>
           </div>
         </section>

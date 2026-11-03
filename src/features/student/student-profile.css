@@ -83,11 +83,10 @@
 
 .sp-identity-main {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
-  margin-top: -55px;
 }
 
 .sp-avatar-wrapper {
@@ -103,10 +102,11 @@
   justify-content: center;
   flex-shrink: 0;
   color: #ffffff;
+  margin-top: -55px;
 }
 
 .sp-avatar-initials {
-  font-family: var(--font-display);
+  font-family: var(--font-display, 'El Messiri', sans-serif);
   font-size: 38px;
   font-weight: 700;
   line-height: 1;
@@ -129,15 +129,15 @@
 .sp-info-block {
   flex: 1;
   min-width: 260px;
-  padding-top: 14px;
+  padding-top: 16px;
 }
 
 .sp-student-name {
   margin: 0 0 6px;
-  font-family: var(--font-display);
+  font-family: var(--font-display, 'El Messiri', sans-serif);
   font-size: 26px;
   font-weight: 700;
-  color: var(--ink);
+  color: var(--ink, #161c25);
   line-height: 1.25;
 }
 
@@ -747,6 +747,11 @@
   color: var(--muted);
 }
 
+/* Mobile lecture cards: hidden on desktop/tablet */
+.sp-lecture-mobile-cards {
+  display: none;
+}
+
 /* --------------------------------------------------------------------------
    RESPONSIVE DESIGN (Breakpoints: 900px tablet, 700px mobile)
    -------------------------------------------------------------------------- */
@@ -765,7 +770,13 @@
     align-items: center;
     flex-direction: column;
     text-align: center;
+    margin-top: 0;
+  }
+  .sp-avatar-wrapper {
     margin-top: -55px;
+  }
+  .sp-info-block {
+    padding-top: 12px;
   }
   .sp-student-meta,
   .sp-badges-row,
@@ -784,5 +795,71 @@
   }
   .sp-components-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Responsive Cards for Lectures (Replaces table breakdown on 390px mobile) */
+  .sp-table-scroll {
+    display: none;
+  }
+  .sp-lecture-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sp-lecture-mobile-card {
+    border: 1px solid var(--line, #e5e7eb);
+    border-radius: 12px;
+    padding: 16px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+  }
+  .sp-lmc-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    text-align: start;
+  }
+  .sp-lmc-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #0846ed;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .sp-lmc-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink, #161c25);
+    line-height: 1.4;
+  }
+  .sp-lmc-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted, #6b7280);
+  }
+  .sp-lmc-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sp-btn-join-mobile {
+    width: 100%;
+    justify-content: center;
+    min-height: 40px;
+    font-size: 13px;
   }
 }

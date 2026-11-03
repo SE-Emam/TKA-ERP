@@ -47,7 +47,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
         <section className="section">
           <div className="wrap" style={{ maxWidth: 600, textAlign: 'center', padding: '40px 20px' }}>
             <div style={{ fontSize: '3rem', marginBottom: 16 }}>🔒</div>
-            <h2>{locale === 'ar' ? 'غير مصرح بالوصول' : 'Access Unauthorized'}</h2>
+            <h2>{locale === 'ar' ? 'غير مصرح بالوصول' : 'Access Restricted'}</h2>
             <p style={{ marginTop: 12, color: 'var(--muted)' }}>
               {locale === 'ar'
                 ? 'ليس لديك الصلاحية الكافية للوصول إلى مساحة العمل هذه.'
