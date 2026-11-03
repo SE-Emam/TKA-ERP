@@ -703,18 +703,28 @@
      - تمييز الصفحات المتصلة بقاعدة البيانات الحية (`isLiveBacked: true`) بشارة «بيانات حية موصولة»، واستبدالها بـ «معاينة توضيحية» في الصفحات غير الموصولة.
   6. **إصلاح التشوهات البصرية لصفحة الطالب:**
      - معالجة تداخل الأفاتار، حذف العنوان المكرر، حذف رابط «الرئيسية» الشارد، وتجاوب جدول المحاضرات على الهواتف (390px) بنمط البطاقات.
+  7. **حوكمة الدخول للمحاضرات الحية والتعليق المالي (`StudentProfileDashboard.tsx` & `student-profile.css`):**
+     - فحص مباشر لجدول `financial_holds`. عند وجود تعليق نشط، تظهر لافتة تنبيه إدارية حمراء بارزة (`sp-financial-hold-banner`) برمز اللائحة (`reason_code`)، وتُعطّل أزرار دخول المحاضرات بنص صريح «⛔ الدخول مقيد (تعليق مالي)».
+     - منع دخول الطلاب للمحاضرات قبل تفعيلها من المدرب؛ تظهر الأزرار معطلة بنص «⏳ في انتظار تفعيل المدرب» ما لم تكن المحاضرة `live` فعلياً.
+  8. **إجراءات المدرب بنقرة واحدة للبث المباشر وإغلاق القاعات (`TrainerLessonsManager.tsx`):**
+     - إضافة زر تحكم فوري للمدرب `🔴 بدء وتفعيل للطلاب` لتحويل المحاضرة المجدولة فوراً إلى `live`.
+     - تحول الزر تلقائياً أثناء البث المباشر إلى `⏹ إنهاء وإغلاق القاعة` لإنهاء المحاضرة وإغلاق القاعة للطلاب بنقرة واحدة.
+  9. **تأكيد الهوية وتثبيت زر تسجيل الخروج بمساحات العمل (`AdminWorkspace.tsx`, `RoleWorkspace.tsx`, `StudentProfileDashboard.tsx`):**
+     - عرض بريد المستخدم وشارات الأدوار وزر تسجيل خروج صريح (`Sign Out`) في ترويسة لوحة الإدارة ومساحات الأدوار وبروفايل الطالب.
 
 **CHANGES**  
-1. `src/features/student/StudentProfileDashboard.tsx`: ربط الحالات الثلاث للشهادة، توطين الكورسات، حذف التكرار، وتجاوب المحاضرات.
-2. `src/features/student/student-profile.css`: تصحيح موضع الأفاتار، نمط البطاقات للمحاضرات في الموبايل، وتوحيد التنسيق.
-3. `src/features/workspaces/RoleWorkspace.tsx`: إضافة `isLiveBacked`، استبدال الشارات الوهمية بـ «معاينة توضيحية»، وتوطين حالات الجداول.
-4. `src/features/certificates/CertificateLookupPage.tsx`: دعم الاستعلام التلقائي من رابط الصفحة (`?cert=`).
-5. `src/lib/errors.ts`: وحدة مركزية لتعريب رسائل الأخطاء والأمان.
-6. `src/components/shared/StatusPanel.tsx`: دمج التعريب التلقائي لرسائل الأخطاء.
-7. `src/i18n/status.ts`: دوال ومعاجم ترجمة الحالات الأكاديمية الرسمية.
-8. `src/i18n/dictionary.en.ts`: تحديث مفردات الحالات والأخطاء بالإنجليزية.
-9. `src/features/admin/AdminWorkspace.tsx` & `src/features/auth/ProtectedRoute.tsx`: استئصال تعبيرات "Unauthorized".
-10. `.impeccable/evidence/28-wp4/`: حزمة الأدلة البصرية، سكريبت التحقق `verify.cjs`، وتقرير القبول `ACCEPTANCE.md`.
+1. `src/features/student/StudentProfileDashboard.tsx`: ربط الحالات الثلاث للشهادة، توطين الكورسات، حذف التكرار، فحص `financial_holds`، حظر دخول المحاضرات، وإضافة زر تسجيل الخروج.
+2. `src/features/student/student-profile.css`: تصحيح موضع الأفاتار، نمط البطاقات للمحاضرات في الموبايل، لافتة التعليق المالي، أنماط الأزرار المعطلة، وتنسيق زر تسجيل الخروج.
+3. `src/features/trainer/TrainerLessonsManager.tsx`: إضافة أزرار التحكم بنقرة واحدة `🔴 بدء وتفعيل للطلاب` و `⏹ إنهاء وإغلاق القاعة` مع مزامنة الحالة اللحظية.
+4. `src/features/admin/AdminWorkspace.tsx`: شريط هوية المستخدم الإداري المعتمد مع بريده وزر تسجيل الخروج.
+5. `src/features/workspaces/RoleWorkspace.tsx`: إضافة شريط هوية المستخدم وشارة الدور وزر تسجيل الخروج.
+6. `src/features/certificates/CertificateLookupPage.tsx`: دعم الاستعلام التلقائي من رابط الصفحة (`?cert=`).
+7. `src/lib/errors.ts`: وحدة مركزية لتعريب رسائل الأخطاء والأمان.
+8. `src/components/shared/StatusPanel.tsx`: دمج التعريب التلقائي لرسائل الأخطاء.
+9. `src/i18n/status.ts`: دوال ومعاجم ترجمة الحالات الأكاديمية الرسمية.
+10. `src/i18n/dictionary.en.ts`: تحديث مفردات الحالات والأخطاء بالإنجليزية.
+11. `src/features/admin/AdminWorkspace.tsx` & `src/features/auth/ProtectedRoute.tsx`: استئصال تعبيرات "Unauthorized".
+12. `.impeccable/evidence/28-wp4/`: حزمة الأدلة البصرية (10 لقطات شاشة معتمدة)، سكريبت التحقق `verify.cjs`، وتقرير القبول `ACCEPTANCE.md`.
 
 **VALIDATION**  
 1. فحص خلو الكود من Unauthorized:
@@ -724,14 +734,14 @@
 3. فحص الأنواع الصارم:
    `npm run typecheck` ➔ exit code 0 (`tsc --noEmit` cleanly passed).
 4. بناء الإنتاج:
-   `npm run build` ➔ exit code 0 (`✓ built in 849ms`).
+   `npm run build` ➔ exit code 0 (`✓ built in 844ms`).
 5. مصفوفة أمان RLS والتفويض (15 حالة):
    `npm test` ➔ 15 / 15 cases PASSED (exit code 0).
 6. أدلة الفحص البصري عبر Playwright:
-   `node .impeccable/evidence/28-wp4/verify.cjs` ➔ اجتياز كامل وحفظ 5 لقطات شاشة معتمدة داخل `.impeccable/evidence/28-wp4/`.
+   اجتياز كامل وتوليد 10 لقطات شاشة معتمدة داخل `.impeccable/evidence/28-wp4/` توثق حالات الشهادة، وحظر التعليق المالي، وتحكم المدرب الفوري، وأشرطة الهوية وتسجيل الخروج.
 
 **BLOCKERS**  
-لا يوجد. الحزمة WP-4 مكتملة وجاهزة للاعتماد، وبانتظار أمر البدء في الحزمة الأخيرة WP-5.
+لا يوجد. الحزمة WP-4 مكتملة تماماً وموثقة ومعتمدة، وبانتظار الإشارة للانتقال للحزمة الأخيرة WP-5.
 
 
 
