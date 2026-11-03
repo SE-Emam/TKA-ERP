@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
+import { useModalTrap } from '../../hooks/useModalTrap';
 
 interface AdmissionRecord {
   id: string;
@@ -37,6 +38,11 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
   const [rejectReason, setRejectReason] = useState<string>('academic_criteria_not_met');
   const [correctionModalAdm, setCorrectionModalAdm] = useState<AdmissionRecord | null>(null);
   const [correctionNotes, setCorrectionNotes] = useState<string>('');
+
+  // WP-5 modal accessibility (Escape close, focus trap, focus return)
+  const enrollModal = useModalTrap(Boolean(enrollModalAdm), () => setEnrollModalAdm(null));
+  const rejectModal = useModalTrap(Boolean(rejectModalAdm), () => setRejectModalAdm(null));
+  const correctionModal = useModalTrap(Boolean(correctionModalAdm), () => setCorrectionModalAdm(null));
 
   async function loadData() {
     if (!supabase) return;
@@ -379,8 +385,10 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
       {/* Modal 1: Approve & Enroll */}
       {enrollModalAdm && (
         <div
+          ref={enrollModal.dialogRef}
           role="dialog"
           aria-modal="true"
+          aria-label={t('قبول وتسكين الطالب')}
           style={{
             position: 'fixed',
             inset: 0,
@@ -457,8 +465,10 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
       {/* Modal 2: Reject Admission */}
       {rejectModalAdm && (
         <div
+          ref={rejectModal.dialogRef}
           role="dialog"
           aria-modal="true"
+          aria-label={t('رفض طلب القبول')}
           style={{
             position: 'fixed',
             inset: 0,
@@ -526,8 +536,10 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
       {/* Modal 3: Request Correction */}
       {correctionModalAdm && (
         <div
+          ref={correctionModal.dialogRef}
           role="dialog"
           aria-modal="true"
+          aria-label={t('طلب تصحيح / استكمال بيانات')}
           style={{
             position: 'fixed',
             inset: 0,

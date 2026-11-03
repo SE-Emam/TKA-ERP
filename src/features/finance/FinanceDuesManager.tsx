@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
+import { useModalTrap } from '../../hooks/useModalTrap';
 
 interface EnrollmentOption {
   id: string;
@@ -58,6 +59,9 @@ export function FinanceDuesManager() {
   const [paymentMethod, setPaymentMethod] = useState<'branch_cash' | 'bank_transfer' | 'instapay' | 'wallet'>('instapay');
   const [receiptNumber, setReceiptNumber] = useState<string>('');
   const [idempotencyKey, setIdempotencyKey] = useState<string>('');
+
+  // WP-5 modal accessibility (Escape close, focus trap, focus return)
+  const paymentModal = useModalTrap(Boolean(paymentDue), () => setPaymentDue(null));
 
   async function loadData() {
     if (!supabase) return;
@@ -495,8 +499,10 @@ export function FinanceDuesManager() {
       {/* Modal: Record Payment */}
       {paymentDue && (
         <div
+          ref={paymentModal.dialogRef}
           role="dialog"
           aria-modal="true"
+          aria-label={t('تسجيل سداد كامل')}
           style={{
             position: 'fixed',
             inset: 0,

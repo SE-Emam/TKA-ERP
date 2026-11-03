@@ -16,6 +16,53 @@ import { AboutPage } from '../pages/AboutPage';
 import { authenticatedRoutes, programRoutes, publicRoutes } from './routeRegistry';
 import '../i18n/language-switcher.css';
 
+/**
+ * WP-5 §4 — Canonical /dashboard routing decision (28-architect-work-order-ui-remediation.md):
+ * - Authenticated visitor: `Navigate replace` to their actual role workspace
+ *   (/admin, /trainer, /supervisor, /guardian, /student).
+ * - Anonymous visitor: redirect to /login with the standard alert state
+ *   (same pattern as ProtectedRoute).
+ */
+function getWorkspacePathForRole(role: string | null): string {
+  if (role === 'admin') return '/admin';
+  if (role === 'supervisor') return '/supervisor';
+  if (role === 'trainer') return '/trainer';
+  if (role === 'guardian') return '/guardian';
+  return '/student';
+}
+
+function DashboardRedirect() {
+  const { user, userRole, loading } = useAuth();
+  const { href, locale } = useLocale();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <section className="section">
+        <div className="wrap">
+          <p>{locale === 'ar' ? 'جارٍ التحقق من الجلسة والصلاحيات…' : 'Checking session and permissions…'}</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (user) {
+    return <Navigate to={href(getWorkspacePathForRole(userRole))} replace />;
+  }
+
+  const alertMessage =
+    locale === 'ar'
+      ? 'يرجى تسجيل الدخول أولاً للوصول إلى مساحة عملك.'
+      : 'Please sign in first to reach your workspace.';
+  return (
+    <Navigate
+      to={href('/login')}
+      replace
+      state={{ from: location.pathname, alert: alertMessage }}
+    />
+  );
+}
+
 function NotFound() {
   const { tr, href } = useLocale();
   return (
@@ -54,13 +101,7 @@ function AppShell() {
     return `/${next}${appPath}`;
   };
 
-  const getWorkspacePath = (role: string | null): string => {
-    if (role === 'admin') return '/admin';
-    if (role === 'supervisor') return '/supervisor';
-    if (role === 'trainer') return '/trainer';
-    if (role === 'guardian') return '/guardian';
-    return '/student';
-  };
+  const getWorkspacePath = getWorkspacePathForRole;
 
   return (
     <>
@@ -133,6 +174,10 @@ function AppShell() {
             <Link className="nav-link" to={href('/certificate')} onClick={closeNavigation}>{tr(ui.certificate)}</Link>
           </nav>
 
+          {/* WP-5 §3 — single unified header access element (architect decision):
+              unauthenticated → exactly one «تسجيل الدخول» link to /login;
+              authenticated → exactly one «حسابي» link to the user's role workspace.
+              No duplicate secondary workspace button is rendered next to it. */}
           {user ? (
             <Link
               className="login-button"
@@ -158,6 +203,8 @@ function AppShell() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/certificate" element={<CertificateLookupPage />} />
+          {/* WP-5: /dashboard is a canonical alias — redirects to the visitor's role workspace or /login. */}
+          <Route path="/dashboard" element={<DashboardRedirect />} />
           {publicRoutes.filter((r) => r.path !== '/login' && r.path !== '/certificate').map((route) => (
             <Route key={route.path} path={route.path} element={route.element} />
           ))}

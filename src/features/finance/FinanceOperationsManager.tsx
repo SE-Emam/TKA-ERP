@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
+import { useModalTrap } from '../../hooks/useModalTrap';
 
 const ALLOWED_CURRENCIES = ['EGP', 'SAR', 'AED'] as const;
 type AllowedCurrency = (typeof ALLOWED_CURRENCIES)[number];
@@ -62,6 +63,9 @@ export function FinanceOperationsManager() {
   const [receiptNumber, setReceiptNumber] = useState<string>('');
   const [idempotencyKey, setIdempotencyKey] = useState<string>('');
   const [submittingPayment, setSubmittingPayment] = useState(false);
+
+  // WP-5 modal accessibility (Escape close, focus trap, focus return)
+  const payModal = useModalTrap(Boolean(payingDue), () => setPayingDue(null));
 
   async function loadData() {
     if (!supabase || !user) return;
@@ -592,8 +596,10 @@ export function FinanceOperationsManager() {
       {/* Modal: Record Payment */}
       {payingDue && (
         <div
+          ref={payModal.dialogRef}
           role="dialog"
           aria-modal="true"
+          aria-label={t('تسجيل سداد كامل')}
           style={{
             position: 'fixed',
             inset: 0,

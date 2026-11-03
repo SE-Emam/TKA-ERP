@@ -1,0 +1,254 @@
+[
+  {
+    "suite": "HEADER",
+    "name": "anonymous header has single access element",
+    "status": "PASS",
+    "detail": ".login-button count = 1"
+  },
+  {
+    "suite": "HEADER",
+    "name": "anonymous button routes to /login",
+    "status": "PASS",
+    "detail": "text=\"تسجيل الدخول\""
+  },
+  {
+    "suite": "H1",
+    "name": "public view /",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "H1",
+    "name": "public view /about",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "H1",
+    "name": "public view /login",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "H1",
+    "name": "public view /certificate",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "ROUTING",
+    "name": "/dashboard anonymous → /login",
+    "status": "PASS",
+    "detail": "landed on /ar/login"
+  },
+  {
+    "suite": "ROUTING",
+    "name": "/dashboard anonymous shows alert state on /login",
+    "status": "PASS",
+    "detail": "alert banner visible count = 1"
+  },
+  {
+    "suite": "ROUTING",
+    "name": "/dashboard admin → /admin",
+    "status": "PASS",
+    "detail": "landed on /ar/admin"
+  },
+  {
+    "suite": "HEADER",
+    "name": "authenticated header single «حسابي» element",
+    "status": "PASS",
+    "detail": ".login-button count = 1, text=\"حسابي\""
+  },
+  {
+    "suite": "ROUTING",
+    "name": "/dashboard trainer → /trainer",
+    "status": "PASS",
+    "detail": "landed on /ar/trainer"
+  },
+  {
+    "suite": "ROUTING",
+    "name": "/dashboard supervisor → /supervisor",
+    "status": "PASS",
+    "detail": "landed on /ar/supervisor"
+  },
+  {
+    "suite": "ROUTING",
+    "name": "/dashboard student → /student",
+    "status": "PASS",
+    "detail": "landed on /ar/student"
+  },
+  {
+    "suite": "ROUTING",
+    "name": "/dashboard guardian → /guardian",
+    "status": "PASS",
+    "detail": "landed on /ar/guardian"
+  },
+  {
+    "suite": "H1",
+    "name": "admin view /admin",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "H1",
+    "name": "admin view /admin/users",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "H1",
+    "name": "admin view /admin/courses",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "H1",
+    "name": "admin view /admin/groups",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "H1",
+    "name": "admin view /admin/admissions",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "H1",
+    "name": "admin view /admin/finance",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "MODAL(admin)",
+    "name": "users role management",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "MODAL(admin)",
+    "name": "create course",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "MODAL(admin)",
+    "name": "create group",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "MODAL(admin)",
+    "name": "assign trainer to group",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "MODAL(admin)",
+    "name": "schedule jitsi lesson",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "MODAL(admin)",
+    "name": "admission approve & enroll",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "MODAL(admin)",
+    "name": "admission correction request",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "MODAL(admin)",
+    "name": "admission reject",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "MODAL(admin)",
+    "name": "record payment (finance ops)",
+    "status": "SKIP",
+    "detail": "no opener button found on page (no data rows or action unavailable)"
+  },
+  {
+    "suite": "H1",
+    "name": "trainer view /trainer/lessons",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "MODAL(trainer)",
+    "name": "schedule new lecture",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "MODAL(trainer)",
+    "name": "edit lecture details",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "H1",
+    "name": "trainer view /trainer/assessments",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "MODAL(trainer)",
+    "name": "final assessment approval confirm",
+    "status": "SKIP",
+    "detail": "opener button disabled (no selectable data rows)"
+  },
+  {
+    "suite": "H1",
+    "name": "trainer view /trainer/attendance",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "MODAL(trainer)",
+    "name": "attendance final approval confirm",
+    "status": "SKIP",
+    "detail": "no selectable lesson with unapproved students on this trainer account"
+  },
+  {
+    "suite": "H1",
+    "name": "supervisor view /supervisor/admissions",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "MODAL(supervisor)",
+    "name": "admission approve & enroll",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "MODAL(supervisor)",
+    "name": "admission correction request",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "MODAL(supervisor)",
+    "name": "admission reject",
+    "status": "PASS",
+    "detail": "focusEntered=true, trap=true, escapeClosed=true, focusReturnedToOpener=true"
+  },
+  {
+    "suite": "H1",
+    "name": "supervisor view /supervisor/finance",
+    "status": "PASS",
+    "detail": "h1 count = 1"
+  },
+  {
+    "suite": "MODAL(supervisor)",
+    "name": "record payment (dues manager)",
+    "status": "SKIP",
+    "detail": "no opener button found on page (no data rows or action unavailable)"
+  }
+]

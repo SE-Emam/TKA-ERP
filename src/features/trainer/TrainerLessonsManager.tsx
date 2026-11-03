@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
+import { useModalTrap } from '../../hooks/useModalTrap';
 
 interface GroupOption {
   id: string;
@@ -37,6 +38,10 @@ export function TrainerLessonsManager() {
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedLessonForEdit, setSelectedLessonForEdit] = useState<LessonItem | null>(null);
+
+  // WP-5 modal accessibility (Escape close, focus trap, focus return)
+  const scheduleModal = useModalTrap(showScheduleModal, () => setShowScheduleModal(false));
+  const editModal = useModalTrap(showEditModal && Boolean(selectedLessonForEdit), () => setShowEditModal(false));
 
   // Form states - Schedule
   const [scheduleGroupId, setScheduleGroupId] = useState('');
@@ -581,8 +586,10 @@ export function TrainerLessonsManager() {
       {/* MODAL 1: Schedule New Lecture */}
       {showScheduleModal && (
         <div
+          ref={scheduleModal.dialogRef}
           role="dialog"
           aria-modal="true"
+          aria-label={locale === 'ar' ? 'جدولة محاضرة جديدة' : 'Schedule New Lecture'}
           style={{
             position: 'fixed',
             inset: 0,
@@ -711,8 +718,10 @@ export function TrainerLessonsManager() {
       {/* MODAL 2: Edit Lecture URL & Status */}
       {showEditModal && selectedLessonForEdit && (
         <div
+          ref={editModal.dialogRef}
           role="dialog"
           aria-modal="true"
+          aria-label={locale === 'ar' ? 'تعديل بيانات المحاضرة' : 'Edit Lecture Details'}
           style={{
             position: 'fixed',
             inset: 0,

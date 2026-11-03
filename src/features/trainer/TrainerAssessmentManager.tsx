@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
+import { useModalTrap } from '../../hooks/useModalTrap';
 
 interface EnrolledStudentItem {
   enrollment_id: string;
@@ -43,6 +44,9 @@ export function TrainerAssessmentManager() {
   const [error, setError] = useState<string | null>(null);
   const [toastNotice, setToastNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+
+  // WP-5 modal accessibility (Escape close, focus trap, focus return)
+  const confirmModal = useModalTrap(showConfirmModal, () => setShowConfirmModal(false));
 
   // Form score states
   const [attendanceScore, setAttendanceScore] = useState<number>(18);
@@ -423,8 +427,10 @@ export function TrainerAssessmentManager() {
       {/* Critical Confirmation Dialog for Final Assessment Approval */}
       {showConfirmModal && (
         <div
+          ref={confirmModal.dialogRef}
           role="dialog"
           aria-modal="true"
+          aria-label={t('تأكيد اعتماد التقييم النهائي')}
           style={{
             position: 'fixed',
             inset: 0,

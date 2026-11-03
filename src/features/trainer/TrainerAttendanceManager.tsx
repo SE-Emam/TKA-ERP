@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
+import { useModalTrap } from '../../hooks/useModalTrap';
 
 interface LessonItem {
   id: string;
@@ -45,6 +46,9 @@ export function TrainerAttendanceManager() {
   const [approvingLesson, setApprovingLesson] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toastNotice, setToastNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+
+  // WP-5 modal accessibility (Escape close, focus trap, focus return)
+  const approvalModal = useModalTrap(showConfirmApproval, () => setShowConfirmApproval(false));
 
   // 1. Fetch trainer's lessons
   useEffect(() => {
@@ -620,8 +624,10 @@ export function TrainerAttendanceManager() {
       {/* Confirmation Modal for Final Approval */}
       {showConfirmApproval && (
         <div
+          ref={approvalModal.dialogRef}
           role="dialog"
           aria-modal="true"
+          aria-label={t('تأكيد اعتماد وقفل حضور المحاضرة')}
           style={{
             position: 'fixed',
             inset: 0,

@@ -785,7 +785,7 @@ export function RoleWorkspace() {
       <section className="page-banner role-banner">
         <div className="wrap">
           <p className="eyebrow"><span /> {t(role.title)}</p>
-          <h1>{t(page.title)}</h1>
+          <h1 id="role-page-title">{t(page.title)}</h1>
           <p>{t(page.description)}</p>
           {user && page.path !== '/student' && (
             <div
@@ -862,13 +862,13 @@ export function RoleWorkspace() {
         )}
       </div>
 
-      <section className="section role-section">
+      <section className="section role-section" aria-labelledby="role-section-title">
         <div className="wrap">
           {page.path !== '/student' && (
             <div className="section-heading role-section-heading">
               <div>
                 <p className="eyebrow eyebrow-blue"><span /> {t('مساحة العمل')}</p>
-                <h2>{t(page.title)}</h2>
+                <h2 id="role-section-title">{t(page.title)}</h2>
               </div>
             </div>
           )}

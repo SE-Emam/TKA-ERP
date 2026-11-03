@@ -7,6 +7,7 @@ import { CertificateIssuePage } from '../certificates/CertificateIssuePage';
 import { AdmissionsActionManager } from '../admissions/AdmissionsActionManager';
 import { FinanceOperationsManager } from '../finance/FinanceOperationsManager';
 import { supabase } from '../../lib/supabase/client';
+import { useModalTrap } from '../../hooks/useModalTrap';
 import './admin.css';
 
 type AdminPage =
@@ -281,6 +282,9 @@ function UsersPage() {
   const [modalNotice, setModalNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
   const [processing, setProcessing] = useState(false);
 
+  // WP-5 modal accessibility (Escape close, focus trap, focus return)
+  const userRolesModal = useModalTrap(Boolean(selectedUser), () => setSelectedUser(null));
+
   async function loadData() {
     if (!supabase) return;
     try {
@@ -541,7 +545,15 @@ function UsersPage() {
       {/* Modal Dialog for Roles & Supervisor Grants */}
       {selectedUser && (
         <div className="admin-modal-overlay" onClick={() => setSelectedUser(null)}>
-          <div className="admin-modal-card" style={{ maxWidth: 620 }} onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={userRolesModal.dialogRef}
+            className="admin-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('إدارة أدوار وصلاحيات المستخدم')}
+            style={{ maxWidth: 620 }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="admin-modal-header">
               <div>
                 <h3>{t('إدارة أدوار وصلاحيات المستخدم')}</h3>
@@ -801,6 +813,9 @@ function CoursesPage() {
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
+  // WP-5 modal accessibility (Escape close, focus trap, focus return)
+  const createCourseModal = useModalTrap(showCreateModal, () => setShowCreateModal(false));
+
   async function loadData() {
     if (!supabase) return;
     try {
@@ -989,7 +1004,14 @@ function CoursesPage() {
       {/* Modal: Create Course */}
       {showCreateModal && (
         <div className="admin-modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={createCourseModal.dialogRef}
+            className="admin-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('إضافة مقرر دراسي جديد')}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="admin-modal-header">
               <h3>{t('إضافة مقرر دراسي جديد')}</h3>
               <button
@@ -1139,6 +1161,11 @@ function GroupsPage() {
   const [scheduleMeetingUrl, setScheduleMeetingUrl] = useState('');
   const [scheduleSubmitting, setScheduleSubmitting] = useState(false);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
+
+  // WP-5 modal accessibility (Escape close, focus trap, focus return)
+  const createGroupModal = useModalTrap(showCreateModal, () => setShowCreateModal(false));
+  const assignTrainerModal = useModalTrap(Boolean(assignModalGroup), () => setAssignModalGroup(null));
+  const scheduleLessonModal = useModalTrap(Boolean(scheduleModalGroup), () => setScheduleModalGroup(null));
 
   async function loadData() {
     if (!supabase) return;
@@ -1482,7 +1509,14 @@ function GroupsPage() {
       {/* Modal 1: Create Group */}
       {showCreateModal && (
         <div className="admin-modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={createGroupModal.dialogRef}
+            className="admin-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('إنشاء مجموعة دراسية جديدة')}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="admin-modal-header">
               <h3>{t('إنشاء مجموعة دراسية جديدة')}</h3>
               <button
@@ -1600,7 +1634,14 @@ function GroupsPage() {
       {/* Modal 2: Assign Trainer */}
       {assignModalGroup && (
         <div className="admin-modal-overlay" onClick={() => setAssignModalGroup(null)}>
-          <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={assignTrainerModal.dialogRef}
+            className="admin-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('إسناد مدرب للمجموعة')}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="admin-modal-header">
               <div>
                 <h3>{t('إسناد مدرب للمجموعة')}</h3>
@@ -1676,7 +1717,14 @@ function GroupsPage() {
       {/* Modal 3: Schedule Lesson (Jitsi) */}
       {scheduleModalGroup && (
         <div className="admin-modal-overlay" onClick={() => setScheduleModalGroup(null)}>
-          <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={scheduleLessonModal.dialogRef}
+            className="admin-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('جدولة محاضرة تفاعلية (Jitsi)')}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="admin-modal-header">
               <div>
                 <h3>{t('جدولة محاضرة تفاعلية (Jitsi)')}</h3>
@@ -2060,7 +2108,7 @@ export function AdminWorkspace() {
       <section className="page-banner admin-banner">
         <div className="wrap">
           <p className="eyebrow"><span />{t('مساحة النظام الإداري')}</p>
-          <h1>{t(page.title)}</h1>
+          <h1 id="admin-page-title">{t(page.title)}</h1>
           <p>{t(page.description)}</p>
           {user && (
             <div
@@ -2131,12 +2179,12 @@ export function AdminWorkspace() {
         </nav>
       </div>
 
-      <section className="section admin-section">
+      <section className="section admin-section" aria-labelledby="admin-section-title">
         <div className="wrap">
           <div className="section-heading admin-section-heading">
             <div>
               <p className="eyebrow eyebrow-blue"><span />{t('إدارة المنصة')}</p>
-              <h2>{t(page.title)}</h2>
+              <h2 id="admin-section-title">{t(page.title)}</h2>
             </div>
             {page.id !== 'overview' && (
               <Link className="button button-blue" to={href('/admin')}>
