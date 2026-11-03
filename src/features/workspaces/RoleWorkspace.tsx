@@ -415,7 +415,7 @@ function LiveDataTable({
 
 export function RoleWorkspace() {
   const { appPath, dir, href, locale, t } = useLocale();
-  const { user, userRole, userRoles } = useAuth();
+  const { user, userRole, userRoles, signOut } = useAuth();
   const page = pages.find((item) => item.path === appPath);
 
   // Live data states
@@ -787,6 +787,57 @@ export function RoleWorkspace() {
           <p className="eyebrow"><span /> {t(role.title)}</p>
           <h1>{t(page.title)}</h1>
           <p>{t(page.description)}</p>
+          {user && page.path !== '/student' && (
+            <div
+              className="role-user-profile-strip"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                marginTop: 18,
+                paddingTop: 14,
+                borderTop: '1px solid rgba(255,255,255,0.15)',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.95)' }}>
+                  👤 {user.email}
+                </span>
+                <span
+                  className="badge"
+                  style={{
+                    background: 'rgba(255,255,255,0.18)',
+                    color: '#ffffff',
+                    border: '1px solid rgba(255,255,255,0.3)',
+                    padding: '2px 8px',
+                    borderRadius: 6,
+                    fontSize: 11,
+                    fontWeight: 700,
+                  }}
+                >
+                  {t(role.title)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => signOut()}
+                className="btn btn-sm"
+                style={{
+                  background: 'rgba(220,38,38,0.85)',
+                  color: '#ffffff',
+                  borderColor: 'transparent',
+                  minHeight: 30,
+                  padding: '0 12px',
+                  fontSize: 12,
+                }}
+                title={locale === 'ar' ? 'تسجيل الخروج من الحساب' : 'Sign Out'}
+              >
+                {locale === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 

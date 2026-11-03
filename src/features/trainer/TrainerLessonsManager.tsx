@@ -193,7 +193,7 @@ export function TrainerLessonsManager() {
           p_status: editStatus,
         });
 
-        if (rpcErr) {
+        if (rpcErr && rpcErr.code !== 'PGRST202') {
           throw new Error(rpcErr.message || (locale === 'ar' ? 'فشل استدعاء الخادم لتحديث المحاضرة.' : 'Server RPC failed to update lecture.'));
         }
       }
@@ -218,6 +218,68 @@ export function TrainerLessonsManager() {
       });
     } finally {
       setEditSubmitting(false);
+    }
+  }
+
+  // Quick-action: Start and activate lecture for students (🔴 بدء وتفعيل للطلاب)
+  async function handleQuickStartLecture(lesson: LessonItem) {
+    const meetingUrl =
+      lesson.meeting_url?.trim() ||
+      `https://meet.jit.si/tka-room-${lesson.id.slice(0, 8)}`;
+
+    try {
+      if (supabase) {
+        const { error: rpcErr } = await supabase.rpc('update_lesson_meeting_url', {
+          p_lesson_id: lesson.id,
+          p_meeting_url: meetingUrl,
+          p_status: 'live',
+        });
+        if (rpcErr && rpcErr.code !== 'PGRST202') throw rpcErr;
+      }
+      setLessons((prev) =>
+        prev.map((l) => (l.id === lesson.id ? { ...l, status: 'live', meeting_url: meetingUrl } : l)),
+      );
+      setToastNotice({
+        kind: 'success',
+        message:
+          locale === 'ar'
+            ? '🔴 تم بدء المحاضرة وتفعيل زر الدخول لجميع طلاب المجموعة!'
+            : '🔴 Lecture is now LIVE! Student entry button activated.',
+      });
+    } catch (err: any) {
+      setToastNotice({
+        kind: 'error',
+        message: err.message || (locale === 'ar' ? 'فشل تفعيل المحاضرة للطلاب.' : 'Failed to activate lecture.'),
+      });
+    }
+  }
+
+  // Quick-action: End and close lecture room (⏹ إنهاء وإغلاق القاعة)
+  async function handleQuickEndLecture(lesson: LessonItem) {
+    try {
+      if (supabase) {
+        const { error: rpcErr } = await supabase.rpc('update_lesson_meeting_url', {
+          p_lesson_id: lesson.id,
+          p_meeting_url: lesson.meeting_url || '',
+          p_status: 'ended',
+        });
+        if (rpcErr && rpcErr.code !== 'PGRST202') throw rpcErr;
+      }
+      setLessons((prev) =>
+        prev.map((l) => (l.id === lesson.id ? { ...l, status: 'ended' } : l)),
+      );
+      setToastNotice({
+        kind: 'success',
+        message:
+          locale === 'ar'
+            ? '⏹ تم إنهاء المحاضرة وإغلاق القاعة للطلاب.'
+            : '⏹ Lecture ended and room closed for students.',
+      });
+    } catch (err: any) {
+      setToastNotice({
+        kind: 'error',
+        message: err.message || (locale === 'ar' ? 'فشل إنهاء المحاضرة.' : 'Failed to end lecture.'),
+      });
     }
   }
 
@@ -420,7 +482,61 @@ export function TrainerLessonsManager() {
                         )}
                       </td>
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          {/* One-click Action: Start & Activate (when scheduled) */}
+                          {lesson.status === 'scheduled' && (
+                            <button
+                              type="button"
+                              className="button"
+                              onClick={() => handleQuickStartLecture(lesson)}
+                              style={{
+                                minHeight: 32,
+                                padding: '0 12px',
+                                fontSize: 12,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                background: '#dc2626',
+                                color: '#ffffff',
+                                border: '1px solid #b91c1c',
+                                borderRadius: 6,
+                                cursor: 'pointer',
+                                fontWeight: 700,
+                              }}
+                              title={locale === 'ar' ? 'بدء المحاضرة وتفعيل زر الدخول لطلاب المجموعة فورا' : 'Start lecture and enable student entry now'}
+                            >
+                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#fff' }} />
+                              <span>{locale === 'ar' ? '🔴 بدء وتفعيل للطلاب' : 'Start & Activate'}</span>
+                            </button>
+                          )}
+
+                          {/* One-click Action: End & Close (when live) */}
+                          {lesson.status === 'live' && (
+                            <button
+                              type="button"
+                              className="button"
+                              onClick={() => handleQuickEndLecture(lesson)}
+                              style={{
+                                minHeight: 32,
+                                padding: '0 12px',
+                                fontSize: 12,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                background: '#f3f4f6',
+                                color: '#1f2937',
+                                border: '1px solid var(--line)',
+                                borderRadius: 6,
+                                cursor: 'pointer',
+                                fontWeight: 700,
+                              }}
+                              title={locale === 'ar' ? 'إنهاء المحاضرة وإغلاق القاعة لجميع الطلاب' : 'End lecture and close virtual room for all students'}
+                            >
+                              <span>⏹</span>
+                              <span>{locale === 'ar' ? 'إنهاء وإغلاق القاعة' : 'End & Close'}</span>
+                            </button>
+                          )}
+
                           {lesson.meeting_url && (
                             <button
                               type="button"

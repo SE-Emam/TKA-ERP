@@ -412,4 +412,10 @@ export const enDictionary: Record<string, string> = {
   "غير مصرح بتنفيذ هذا الإجراء من حسابك.": "Access restricted: you do not have permission to perform this action.",
   "انتهت الجلسة، يرجى تسجيل الدخول مجدداً.": "Your session has expired. Please sign in again.",
   "تعذر إكمال العملية، يرجى المحاولة لاحقاً.": "Unable to complete the operation. Please try again later.",
+  "في انتظار تفعيل المدرب": "Awaiting Trainer",
+  "الدخول مقيد (تعليق مالي)": "Access Restricted (Financial Hold)",
+  "تنبيه إداري ومالي: يوجد تعليق مالي نشط على الحساب": "Administrative & Financial Hold Notice",
+  "مدير معتمد (Admin)": "Verified Admin",
+  "بدء وتفعيل للطلاب": "Start & Activate",
+  "إنهاء وإغلاق القاعة": "End & Close",
 };

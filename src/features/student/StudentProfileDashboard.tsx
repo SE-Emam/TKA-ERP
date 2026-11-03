@@ -48,7 +48,8 @@ interface ScheduledLecture {
   dateStr: string;
   timeStr: string;
   status: 'present' | 'absent' | 'upcoming';
-  meetingUrl: string;
+  lectureStatus?: 'scheduled' | 'live' | 'ended' | 'cancelled';
+  meetingUrl: string | null;
 }
 
 interface AssignmentItem {
@@ -61,7 +62,7 @@ interface AssignmentItem {
 }
 
 export function StudentProfileDashboard() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { locale, href } = useLocale();
   const isAr = locale === 'ar';
 
@@ -69,6 +70,7 @@ export function StudentProfileDashboard() {
   const [profileName, setProfileName] = useState<string>('أحمد محمد محمود');
   const [groupCode, setGroupCode] = useState<string>('Tech Makers - TM-G01');
   const [levelName, setLevelName] = useState<string>('المستوى 01: الأساسيات والتفكير البرمجي');
+  const [financialHold, setFinancialHold] = useState<{ active: boolean; reasonCode?: string }>({ active: false });
 
   const [stats, setStats] = useState({
     coursesCount: 1,
@@ -110,7 +112,8 @@ export function StudentProfileDashboard() {
       dateStr: '2026-10-20',
       timeStr: '06:00 م',
       status: 'present',
-      meetingUrl: 'https://meet.jit.si/tka-robotics-l1',
+      lectureStatus: 'ended',
+      meetingUrl: null,
     },
     {
       id: 'lec-2',
@@ -119,7 +122,8 @@ export function StudentProfileDashboard() {
       dateStr: '2026-10-27',
       timeStr: '06:00 م',
       status: 'present',
-      meetingUrl: 'https://meet.jit.si/tka-robotics-l2',
+      lectureStatus: 'ended',
+      meetingUrl: null,
     },
     {
       id: 'lec-3',
@@ -128,7 +132,8 @@ export function StudentProfileDashboard() {
       dateStr: '2026-11-07',
       timeStr: '06:00 م',
       status: 'upcoming',
-      meetingUrl: 'https://meet.jit.si/tka-robotics-l3',
+      lectureStatus: 'scheduled',
+      meetingUrl: null,
     },
     {
       id: 'lec-4',
@@ -137,7 +142,8 @@ export function StudentProfileDashboard() {
       dateStr: '2026-11-14',
       timeStr: '06:00 م',
       status: 'upcoming',
-      meetingUrl: 'https://meet.jit.si/tka-robotics-l4',
+      lectureStatus: 'scheduled',
+      meetingUrl: null,
     },
   ]);
 
@@ -203,6 +209,25 @@ export function StudentProfileDashboard() {
           }));
           setCourses(mappedCourses);
           setStats((prev) => ({ ...prev, coursesCount: enrollData.length }));
+
+          // 2b. Financial holds query
+          const enrollIds = enrollData.map((e: any) => e.id);
+          const { data: holdsData } = await supabase
+            .from('financial_holds')
+            .select('id, enrollment_id, reason_code, set_at, lifted_at')
+            .in('enrollment_id', enrollIds)
+            .is('lifted_at', null);
+
+          if (!cancelled) {
+            if (holdsData && holdsData.length > 0) {
+              setFinancialHold({
+                active: true,
+                reasonCode: holdsData[0].reason_code || 'D-30',
+              });
+            } else {
+              setFinancialHold({ active: false });
+            }
+          }
         }
 
         // 3. Groups & Memberships query (avoid ambiguous embed by 2-step lookup)
@@ -246,7 +271,8 @@ export function StudentProfileDashboard() {
                 dateStr: d ? d.toISOString().split('T')[0] : '2026-11-10',
                 timeStr: d ? d.toLocaleTimeString(isAr ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '06:00 PM',
                 status: (l.status === 'ended' ? 'present' : 'upcoming') as 'present' | 'absent' | 'upcoming',
-                meetingUrl: l.meeting_url || `https://meet.jit.si/tka-room-${l.id.slice(0, 8)}`,
+                lectureStatus: (l.status || 'scheduled') as 'scheduled' | 'live' | 'ended' | 'cancelled',
+                meetingUrl: l.meeting_url?.trim() || null,
               };
             });
             setLectures(mappedLessons);
@@ -375,15 +401,21 @@ export function StudentProfileDashboard() {
     setSubmissionNotes('');
   };
 
-  const handleJoinLive = (lectureTitle?: string, meetingUrl?: string) => {
-    const title = lectureTitle || (isAr ? 'محاضرة برمجة الروبوت والذكاء الاصطناعي' : 'Robotics & AI Live Class');
-    const url = meetingUrl || 'https://meet.jit.si/tka-robotics-live';
+  const activeLiveLecture = lectures.find((l) => l.lectureStatus === 'live' && Boolean(l.meetingUrl));
+  const hasLiveLecture = Boolean(activeLiveLecture);
+
+  const handleJoinLive = (lectureTitle?: string, meetingUrl?: string | null) => {
+    if (financialHold.active) return;
+    const targetUrl = meetingUrl || activeLiveLecture?.meetingUrl;
+    if (!targetUrl) return;
+
+    const title = lectureTitle || activeLiveLecture?.title || (isAr ? 'محاضرة البرمجة والذكاء الاصطناعي' : 'Robotics & AI Live Class');
     setLiveJoinedMessage(
       isAr
         ? `جاري فتح قاعة البث المباشر: "${title}" عبر منصة Jitsi Meet المعتمدة...`
         : `Opening live virtual classroom for "${title}" via Jitsi Meet...`,
     );
-    window.open(url, '_blank', 'noopener,noreferrer');
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
   };
 
   // Avatar Initials
@@ -396,6 +428,33 @@ export function StudentProfileDashboard() {
 
   return (
     <div className="student-profile-dashboard">
+      {/* ------------------------------------------------------------------
+          0. FINANCIAL HOLD BANNER (If Active)
+          ------------------------------------------------------------------ */}
+      {financialHold.active && (
+        <section className="sp-financial-hold-banner" role="alert">
+          <div className="sp-fhb-icon">⛔</div>
+          <div className="sp-fhb-content">
+            <h4>{isAr ? 'تنبيه إداري ومالي: يوجد تعليق مالي نشط على الحساب' : 'Administrative & Financial Hold Notice'}</h4>
+            <p>
+              {isAr
+                ? `تم تقييد الوصول لقاعات البث التفاعلي والمحاضرات لوجود مستحقات مالية معلقة (كود اللائحة: ${financialHold.reasonCode || 'D-30'}). يرجى مراجعة إدارة الشؤون المالية لتسوية الحساب واستئناف الدخول.`
+                : `Access to live interactive lectures is temporarily restricted due to an active financial hold (Regulation Code: ${financialHold.reasonCode || 'D-30'}). Please contact the finance department to settle dues.`}
+            </p>
+          </div>
+          <div className="sp-fhb-action">
+            <a
+              href="https://wa.me/201000000000"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary btn-sm"
+            >
+              {isAr ? 'التواصل مع الشؤون المالية' : 'Contact Finance'}
+            </a>
+          </div>
+        </section>
+      )}
+
       {/* ------------------------------------------------------------------
           1. PROFILE COVER & IDENTITY HEADER
           ------------------------------------------------------------------ */}
@@ -428,6 +487,14 @@ export function StudentProfileDashboard() {
                 <span>
                   <strong>{isAr ? 'المستوى الأكاديمي:' : 'Level:'}</strong> {levelName}
                 </span>
+                {user?.email && (
+                  <>
+                    <span>•</span>
+                    <span className="sp-student-email" title={user.email}>
+                      ✉️ {user.email}
+                    </span>
+                  </>
+                )}
               </div>
               <div className="sp-badges-row">
                 <span className="sp-badge sp-badge-active">
@@ -447,16 +514,43 @@ export function StudentProfileDashboard() {
 
             {/* Action Bar */}
             <div className="sp-action-bar">
-              <button
-                type="button"
-                className="sp-btn-live"
-                onClick={() => handleJoinLive()}
-                aria-label={isAr ? 'الدخول للمحاضرة الحية الآن' : 'Join Live Lecture Now'}
-              >
-                <span className="sp-live-pulse" />
-                <IconLiveVideo width="18" height="18" />
-                <span>{isAr ? 'الدخول للمحاضرة الآن' : 'Join Live Class'}</span>
-              </button>
+              {financialHold.active ? (
+                <button
+                  type="button"
+                  className="sp-btn-live sp-btn-hold"
+                  disabled
+                  title={isAr ? 'تم تقييد الوصول لقاعات المحاضرات لوجود تعليق مالي نشط.' : 'Lecture room entry restricted due to active financial hold.'}
+                >
+                  <span>⛔</span>
+                  <span>{isAr ? 'الدخول مقيد (تعليق مالي)' : 'Access Restricted'}</span>
+                </button>
+              ) : hasLiveLecture ? (
+                <button
+                  type="button"
+                  className="sp-btn-live"
+                  onClick={() => handleJoinLive(activeLiveLecture?.title, activeLiveLecture?.meetingUrl)}
+                  aria-label={isAr ? 'الدخول للمحاضرة الحية الآن' : 'Join Live Lecture Now'}
+                >
+                  <span className="sp-live-pulse" />
+                  <IconLiveVideo width="18" height="18" />
+                  <span>{isAr ? 'الدخول للمحاضرة الآن' : 'Join Live Class'}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="sp-btn-live"
+                  disabled
+                  title={
+                    isAr
+                      ? 'لا يمكن للطلاب الدخول قبل أن يقوم المدرب ببدء المحاضرة وتفعيل زر الدخول للمجموعة.'
+                      : 'Students cannot enter until the trainer starts and activates the lecture room.'
+                  }
+                  aria-label={isAr ? 'في انتظار تفعيل المدرب' : 'Awaiting Trainer Activation'}
+                >
+                  <span>⏳</span>
+                  <span>{isAr ? 'في انتظار تفعيل المدرب' : 'Awaiting Trainer'}</span>
+                </button>
+              )}
 
               <a
                 href="https://chat.whatsapp.com/demo-tka-group"
@@ -479,6 +573,21 @@ export function StudentProfileDashboard() {
                 <IconWhatsApp width="18" height="18" />
                 <span>{isAr ? 'الدعم الفني' : 'Support'}</span>
               </a>
+
+              <button
+                type="button"
+                className="sp-btn-logout"
+                onClick={() => signOut()}
+                title={isAr ? 'تسجيل الخروج من الحساب الأكاديمي' : 'Sign out from academic account'}
+                aria-label={isAr ? 'تسجيل الخروج' : 'Sign Out'}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                <span>{isAr ? 'تسجيل الخروج' : 'Sign Out'}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -511,14 +620,38 @@ export function StudentProfileDashboard() {
             <IconCalendarClock width="16" height="16" />
             <span>{isAr ? 'متبقي: 3 أيام و4 ساعات' : 'In 3 days, 4 hours'}</span>
           </div>
-          <button
-            type="button"
-            className="sp-btn-join"
-            onClick={() => handleJoinLive(isAr ? 'خوارزمية تتبع المسار والروبوت الذكي' : 'Line Tracking Robotics')}
-          >
-            <span>{isAr ? 'انضمام الآن' : 'Join Now'}</span>
-            <IconChevron width="14" height="14" />
-          </button>
+          {financialHold.active ? (
+            <button
+              type="button"
+              className="sp-btn-join sp-btn-hold"
+              disabled
+              title={isAr ? 'الدخول مقيد لوجود تعليق مالي نشط.' : 'Entry restricted due to financial hold.'}
+            >
+              <span>⛔ {isAr ? 'مقيد مالياً' : 'Restricted'}</span>
+            </button>
+          ) : hasLiveLecture ? (
+            <button
+              type="button"
+              className="sp-btn-join"
+              onClick={() => handleJoinLive(activeLiveLecture?.title, activeLiveLecture?.meetingUrl)}
+            >
+              <span>{isAr ? 'انضمام الآن' : 'Join Now'}</span>
+              <IconChevron width="14" height="14" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="sp-btn-join"
+              disabled
+              title={
+                isAr
+                  ? 'لا يمكن للطلاب الدخول قبل أن يقوم المدرب ببدء المحاضرة وتفعيل زر الدخول للمجموعة.'
+                  : 'Students cannot enter until the trainer starts and activates the lecture room.'
+              }
+            >
+              <span>⏳ {isAr ? 'في انتظار تفعيل المدرب' : 'Awaiting Trainer'}</span>
+            </button>
+          )}
         </div>
       </section>
 
@@ -723,14 +856,39 @@ export function StudentProfileDashboard() {
                         )}
                       </td>
                       <td>
-                        <button
-                          type="button"
-                          className="sp-btn-join"
-                          onClick={() => handleJoinLive(lec.title, lec.meetingUrl)}
-                        >
-                          <IconLiveVideo width="14" height="14" />
-                          <span>{isAr ? 'دخول الغرفة' : 'Join Room'}</span>
-                        </button>
+                        {financialHold.active ? (
+                          <button
+                            type="button"
+                            className="sp-btn-join sp-btn-hold"
+                            disabled
+                            title={isAr ? 'الدخول مقيد لوجود تعليق مالي' : 'Entry restricted due to financial hold'}
+                          >
+                            <span>⛔ {isAr ? 'مقيد مالياً' : 'Restricted'}</span>
+                          </button>
+                        ) : lec.lectureStatus === 'live' && lec.meetingUrl ? (
+                          <button
+                            type="button"
+                            className="sp-btn-join"
+                            style={{ background: 'var(--success)' }}
+                            onClick={() => handleJoinLive(lec.title, lec.meetingUrl)}
+                          >
+                            <IconLiveVideo width="14" height="14" />
+                            <span>{isAr ? 'دخول الغرفة' : 'Join Room'}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="sp-btn-join"
+                            disabled
+                            title={
+                              isAr
+                                ? 'لا يمكن للطلاب الدخول قبل أن يقوم المدرب ببدء المحاضرة وتفعيل زر الدخول للمجموعة.'
+                                : 'Students cannot enter until the trainer starts and activates the lecture room.'
+                            }
+                          >
+                            <span>⏳ {isAr ? 'في انتظار تفعيل المدرب' : 'Awaiting Trainer'}</span>
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -767,14 +925,39 @@ export function StudentProfileDashboard() {
                       </span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    className="sp-btn-join sp-btn-join-mobile"
-                    onClick={() => handleJoinLive(lec.title, lec.meetingUrl)}
-                  >
-                    <IconLiveVideo width="16" height="16" />
-                    <span>{isAr ? 'دخول الغرفة الافتراضية' : 'Join Virtual Room'}</span>
-                  </button>
+                  {financialHold.active ? (
+                    <button
+                      type="button"
+                      className="sp-btn-join sp-btn-join-mobile sp-btn-hold"
+                      disabled
+                      title={isAr ? 'الدخول مقيد لوجود تعليق مالي' : 'Entry restricted due to financial hold'}
+                    >
+                      <span>⛔ {isAr ? 'الدخول مقيد (تعليق مالي)' : 'Access Restricted (Financial Hold)'}</span>
+                    </button>
+                  ) : lec.lectureStatus === 'live' && lec.meetingUrl ? (
+                    <button
+                      type="button"
+                      className="sp-btn-join sp-btn-join-mobile"
+                      style={{ background: 'var(--success)' }}
+                      onClick={() => handleJoinLive(lec.title, lec.meetingUrl)}
+                    >
+                      <IconLiveVideo width="16" height="16" />
+                      <span>{isAr ? 'دخول الغرفة الافتراضية' : 'Join Virtual Room'}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="sp-btn-join sp-btn-join-mobile"
+                      disabled
+                      title={
+                        isAr
+                          ? 'لا يمكن للطلاب الدخول قبل أن يقوم المدرب ببدء المحاضرة وتفعيل زر الدخول للمجموعة.'
+                          : 'Students cannot enter until the trainer starts and activates the lecture room.'
+                      }
+                    >
+                      <span>⏳ {isAr ? 'في انتظار تفعيل المدرب' : 'Awaiting Trainer Activation'}</span>
+                    </button>
+                  )}
                 </article>
               ))}
             </div>

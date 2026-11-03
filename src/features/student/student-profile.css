@@ -381,9 +381,89 @@
   transition: background 0.15s ease;
 }
 
-.sp-btn-join:hover {
+.sp-btn-join:hover:not(:disabled) {
   background: var(--deep);
   color: #ffffff;
+}
+
+.sp-btn-join:disabled,
+.sp-btn-live:disabled {
+  background: var(--paper, #f7f7f2) !important;
+  color: var(--muted, #676c76) !important;
+  border: 1px solid var(--line, #e5e6e8) !important;
+  cursor: not-allowed !important;
+  opacity: 0.85;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.sp-btn-hold,
+.sp-btn-hold:disabled {
+  background: #fef2f2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #fecaca !important;
+  cursor: not-allowed !important;
+}
+
+.sp-btn-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.sp-btn-logout:hover {
+  background: #fef2f2;
+  border-color: #dc2626;
+}
+
+.sp-financial-hold-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: #fef2f2;
+  border: 1px solid #f87171;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.08);
+  margin-bottom: 8px;
+}
+
+.sp-fhb-icon {
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+.sp-fhb-content {
+  flex: 1;
+}
+
+.sp-fhb-content h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #991b1b;
+}
+
+.sp-fhb-content p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #7f1d1d;
+}
+
+.sp-fhb-action {
+  flex-shrink: 0;
 }
 
 /* --------------------------------------------------------------------------
