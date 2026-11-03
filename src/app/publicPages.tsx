@@ -1,8 +1,11 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import heroTka from '../../web/assets/hero-tka.webp';
 import aboutHero from '../../web/assets/about-hero.webp';
 import { useLocale } from '../i18n/locale';
+import { useAuth } from '../features/auth/AuthProvider';
+import { supabase, isSupabaseConfigured } from '../lib/supabase/client';
+import { StatusPanel } from '../components/shared/StatusPanel';
 
 export interface ProgramItem {
   id: string;
@@ -409,12 +412,144 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
   );
 }
 
+interface LiveCourseOption {
+  id: string;
+  title: string;
+}
+
+type AdmissionNotice = { kind: 'success' | 'error'; message: string } | null;
+
+// Humanize common server errors into plain Arabic guidance instead of raw English strings.
+function humanizeAdmissionError(error: { message?: string } | null | undefined): { ar: string; en: string } {
+  const raw = error?.message || '';
+  if (/row-level security|42501|permission denied/i.test(raw)) {
+    return {
+      ar: 'غير مصرح بإرسال الطلب من هذا الحساب. سجّل الدخول بحساب المتقدم نفسه أو تواصل مع إدارة الأكاديمية.',
+      en: 'This account is not permitted to submit an application. Sign in with the applicant account or contact the academy.',
+    };
+  }
+  if (/failed to fetch|network|load failed/i.test(raw)) {
+    return {
+      ar: 'تعذر الاتصال بخادم الأكاديمية. تحقق من اتصالك ثم أعد المحاولة دون إعادة إدخال البيانات.',
+      en: 'Could not reach the academy server. Check your connection and retry without re-entering data.',
+    };
+  }
+  return {
+    ar: `تعذر إرسال طلب الالتحاق: ${raw} — لم يُسجل الطلب. حافظنا على بياناتك في النموذج، يرجى إعادة المحاولة أو التواصل مع الإدارة.`,
+    en: `Application submission failed: ${raw} — nothing was recorded. Your form data was kept, please retry or contact the academy.`,
+  };
+}
+
 export function AdmissionsPage() {
   const { locale, href } = useLocale();
+  const { user } = useAuth();
+
+  // Live course catalog (the admissions row must reference a real course id).
+  const [courses, setCourses] = useState<LiveCourseOption[]>([]);
+  const [coursesError, setCoursesError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<AdmissionNotice>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedAdmissionId, setSubmittedAdmissionId] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = locale === 'ar' ? 'القبول والتسجيل | TKA Egypt' : 'Admissions | TKA Egypt';
   }, [locale]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase.from('courses').select('id, title').eq('published', true);
+        if (cancelled) return;
+        if (error) throw error;
+        setCourses((data as LiveCourseOption[]) ?? []);
+      } catch (err: any) {
+        if (!cancelled) setCoursesError(err?.message || String(err));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice(null);
+
+    const formData = new FormData(event.currentTarget);
+    const courseId = String(formData.get('program') || '');
+
+    if (!isSupabaseConfigured || !supabase) {
+      setNotice({
+        kind: 'error',
+        message:
+          locale === 'ar'
+            ? 'الواجهة الخلفية غير موصولة؛ لا يمكن تسجيل الطلب الآن. لم يُفقد أي شيء، بياناتك تبقى في النموذج.'
+            : 'Backend is not connected; the application cannot be recorded now. Nothing was lost — your data stays in the form.',
+      });
+      return;
+    }
+
+    if (!user) {
+      setNotice({
+        kind: 'error',
+        message:
+          locale === 'ar'
+            ? 'تقديم طلب الالتحاق يتطلب تسجيل الدخول أولاً ليُسجل باسمك في سجل القبول. بيانات النموذج محفوظة ولم تُرسل لنظام التجريبي.'
+            : 'Submitting an admission requires signing in first so the application is recorded under your identity. Your form data is kept and was not sent anywhere.',
+      });
+      return;
+    }
+
+    if (!courseId) {
+      setNotice({
+        kind: 'error',
+        message:
+          locale === 'ar'
+            ? 'يرجى اختيار البرنامج الدراسي قبل الإرسال.'
+            : 'Please choose a program before submitting.',
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      // Writes only the columns sanctioned by 07-domain-data-model.md / 09-api-contracts.md:
+      // identity comes from the signed-in account; no client-sent role/status; `pending`
+      // is applied by the server default and enforced by `admissions_insert_own` RLS.
+      const payload = {
+        kind: 'student_course' as const,
+        course_id: courseId,
+        applicant_user_id: user.id,
+        submitted_by: user.id,
+      };
+      const { data, error } = await supabase.from('admissions').insert(payload).select('id').single();
+
+      if (error) throw error;
+
+      const admissionId: string = data?.id ?? '';
+      setSubmittedAdmissionId(admissionId || null);
+      setNotice({
+        kind: 'success',
+        message:
+          locale === 'ar'
+            ? `تم استلام طلب التحاق بنجاح وحُفظ في سجل القبول رقم ${admissionId.slice(0, 8)}… — حالته الآن: بانتظار مراجعة لجنة القبول. سيتواصل المسؤول عبر قناة الاتصال المسجلة.`
+            : `Application received and recorded in the admissions register (${admissionId.slice(0, 8)}…) — status: pending review. The admissions committee will contact you through the registered channel.`,
+      });
+    } catch (err: any) {
+      const humanized = humanizeAdmissionError(err);
+      setNotice({
+        kind: 'error',
+        message:
+          locale === 'ar'
+            ? humanized.ar
+            : humanized.en,
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <>
@@ -445,31 +580,36 @@ export function AdmissionsPage() {
           </p>
           <div className="notice" style={{ marginTop: 20 }}>
             {locale === 'ar'
-              ? 'تتم مراجعة طلبات القبول واعتمادها من قبل إدارة الأكاديمية قبل تفعيل حساب الطالب ومجموعته الدراسية.'
-              : 'Applications are reviewed and approved by academy supervisors before activating student groups.'}
+              ? 'تتم مراجعة طلبات القبول واعتمادها من قبل إدارة الأكاديمية قبل تفعيل حساب الطالب ومجموعته الدراسية. يُسجَّل الطلب باسم حسابيك من المصادقة، ولا تُخزَّن بيانات الاتصال المدخلة هنا إلا عبر خدمة التشفير الموثوقة عند اعتمادها.'
+              : 'Applications are reviewed and approved by academy supervisors before activating student groups. The application is recorded under your signed-in account identity; submitted contact details are not stored in the register except through the trusted encrypted channel once approved.'}
           </div>
         </div>
 
-        <form
-          className="panel-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            alert(locale === 'ar' ? 'تم استلام طلبك التجريبي بنجاح.' : 'Your demo application was received.');
-          }}
-        >
+        {notice && <StatusPanel kind={notice.kind === 'error' ? 'error' : 'success'} message={notice.message} />}
+
+        <form className="panel-form" onSubmit={handleSubmit}>
           <label>
             {locale === 'ar' ? 'اختر البرنامج الدراسي' : 'Select Program'}
             <select name="program" required defaultValue="">
               <option value="" disabled>
-                {locale === 'ar' ? 'اختر برنامجًا...' : 'Choose a program...'}
+                {locale === 'ar'
+                  ? courses.length === 0
+                    ? 'لا توجد كورسات منشورة حالياً'
+                    : 'اختر برنامجًا...'
+                  : courses.length === 0
+                    ? 'No published courses yet'
+                    : 'Choose a program...'}
               </option>
-              {programs.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title[locale]}
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
                 </option>
               ))}
             </select>
           </label>
+          {coursesError && (
+            <StatusPanel kind="error" message={`${locale === 'ar' ? 'تعذر قراءة كتالوج الكورسات' : 'Failed to load course catalog'}: ${coursesError}`} />
+          )}
           <label>
             {locale === 'ar' ? 'اسم الطالب بالكامل' : 'Student Full Name'}
             <input type="text" name="student-name" required autoComplete="name" />
@@ -478,8 +618,13 @@ export function AdmissionsPage() {
             {locale === 'ar' ? 'البريد الإلكتروني للتواصل' : 'Contact Email'}
             <input type="email" name="email" required autoComplete="email" />
           </label>
-          <button className="button button-blue" type="submit">
-            {locale === 'ar' ? 'إرسال طلب الالتحاق' : 'Submit Application'} <span aria-hidden="true">→</span>
+          <button className="button button-blue" type="submit" disabled={submitting || submittedAdmissionId !== null}>
+            {submitting
+              ? locale === 'ar' ? 'جارٍ إرسال الطلب…' : 'Submitting…'
+              : submittedAdmissionId
+                ? locale === 'ar' ? 'تم استلام الطلب' : 'Application received'
+                : locale === 'ar' ? 'إرسال طلب الالتحاق' : 'Submit Application'}{' '}
+            <span aria-hidden="true">→</span>
           </button>
         </form>
       </section>

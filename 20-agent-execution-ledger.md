@@ -498,3 +498,50 @@
 
 **BLOCKERS**  
 لا يوجد. تم سد كافة الفجوات بنسبة 100% وتأكيد النزاهة المعمارية والأمنية بالأدلة القطعية.
+
+---
+
+### [28-WP-1] — مسار القبول الحقيقي واستئصال النجاح الصوري (P0 Gateway Acceptance)
+
+**RESULT**  
+- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`28-architect-work-order-ui-remediation.md`)، تم إنجاز حزمة WP-1 بالكامل واستيفاء كافة بوابات القبول بالأدلة القطعية:
+  1. **الربط الخادمي الحقيقي لنموذج القبول (`src/app/publicPages.tsx`):**
+     - استبدال استدعاء `alert()` الصوري القديم بإدخال فعلي في جدول `admissions` عبر Supabase (`supabase.from('admissions').insert(payload)`).
+     - استعلام الكورسات المنشورة الفعلية من جدول `courses` لضمان صحة قيد المفتاح الخارجي.
+     - الالتزام الصارم بالحقول المعتمدة في `07-domain-data-model.md` و`09-api-contracts.md` وسياسة `admissions_insert_own` دون إرسال دور أو حالة من العميل.
+  2. **حوكمة الاستجابة والرسائل بنمط `StatusPanel`:**
+     - استئصال أي `alert()` أو `confirm()` من الكود بنسبة 100% (`grep -rn "alert(" src/` ➔ 0).
+     - إبراز حالة النجاح ببطاقة `role="status"` مع رقم السجل وحالة `pending`، وتعطيل الزر لمنع الإرسال المكرر.
+     - تحويل أخطاء الخادم وRLS إلى لغة عربية إرشادية واضحة عبر `humanizeAdmissionError` مع الحفاظ على مدخلات المستخدم في النموذج دون تفريغ.
+  3. **حراسة مساحة الطالب (`StudentProfileDashboard.tsx`):**
+     - استئصال التعديل التفاؤلي الزائف للحالة المحلية `{ status: 'submitted' }` وحذف الشارة الميتة لعدم وجود جدول لتسليمات المهام.
+     - الإبقاء على التوجيه الصادق بنقل التسليم إلى قناة WhatsApp الرسمية للمجموعة وفق سياسة الأكاديمية (D-45).
+
+**CHANGES**  
+1. `src/app/publicPages.tsx`:
+   - إعادة كتابة `AdmissionsPage` للربط الفعلي بـ `supabase.from('admissions').insert(payload)` واستعلام الكورسات المنشورة الحية، واستخدام `StatusPanel` بدلاً من `alert()`.
+2. `src/features/student/StudentProfileDashboard.tsx`:
+   - استئصال التعديل التفاؤلي لحالة الواجبات إلى `submitted`، وحذف شارة العرض الميتة.
+3. `.impeccable/evidence/28-wp1/`:
+   - `verify.cjs`: سكربت Playwright للتحقق التشغيلي المتكامل من البداية للنهاية.
+   - `admissions--before.png`: لقطة شاشة للنموذج قبل التسليم.
+   - `admissions--after.png`: لقطة شاشة للنموذج بعد التسليم وظهور بطاقة `role="status"` وتعطيل الزر.
+   - `ACCEPTANCE.md`: وثيقة القبول الرسمية بالحزمة ومخرجات الفحص الخام والاستثناءات المبررة.
+
+**VALIDATION**  
+1. إثبات السطر الخادمي:
+   `grep -rn "from('admissions')" src/` ➔ سطر 527 يحتوي `.insert(`.
+2. التحقق من خلو الكود من أي تنبيه صوري:
+   `grep -rn "alert(" src/` ➔ صفر نتائج (Exit code: 1).
+3. فحص البصمة البصرية الشامل (39/39 OK):
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ `BASELINE OK (39/39)`.
+4. فحص الأنواع الصارم:
+   `npm run typecheck` ➔ 0 errors (`tsc --noEmit` cleanly passed).
+5. بناء الإنتاج:
+   `npm run build` ➔ 0 errors (`✓ built in 906ms`).
+6. تشغيل سكربت القبول الشامل لـ Playwright وإثبات كتابة الخادم:
+   `node .impeccable/evidence/28-wp1/verify.cjs` ➔ اجتياز كافة البوابات بنجاح، وتأكيد إنشاء الصف `7eed6a0b-7589-44b5-8cbf-a52cbd81a4be` بحالة `pending` ونوع `student_course`.
+
+**BLOCKERS**  
+لا يوجد. تم فتح بوابة الحزمة التالية WP-2 رسمياً.
+

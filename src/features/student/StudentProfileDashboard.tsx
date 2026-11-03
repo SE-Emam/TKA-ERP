@@ -40,7 +40,7 @@ interface AssignmentItem {
   title: string;
   courseTitle: string;
   dueDate: string;
-  status: 'pending' | 'submitted' | 'graded';
+  status: 'pending' | 'graded';
   grade?: string;
 }
 
@@ -255,12 +255,10 @@ export function StudentProfileDashboard() {
     e.preventDefault();
     if (!submissionUrl.trim()) return;
 
-    setAssignments((prev) =>
-      prev.map((item) =>
-        item.id === submissionAssignmentId ? { ...item, status: 'submitted' } : item,
-      ),
-    );
-
+    // WP-1 GUARD (order 28): there is no server target for task submissions
+    // (no submissions table/RPC; migrations are forbidden in this order), so no
+    // fake "submitted" state is written locally. The panel below states the
+    // honest local-preview scope and routes official delivery to WhatsApp (D-45).
     setSubmissionSuccessMsg(
       isAr
         ? 'تم حفظ الرابط في المعاينة المحلية. للتسليم الرسمي المعتمد، يرجى إرسال الرابط إلى مجموعة WhatsApp الخاصة بالمجموعة وفق سياسة الأكاديمية (D-45).'
@@ -721,10 +719,6 @@ export function StudentProfileDashboard() {
                         <span className="sp-status-chip sp-status-present">
                           <IconCheckCircle width="14" height="14" />
                           {isAr ? `معتمد: ${asg.grade}` : `Graded: ${asg.grade}`}
-                        </span>
-                      ) : asg.status === 'submitted' ? (
-                        <span className="sp-status-chip sp-status-upcoming">
-                          {isAr ? 'تم التسليم (قيد المراجعة)' : 'Submitted (Under Review)'}
                         </span>
                       ) : (
                         <span className="sp-status-chip sp-status-absent">
