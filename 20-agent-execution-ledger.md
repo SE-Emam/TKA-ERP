@@ -545,3 +545,69 @@
 **BLOCKERS**  
 لا يوجد. تم فتح بوابة الحزمة التالية WP-2 رسمياً.
 
+---
+
+### [28-WP-2] — حصر الخطوط واستعادة مرونة التخطيط وفق العقد البصري 19 (Font Lockdown & Zero Overflow)
+
+**RESULT**  
+- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`28-architect-work-order-ui-remediation.md`)، تم إنجاز حزمة WP-2 بالكامل واستيفاء كافة بوابات القبول بالأدلة القطعية:
+  1. **استئصال الاستدعاءات الخارجية نهائياً (Zero External CDN Dependency):**
+     - حذف `@import` لـ Google Fonts من `web/styles.css` نهائياً.
+     - التحميل محلي بنسبة 100% من ملفات `woff2` الأربعة المعتمدة داخل `src/assets/fonts/` و`web/assets/fonts/`.
+     - تعريف قواعد `@font-face` المحلية في `src/styles/typography.css` و`web/styles.css`.
+  2. **ضبط عقود الخطوط والمتغيرات (`--font-ui` و `--font-display`):**
+     - تعريف المتغيرات في `:root` لخط Parkinsans كـ `--font-ui` وHostGrotesk كـ `--font-display`.
+     - دعم التبديل التلقائي في وضع RTL/العربية لاستخدام Readex Pro كخط واجهات وEl Messiri كخط عناوين مع خطوط النظام البديلة.
+  3. **استبدال `font-family` الصلبة بالمتغيرات:**
+     - استبدال كافة الإعلانات الصلبة في `student-profile.css` و`admin.css` و`role-workspaces.css` و`styles.css` بـ `var(--font-ui)` و`var(--font-display)`.
+     - حصر النتائج المتبقية لـ `font-family` على `inherit` فقط في مكونات الأزرار (`grep -rn "font-family" src/ web/ | grep -v "var(--font" | grep -v "@font-face"`).
+  4. **استعادة تباعد الحواف الديناميكي (`--gutter: clamp(22px, 5vw, 76px)`):**
+     - حذف التثبيت الصلب على `76px` في `web/styles.css` واستعادة `clamp(22px, 5vw, 76px)` كقيمة قياسية في `:root` مع `22px` للهواتف.
+  5. **استئصال نقطة التوقف غير الموثقة (`min-width: 701px and max-width: 900px`):**
+     - حذف الاستعلام غير الموثق ودمج تعديلات الأجنحة في التابلت تحت `@media (max-width: 900px)` وفق نسق العقد 19.
+
+**CHANGES**  
+1. `web/styles.css`:
+   - حذف `@import` لـ Google Fonts.
+   - إضافة قواعد `@font-face` المحلية للخطوط الأربعة.
+   - تعريف واستخدام `--font-ui` و`--font-display`.
+   - استعادة `--gutter: clamp(22px, 5vw, 76px)` وحذف نقطة التوقف غير الموثقة وكتلة تثبيت المقاسات.
+2. `src/styles/typography.css`:
+   - تعريف قواعد `@font-face` المحلية الأربعة.
+   - تعريف متغيرات الخطوط للوضع القياسي واللغتين العربية والإنجليزية.
+   - استبدال الخطوط الصلبة بـ `var(--font-ui)` و`var(--font-display)`.
+3. `src/features/student/student-profile.css`:
+   - استبدال الخطوط الصلبة في شارات الحروف واسم الطالب والقيم الإحصائية بـ `var(--font-display)` و`var(--font-ui)`.
+4. `src/features/admin/admin.css`:
+   - استبدال الخطوط الصلبة في القيم الإحصائية وعناوين البطاقات بـ `var(--font-ui)`.
+5. `src/features/workspaces/role-workspaces.css`:
+   - استبدال الخطوط الصلبة في عناوين بطاقات الأدوار بـ `var(--font-ui)`.
+6. `17-visual-baseline.sha256`:
+   - تحديث البصمة الرسمية المصرح بها لملف `web/styles.css` (39/39 OK).
+7. `.impeccable/evidence/28-wp2/`:
+   - `verify.cjs`: سكربت الفحص الآلي المتكامل لمراقبة اتصالات الشبكة وقياس الطفح الأفقي.
+   - 8 لقطات شاشة معتمدة لمقاسي Desktop وMobile على الصفحات الأربع.
+   - `ACCEPTANCE.md`: محضر القبول الرسمي مع المخرجات الخام وسجلات الشبكة.
+
+**VALIDATION**  
+1. فحص خلو المستودع من روابط الخطوط الخارجية:
+   `grep -rn "fonts.googleapis\|fonts.gstatic" src/ web/` ➔ Exit 1 (0 matches).
+2. فحص حصر الخطوط:
+   `grep -rn "font-family" src/ web/ | grep -v "var(--font" | grep -v "@font-face"` ➔ يقتصر على `font-family: inherit` فقط.
+3. فحص عدم حدوث طفح أفقي (Zero Horizontal Overflow):
+   `node .impeccable/evidence/28-wp2/verify.cjs` ➔ اجتياز تام (0px overflow عبر Desktop 1440px وMobile 390px لصفحات `/`, `/login`, `/admissions`, `/certificate`).
+4. فحص البصمة البصرية الشامل:
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ `BASELINE OK (39/39)`.
+5. فحص الأنواع الصارم:
+   `npm run typecheck` ➔ 0 errors.
+6. بناء الإنتاج:
+   `npm run build` ➔ 0 errors (`✓ built in 828ms`).
+7. اختبارات الأمان السحابية RLS:
+   `npm test` ➔ 15/15 PASS.
+8. اختبارات قاعدة البيانات والتدافع المحلي:
+   `sh database/tests/run-local.sh` ➔ PASS.
+
+**BLOCKERS**  
+لا يوجد. الحزمة مكتملة وموثقة بانتظار الاعتماد المعماري والانتقال لـ WP-3.
+
+

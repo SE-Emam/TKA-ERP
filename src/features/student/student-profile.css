@@ -106,7 +106,7 @@
 }
 
 .sp-avatar-initials {
-  font-family: 'El Messiri', 'Readex Pro', sans-serif;
+  font-family: var(--font-display);
   font-size: 38px;
   font-weight: 700;
   line-height: 1;
@@ -134,7 +134,7 @@
 
 .sp-student-name {
   margin: 0 0 6px;
-  font-family: 'El Messiri', 'Readex Pro', serif;
+  font-family: var(--font-display);
   font-size: 26px;
   font-weight: 700;
   color: var(--ink, #161c25);
@@ -427,7 +427,7 @@
 
 .sp-metric-value {
   display: block;
-  font-family: 'Readex Pro', sans-serif;
+  font-family: var(--font-ui);
   font-size: 26px;
   font-weight: 700;
   color: #0846ed;
