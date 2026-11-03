@@ -451,17 +451,7 @@ export function FinanceDuesManager() {
                         <span style={{ fontWeight: 700 }}>{d.currency}</span>
                       </td>
                       <td>
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            padding: '3px 8px',
-                            borderRadius: 6,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            background: isPaid ? '#def7ec' : '#fffbeb',
-                            color: isPaid ? '#0e9f6e' : '#b45309',
-                          }}
-                        >
+                        <span className={isPaid ? 'badge-success' : 'badge-warn'}>
                           {isPaid ? (locale === 'ar' ? 'مدفوع بالكامل ✓' : 'Paid in Full') : (locale === 'ar' ? 'مستحق غير مسدد ⏳' : 'Unpaid')}
                         </span>
                       </td>

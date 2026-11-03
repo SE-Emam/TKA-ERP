@@ -421,11 +421,11 @@ export function StudentProfileDashboard() {
           role="status"
           style={{
             padding: '12px 18px',
-            background: '#eff6ff',
-            border: '1px solid #bfdbfe',
-            borderRadius: 10,
+            background: 'rgba(8, 70, 237, 0.08)',
+            border: '1px solid rgba(8, 70, 237, 0.2)',
+            borderRadius: 8,
             fontSize: 13,
-            color: '#1e40af',
+            color: 'var(--blue)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -440,7 +440,7 @@ export function StudentProfileDashboard() {
               background: 'transparent',
               border: 0,
               cursor: 'pointer',
-              color: '#1e40af',
+              color: 'var(--blue)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -642,16 +642,16 @@ export function StudentProfileDashboard() {
               {courses.map((course) => (
                 <div key={course.id} className="sp-course-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                    <h4 style={{ margin: '0 0 6px', fontSize: 16, color: '#161c25' }}>{course.title}</h4>
-                    <span className="sp-badge sp-badge-active">{course.status}</span>
+                    <h4 style={{ margin: '0 0 6px', fontSize: 16, color: 'var(--ink)' }}>{course.title}</h4>
+                    <span className="badge badge-success">{course.status}</span>
                   </div>
-                  <p style={{ margin: '4px 0 12px', fontSize: 12, color: '#6b7280' }}>
+                  <p style={{ margin: '4px 0 12px', fontSize: 12, color: 'var(--muted)' }}>
                     <strong>{isAr ? 'نمط الدراسة:' : 'Study Mode:'}</strong> {course.mode}
                   </p>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700 }}>
                     <span>{isAr ? 'نسبة التقدم الأكاديمي' : 'Course Progress'}</span>
-                    <span style={{ color: '#0846ed' }}>{course.progress}%</span>
+                    <span style={{ color: 'var(--blue)' }}>{course.progress}%</span>
                   </div>
 
                   <div className="sp-progress-bar-bg" aria-hidden="true">
@@ -661,7 +661,7 @@ export function StudentProfileDashboard() {
                     />
                   </div>
 
-                  <p style={{ margin: '8px 0 0', fontSize: 11, color: '#6b7280' }}>
+                  <p style={{ margin: '8px 0 0', fontSize: 11, color: 'var(--muted)' }}>
                     {course.progress >= 100
                       ? (isAr ? 'أتممت متطلبات هذا المقرر بنجاح.' : 'Course completed successfully.')
                       : (isAr ? 'مستمر وفق الخطة الأكاديمية للفصل الحالي.' : 'In progress according to semester schedule.')}
@@ -694,11 +694,11 @@ export function StudentProfileDashboard() {
               style={{
                 marginBottom: 16,
                 padding: '12px 14px',
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
+                background: 'var(--paper)',
+                border: '1px solid var(--line)',
                 borderRadius: 8,
                 fontSize: 12,
-                color: '#1e40af',
+                color: 'var(--ink)',
                 lineHeight: 1.6,
               }}
             >
@@ -714,7 +714,7 @@ export function StudentProfileDashboard() {
                 {assignments.map((asg) => (
                   <div key={asg.id} className="sp-assignment-card">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                      <h4 style={{ margin: 0, fontSize: 15, color: '#161c25' }}>{asg.title}</h4>
+                      <h4 style={{ margin: 0, fontSize: 15, color: 'var(--ink)' }}>{asg.title}</h4>
                       {asg.status === 'graded' ? (
                         <span className="sp-status-chip sp-status-present">
                           <IconCheckCircle width="14" height="14" />
@@ -727,10 +727,10 @@ export function StudentProfileDashboard() {
                       )}
                     </div>
 
-                    <p style={{ margin: '6px 0 4px', fontSize: 12, color: '#4b5563' }}>
+                    <p style={{ margin: '6px 0 4px', fontSize: 12, color: 'var(--muted)' }}>
                       <strong>{isAr ? 'المقرر:' : 'Course:'}</strong> {asg.courseTitle}
                     </p>
-                    <p style={{ margin: 0, fontSize: 11, color: '#6b7280' }}>
+                    <p style={{ margin: 0, fontSize: 11, color: 'var(--muted)' }}>
                       <strong>{isAr ? 'الموعد النهائي:' : 'Deadline:'}</strong> {asg.dueDate}
                     </p>
                   </div>
@@ -740,7 +740,7 @@ export function StudentProfileDashboard() {
               {/* Submission Box */}
               <div>
                 <form className="sp-submission-box" onSubmit={handleAssignmentSubmit}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#0846ed', fontWeight: 700 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--blue)', fontWeight: 700 }}>
                     <IconUploadCloud width="20" height="20" />
                     <span>{isAr ? 'تسليم مهمة أو مشروع' : 'Submit Task / Project'}</span>
                   </div>
@@ -750,11 +750,11 @@ export function StudentProfileDashboard() {
                       role="status"
                       style={{
                         padding: '10px 12px',
-                        background: '#ecfdf5',
-                        border: '1px solid #a7f3d0',
+                        background: 'var(--success-bg)',
+                        border: '1px solid var(--success)',
                         borderRadius: 8,
                         fontSize: 12,
-                        color: '#065f46',
+                        color: 'var(--success)',
                       }}
                     >
                       {submissionSuccessMsg}
@@ -854,10 +854,10 @@ export function StudentProfileDashboard() {
                   <span className="sp-score-circle-label">من 100</span>
                 </div>
                 <div>
-                  <h4 style={{ margin: '0 0 4px', fontSize: 16, color: '#166534' }}>
+                  <h4 style={{ margin: '0 0 4px', fontSize: 16, color: 'var(--success)' }}>
                     {isAr ? 'مستوفي شروط الاجتياز والشهادة بنجاح' : 'Qualified for Certified Graduation'}
                   </h4>
-                  <p style={{ margin: 0, fontSize: 12, color: '#15803d' }}>
+                  <p style={{ margin: 0, fontSize: 12, color: 'var(--success)' }}>
                     {isAr
                       ? 'حصلت على 88% وتجاوزت عتبة الـ 75% المعتمدة بلائحة أكاديمية TKA.'
                       : 'Achieved 88%, surpassing the required 75% academic certification standard.'}
@@ -865,14 +865,14 @@ export function StudentProfileDashboard() {
                 </div>
               </div>
 
-              <div className="sp-badge sp-badge-active" style={{ fontSize: 13, padding: '8px 14px' }}>
+              <div className="badge badge-success" style={{ fontSize: 13, padding: '8px 14px' }}>
                 <IconCheckCircle width="16" height="16" />
                 <span>{isAr ? 'الشهادة جاهزة للمرحلة الختامية' : 'Certification Ready'}</span>
               </div>
             </div>
 
             {/* Component breakdown */}
-            <h4 style={{ margin: '0 0 8px', fontSize: 14, color: '#161c25' }}>
+            <h4 style={{ margin: '0 0 8px', fontSize: 14, color: 'var(--ink)' }}>
               {isAr ? 'تفاصيل بنود التقييم الأكاديمي المعتمد:' : 'Grading Components Breakdown:'}
             </h4>
 
@@ -893,7 +893,7 @@ export function StudentProfileDashboard() {
               </div>
             </div>
 
-            <p style={{ margin: '14px 0 0', fontSize: 12, color: '#6b7280' }}>
+            <p style={{ margin: '14px 0 0', fontSize: 12, color: 'var(--muted)' }}>
               * {isAr
                 ? 'تخضع كافة الدرجات للاعتماد النهائي من المشرف الأكاديمي ووفق ضوابط الحوكمة المعتمدة.'
                 : 'All assessments are verified and locked under academic supervisory governance.'}

@@ -255,17 +255,17 @@ const SUPERVISOR_GRANTS_CATALOG = [
 function getRoleBadge(role: string, t: (s: string) => string) {
   switch (role) {
     case 'admin':
-      return <span key={role} className="admin-badge admin-badge-orange">{t('مدير نظام')}</span>;
+      return <span key={role} className="badge badge-warn">{t('مدير نظام')}</span>;
     case 'supervisor':
-      return <span key={role} className="admin-badge admin-badge-blue">{t('مشرف أكاديمي')}</span>;
+      return <span key={role} className="badge badge-blue">{t('مشرف أكاديمي')}</span>;
     case 'trainer':
-      return <span key={role} className="admin-badge admin-badge-green">{t('مدرب')}</span>;
+      return <span key={role} className="badge badge-success">{t('مدرب')}</span>;
     case 'student':
-      return <span key={role} className="admin-badge admin-badge-gray">{t('طالب')}</span>;
+      return <span key={role} className="badge badge-neutral">{t('طالب')}</span>;
     case 'guardian':
-      return <span key={role} className="admin-badge admin-badge-gray">{t('ولي أمر')}</span>;
+      return <span key={role} className="badge badge-neutral">{t('ولي أمر')}</span>;
     default:
-      return <span key={role} className="admin-badge admin-badge-gray">{role}</span>;
+      return <span key={role} className="badge badge-neutral">{role}</span>;
   }
 }
 
@@ -491,13 +491,13 @@ function UsersPage() {
                           {u.roles.length > 0 ? (
                             u.roles.map((r) => getRoleBadge(r, t))
                           ) : (
-                            <span className="admin-badge admin-badge-gray">{t('مستخدم مسجل')}</span>
+                            <span className="badge badge-neutral">{t('مستخدم مسجل')}</span>
                           )}
                         </div>
                       </td>
                       <td>
                         {isSupervisor ? (
-                          <span className="admin-badge admin-badge-blue">
+                          <span className="badge badge-blue">
                             {u.grants.length} / 10 {t('أذونات نشطة')}
                           </span>
                         ) : (
@@ -513,7 +513,7 @@ function UsersPage() {
                       <td>
                         <button
                           type="button"
-                          className="admin-btn admin-btn-primary admin-btn-sm"
+                          className="btn btn-primary btn-sm"
                           onClick={() => {
                             setSelectedUser(u);
                             setModalNotice(null);
@@ -587,8 +587,8 @@ function UsersPage() {
                       <button
                         type="button"
                         disabled={processing}
-                        className="admin-btn admin-btn-danger admin-btn-sm"
-                        style={{ padding: '2px 6px', fontSize: 10 }}
+                        className="btn btn-danger btn-sm"
+                        style={{ padding: '2px 6px', fontSize: 10, minHeight: 28 }}
                         onClick={() => handleRevokeRole(r)}
                       >
                         {t('سحب')}
@@ -624,7 +624,7 @@ function UsersPage() {
                 <button
                   type="button"
                   disabled={processing}
-                  className="admin-btn admin-btn-primary admin-btn-sm"
+                  className="btn btn-primary btn-sm"
                   onClick={handleAssignRole}
                 >
                   {t('+ إسناد الدور')}
@@ -636,7 +636,7 @@ function UsersPage() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                 <h4 style={{ margin: 0, fontSize: 15 }}>{t('مصفوفة أذونات المشرفين العشرة المعتمدة')}</h4>
-                <span className="admin-badge admin-badge-blue">
+                <span className="badge badge-blue">
                   {selectedUser.grants.length} / 10 {t('مفعل')}
                 </span>
               </div>
@@ -661,11 +661,11 @@ function UsersPage() {
                       <div>
                         {isActive && activeGrant ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span className="admin-badge admin-badge-green">✓ {t('مفعل')}</span>
+                            <span className="badge badge-success">✓ {t('مفعل')}</span>
                             <button
                               type="button"
                               disabled={processing}
-                              className="admin-btn admin-btn-danger admin-btn-sm"
+                              className="btn btn-danger btn-sm"
                               onClick={() => handleRevokeSupervisorPermission(activeGrant.id)}
                             >
                               {t('سحب')}
@@ -675,7 +675,7 @@ function UsersPage() {
                           <button
                             type="button"
                             disabled={processing}
-                            className="admin-btn admin-btn-success admin-btn-sm"
+                            className="btn btn-success btn-sm"
                             onClick={() => handleGrantSupervisorPermission(item.key, item.defaultScope)}
                           >
                             + {t('منح الإذن')}
@@ -691,7 +691,7 @@ function UsersPage() {
             <div style={{ marginTop: 20, textAlign: 'end' }}>
               <button
                 type="button"
-                className="admin-btn"
+                className="btn btn-secondary"
                 onClick={() => setSelectedUser(null)}
               >
                 {t('إغلاق')}
@@ -900,7 +900,7 @@ function CoursesPage() {
         <div className="admin-action-buttons">
           <button
             type="button"
-            className="admin-btn admin-btn-primary"
+            className="btn btn-primary"
             onClick={() => {
               setShowCreateModal(true);
               setModalError(null);
@@ -959,12 +959,12 @@ function CoursesPage() {
                     </td>
                     <td>{c.program?.title || t('مسار عام')}</td>
                     <td>
-                      <span className="admin-badge admin-badge-blue">
+                      <span className="badge badge-blue">
                         {c.mode === 'cohort' ? t('مجموعات تفاعلية') : t('دراسة ذاتية')}
                       </span>
                     </td>
                     <td>
-                      <span className={`admin-badge ${c.published ? 'admin-badge-green' : 'admin-badge-orange'}`}>
+                      <span className={`badge ${c.published ? 'badge-success' : 'badge-warn'}`}>
                         {c.published ? t('منشور معتمد') : t('مسودة')}
                       </span>
                     </td>
@@ -1065,7 +1065,7 @@ function CoursesPage() {
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
                 <button
                   type="button"
-                  className="admin-btn"
+                  className="btn btn-secondary"
                   onClick={() => setShowCreateModal(false)}
                   disabled={submitting}
                 >
@@ -1073,7 +1073,7 @@ function CoursesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="admin-btn admin-btn-primary"
+                  className="btn btn-primary"
                   disabled={submitting}
                 >
                   {submitting ? t('جارٍ الإنشاء…') : t('إنشاء المقرر وتفعيله')}
@@ -1152,7 +1152,7 @@ function GroupsPage() {
           .order('code'),
         supabase
           .from('trainer_assignments')
-          .select('id, group_id, trainer_id, subject, ended_at, trainer:profiles(id, display_name)')
+          .select('id, group_id, trainer_id, subject, ended_at')
           .is('ended_at', null),
         supabase
           .from('courses')
@@ -1169,13 +1169,17 @@ function GroupsPage() {
       if (cRes.error) throw cRes.error;
       if (pRes.error) throw pRes.error;
 
+      const profileNameMap = new Map<string, string>();
+      for (const p of pRes.data ?? []) {
+        profileNameMap.set(p.id, p.display_name);
+      }
+
       const trainerMap = new Map<string, { assignment_id: string; trainer_id: string; name: string; subject: string }>();
       for (const item of tRes.data ?? []) {
-        const trainerObj = Array.isArray(item.trainer) ? item.trainer[0] : item.trainer;
         trainerMap.set(item.group_id, {
           assignment_id: item.id,
           trainer_id: item.trainer_id,
-          name: trainerObj?.display_name || item.trainer_id.slice(0, 8),
+          name: profileNameMap.get(item.trainer_id) || item.trainer_id.slice(0, 8),
           subject: item.subject,
         });
       }
@@ -1342,7 +1346,7 @@ function GroupsPage() {
         <div className="admin-action-buttons">
           <button
             type="button"
-            className="admin-btn admin-btn-primary"
+            className="btn btn-primary"
             onClick={() => {
               setShowCreateModal(true);
               setCreateError(null);
@@ -1395,13 +1399,13 @@ function GroupsPage() {
               </thead>
               <tbody>
                 {filteredGroups.map((g) => {
-                  let statusBadge = <span className="admin-badge admin-badge-gray">{g.status}</span>;
+                  let statusBadge = <span className="badge badge-neutral">{g.status}</span>;
                   if (g.status === 'open') {
-                    statusBadge = <span className="admin-badge admin-badge-green">{t('مفتوحة للقبول')}</span>;
+                    statusBadge = <span className="badge badge-success">{t('مفتوحة للقبول')}</span>;
                   } else if (g.status === 'in_progress') {
-                    statusBadge = <span className="admin-badge admin-badge-blue">{t('قيد التدريس')}</span>;
+                    statusBadge = <span className="badge badge-blue">{t('قيد التدريس')}</span>;
                   } else if (g.status === 'closed') {
-                    statusBadge = <span className="admin-badge admin-badge-gray">{t('مغلقة')}</span>;
+                    statusBadge = <span className="badge badge-neutral">{t('مغلقة')}</span>;
                   }
 
                   return (
@@ -1422,21 +1426,21 @@ function GroupsPage() {
                       <td>
                         {g.assigned_trainer ? (
                           <div>
-                            <span className="admin-badge admin-badge-blue">{g.assigned_trainer.name}</span>
+                            <span className="badge badge-blue">{g.assigned_trainer.name}</span>
                             <br />
                             <small style={{ fontSize: 11, color: 'var(--muted)' }}>
                               {g.assigned_trainer.subject}
                             </small>
                           </div>
                         ) : (
-                          <span className="admin-badge admin-badge-orange">{t('غير مسند')}</span>
+                          <span className="badge badge-warn">{t('غير مسند')}</span>
                         )}
                       </td>
                       <td>
                         <div className="admin-actions-cell">
                           <button
                             type="button"
-                            className="admin-btn admin-btn-sm"
+                            className="btn btn-secondary btn-sm"
                             onClick={() => {
                               setAssignModalGroup(g);
                               setAssignSubject(g.course?.title || 'Computer Science');
@@ -1447,7 +1451,7 @@ function GroupsPage() {
                           </button>
                           <button
                             type="button"
-                            className="admin-btn admin-btn-primary admin-btn-sm"
+                            className="btn btn-primary btn-sm"
                             onClick={() => {
                               setScheduleModalGroup(g);
                               const cleanCode = g.code.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -1574,7 +1578,7 @@ function GroupsPage() {
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
                 <button
                   type="button"
-                  className="admin-btn"
+                  className="btn btn-secondary"
                   onClick={() => setShowCreateModal(false)}
                   disabled={createSubmitting}
                 >
@@ -1582,7 +1586,7 @@ function GroupsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="admin-btn admin-btn-primary"
+                  className="btn btn-primary"
                   disabled={createSubmitting}
                 >
                   {createSubmitting ? t('جارٍ الإنشاء…') : t('إنشاء المجموعة وتفعيلها')}
@@ -1650,7 +1654,7 @@ function GroupsPage() {
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
                 <button
                   type="button"
-                  className="admin-btn"
+                  className="btn btn-secondary"
                   onClick={() => setAssignModalGroup(null)}
                   disabled={assignSubmitting}
                 >
@@ -1658,7 +1662,7 @@ function GroupsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="admin-btn admin-btn-primary"
+                  className="btn btn-primary"
                   disabled={assignSubmitting}
                 >
                   {assignSubmitting ? t('جارٍ الإسناد…') : t('إسناد المدرب للمجموعة')}
@@ -1733,7 +1737,7 @@ function GroupsPage() {
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
                 <button
                   type="button"
-                  className="admin-btn"
+                  className="btn btn-secondary"
                   onClick={() => setScheduleModalGroup(null)}
                   disabled={scheduleSubmitting}
                 >
@@ -1741,7 +1745,7 @@ function GroupsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="admin-btn admin-btn-primary"
+                  className="btn btn-primary"
                   disabled={scheduleSubmitting || !scheduleModalGroup.assigned_trainer}
                 >
                   {scheduleSubmitting ? t('جارٍ الحفظ…') : t('جدولة المحاضرة وتفعيل البث')}

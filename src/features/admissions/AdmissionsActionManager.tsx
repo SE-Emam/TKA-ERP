@@ -310,25 +310,13 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
                       </td>
                       <td>
                         <span
-                          style={{
-                            display: 'inline-block',
-                            padding: '3px 8px',
-                            borderRadius: 6,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            background:
-                              adm.status === 'approved'
-                                ? '#def7ec'
-                                : adm.status === 'rejected'
-                                  ? '#fde8e8'
-                                  : '#fef08a',
-                            color:
-                              adm.status === 'approved'
-                                ? '#0e9f6e'
-                                : adm.status === 'rejected'
-                                  ? '#9b1c1c'
-                                  : '#854d0e',
-                          }}
+                          className={
+                            adm.status === 'approved'
+                              ? 'badge-success'
+                              : adm.status === 'rejected'
+                                ? 'badge-danger'
+                                : 'badge-warn'
+                          }
                         >
                           {adm.status === 'approved'
                             ? (locale === 'ar' ? 'مقبول ومسكن ✓' : 'Approved')
@@ -337,7 +325,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
                               : (locale === 'ar' ? 'بانتظار المراجعة ⏳' : 'Pending')}
                         </span>
                         {adm.rejection_reason_code && (
-                          <div style={{ fontSize: 10, color: '#9b1c1c', marginTop: 2 }}>
+                          <div style={{ fontSize: 10, color: 'var(--danger)', marginTop: 2 }}>
                             {adm.rejection_reason_code}
                           </div>
                         )}
@@ -350,42 +338,25 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
                           <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
                             <button
                               type="button"
-                              className="button button-blue"
+                              className="btn btn-primary btn-sm"
                               onClick={() => openEnrollModal(adm)}
                               disabled={isBusy}
-                              style={{ minHeight: 30, padding: '0 10px', fontSize: 11, fontWeight: 700 }}
                             >
                               {locale === 'ar' ? 'قبول وتسكين' : 'Approve & Enroll'}
                             </button>
                             <button
                               type="button"
-                              className="button"
+                              className="btn btn-secondary btn-sm"
                               onClick={() => openCorrectionModal(adm)}
                               disabled={isBusy}
-                              style={{
-                                minHeight: 30,
-                                padding: '0 8px',
-                                fontSize: 11,
-                                background: '#fff',
-                                border: '1px solid var(--line)',
-                                color: 'var(--ink)',
-                              }}
                             >
                               {locale === 'ar' ? 'طلب تصحيح' : 'Correction'}
                             </button>
                             <button
                               type="button"
-                              className="button"
+                              className="btn btn-danger btn-sm"
                               onClick={() => openRejectModal(adm)}
                               disabled={isBusy}
-                              style={{
-                                minHeight: 30,
-                                padding: '0 8px',
-                                fontSize: 11,
-                                background: '#fff',
-                                border: '1px solid #f8b4b4',
-                                color: '#9b1c1c',
-                              }}
                             >
                               {locale === 'ar' ? 'رفض' : 'Reject'}
                             </button>
@@ -464,7 +435,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button
                 type="button"
-                className="button button-light"
+                className="btn btn-secondary"
                 onClick={() => setEnrollModalAdm(null)}
                 disabled={processingId !== null}
               >
@@ -472,7 +443,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
               </button>
               <button
                 type="button"
-                className="button button-blue"
+                className="btn btn-primary"
                 onClick={handleConfirmApproveAndEnroll}
                 disabled={processingId !== null || !selectedGroupId}
               >
@@ -533,7 +504,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button
                 type="button"
-                className="button button-light"
+                className="btn btn-secondary"
                 onClick={() => setRejectModalAdm(null)}
                 disabled={processingId !== null}
               >
@@ -541,10 +512,9 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
               </button>
               <button
                 type="button"
-                className="button"
+                className="btn btn-danger"
                 onClick={handleConfirmReject}
                 disabled={processingId !== null}
-                style={{ background: '#9b1c1c', color: '#fff', border: 'none' }}
               >
                 {processingId ? t('جارٍ التنفيذ…') : t('تأكيد رفض الطلب')}
               </button>
@@ -603,7 +573,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button
                 type="button"
-                className="button button-light"
+                className="btn btn-secondary"
                 onClick={() => setCorrectionModalAdm(null)}
                 disabled={processingId !== null}
               >
@@ -611,7 +581,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
               </button>
               <button
                 type="button"
-                className="button button-blue"
+                className="btn btn-primary"
                 onClick={handleConfirmCorrection}
                 disabled={processingId !== null || !correctionNotes.trim()}
               >

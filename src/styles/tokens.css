@@ -1,0 +1,323 @@
+/* ==========================================================================
+   TKA Egypt — Design System Tokens & Unified Components Contract (WP-3)
+   Governed by 19-visual-system-contract.md & 28-architect-work-order-ui-remediation.md
+   Canonical tokens for colors, spacing, typography, buttons, badges, and tables
+   ========================================================================== */
+
+:root {
+  /* Contract 19 Visual System Color Palette */
+  --blue: #0846ed;
+  --deep: #0736ba;
+  --ink: #191818;
+  --muted: #676c76;
+  --paper: #f7f7f2;
+  --line: #e5e6e8;
+  --gutter: clamp(22px, 5vw, 76px);
+  --content: 1200px;
+
+  /* State Tokens (Three Approved Semantic States) */
+  --success: #059669;
+  --success-bg: #ecfdf5;
+  --warn: #d97706;
+  --warn-bg: #fffbeb;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+}
+
+/* ==========================================================================
+   Unified Button System (.btn)
+   Standard: min-height 44px, border-radius 8px
+   Small: min-height 36px, border-radius 6px
+   Variants: Primary (Blue), Secondary (White/Border), Subtle/Ghost (Transparent)
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  box-sizing: border-box;
+  line-height: 1;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.btn:disabled,
+.btn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Sizing Variants */
+.btn-standard {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.btn-sm,
+.btn-small {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+/* Style Variants */
+.btn-primary {
+  background: var(--blue);
+  color: #ffffff;
+  border-color: var(--blue);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--deep);
+  border-color: var(--deep);
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background: #ffffff;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.btn-subtle,
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
+}
+
+.btn-subtle:hover:not(:disabled),
+.btn-ghost:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.btn-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.btn-success {
+  background: var(--success-bg);
+  color: var(--success);
+  border-color: rgba(5, 150, 105, 0.3);
+}
+
+.btn-success:hover:not(:disabled) {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Unified Badge System (.badge)
+   Semantic states: badge-success, badge-warn, badge-danger, badge-neutral, badge-blue
+   ========================================================================== */
+
+.badge,
+.badge-success,
+.badge-warn,
+.badge-danger,
+.badge-neutral,
+.badge-blue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  box-sizing: border-box;
+  width: fit-content;
+  white-space: nowrap;
+}
+
+.badge-success {
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid rgba(5, 150, 105, 0.25);
+}
+
+.badge-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 1px solid rgba(217, 119, 6, 0.25);
+}
+
+.badge-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+}
+
+.badge-neutral {
+  background: var(--paper);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.badge-blue {
+  background: rgba(8, 70, 237, 0.08);
+  color: var(--blue);
+  border: 1px solid rgba(8, 70, 237, 0.2);
+}
+
+/* ==========================================================================
+   Shared Data Table Styles (.admin-table, .role-table, .data-table)
+   Unified headers, cell padding, line separators, hover highlight
+   ========================================================================== */
+
+.admin-table-card,
+.role-table-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.admin-table-scroll,
+.role-table-scroll {
+  overflow-x: auto;
+}
+
+.admin-table,
+.role-table,
+.data-table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.admin-table caption,
+.role-table caption,
+.data-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.admin-table th,
+.admin-table td,
+.role-table th,
+.role-table td,
+.data-table th,
+.data-table td {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.admin-table th,
+.role-table th,
+.data-table th {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 800;
+  text-align: inherit;
+}
+
+.admin-table td,
+.role-table td,
+.data-table td {
+  color: var(--muted);
+}
+
+.admin-table tbody tr:last-child td,
+.role-table tbody tr:last-child td,
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-table tbody tr:hover,
+.role-table tbody tr:hover,
+.data-table tbody tr:hover {
+  background: var(--paper);
+}
+
+.table-skeleton-row td {
+  padding: 16px 18px;
+}
+
+.table-skeleton-bar {
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #f0f0eb 25%, #e4e4dd 50%, #f0f0eb 75%);
+  background-size: 200% 100%;
+  animation: tableSkeletonShimmer 1.5s infinite;
+}
+
+@keyframes tableSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.table-empty-cell {
+  padding: 36px 20px;
+  text-align: center;
+}
+
+.table-empty-icon {
+  font-size: 32px;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.table-empty-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 4px;
+}
+
+.table-empty-desc {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.table-error-cell {
+  padding: 24px 20px;
+  text-align: center;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+}

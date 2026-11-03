@@ -341,8 +341,9 @@ export function TrainerLessonsManager() {
                             borderRadius: 12,
                             fontSize: 12,
                             fontWeight: 700,
-                            background: isLive ? '#e6f4ea' : isScheduled ? '#e8f0fe' : '#f1f3f4',
-                            color: isLive ? '#137333' : isScheduled ? '#1a73e8' : '#5f6368',
+                            background: isLive ? 'var(--success-bg)' : isScheduled ? 'rgba(8,70,237,.08)' : 'var(--paper)',
+                            color: isLive ? 'var(--success)' : isScheduled ? 'var(--blue)' : 'var(--muted)',
+                            border: `1px solid ${isLive ? 'rgba(5,150,105,.25)' : isScheduled ? 'rgba(8,70,237,.2)' : 'var(--line)'}`,
                           }}
                         >
                           {isLive && (
@@ -351,7 +352,7 @@ export function TrainerLessonsManager() {
                                 width: 8,
                                 height: 8,
                                 borderRadius: '50%',
-                                background: '#137333',
+                                background: 'var(--success)',
                                 animation: 'pulse 1.5s infinite',
                               }}
                             />
@@ -432,7 +433,7 @@ export function TrainerLessonsManager() {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 6,
-                                background: isLive ? '#137333' : 'var(--blue)',
+                                background: isLive ? 'var(--success)' : 'var(--blue)',
                               }}
                             >
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

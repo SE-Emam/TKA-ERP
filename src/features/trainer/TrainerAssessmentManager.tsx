@@ -285,8 +285,8 @@ export function TrainerAssessmentManager() {
             style={{
               padding: '14px 18px',
               borderRadius: 8,
-              background: qualifiesForCert ? '#f3faf7' : '#fffbeb',
-              border: `1px solid ${qualifiesForCert ? '#84e1bc' : '#fde68a'}`,
+              background: qualifiesForCert ? 'var(--success-bg)' : 'var(--warn-bg)',
+              border: `1px solid ${qualifiesForCert ? 'rgba(5, 150, 105, 0.25)' : 'rgba(217, 119, 6, 0.25)'}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -295,11 +295,11 @@ export function TrainerAssessmentManager() {
           >
             <div>
               <div style={{ fontSize: 12, color: 'var(--muted)' }}>{t('المجموع النهائي المحسوب:')}</div>
-              <div style={{ fontSize: 24, fontWeight: 800, color: qualifiesForCert ? '#0e9f6e' : '#b45309' }}>
+              <div style={{ fontSize: 24, fontWeight: 800, color: qualifiesForCert ? 'var(--success)' : 'var(--warn)' }}>
                 {totalScore} / 100
               </div>
             </div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: qualifiesForCert ? '#0e9f6e' : '#b45309' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: qualifiesForCert ? 'var(--success)' : 'var(--warn)' }}>
               {qualifiesForCert
                 ? `✓ ${t('مؤهل للشهادة الأكاديمية (الدرجة ≥ 75%)')}`
                 : `⚠ ${t('أقل من عتبة الاجتياز للشهادة (75%)')}`}

@@ -610,4 +610,75 @@
 **BLOCKERS**  
 لا يوجد. الحزمة مكتملة وموثقة بانتظار الاعتماد المعماري والانتقال لـ WP-3.
 
+---
+
+### [28-WP-3] — التناسق: توكِنز، أزرار، بادجات، جداول (Design Tokens, Buttons, Badges & Tables)
+
+**RESULT**  
+- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`28-architect-work-order-ui-remediation.md`)، تم إنجاز حزمة WP-3 بالكامل واستيفاء كافة بوابات القبول بالأدلة القطعية:
+  1. **إنشاء ملف التوكِنز المركزي الموحد (`src/styles/tokens.css`):**
+     - تم تأسيس ملف التوكِنز المركزي الذي يحكم ألوان وقياسات وهوية النظام البصري وفق العقد 19: `--blue: #0846ed`، `--deep: #0736ba`، `--ink: #191818`، `--muted: #676c76`، `--paper: #f7f7f2`، `--line: #e5e6e8`، `--gutter: clamp(22px, 5vw, 76px)`، `--content: 1200px`.
+     - تم تعريف دلالات الحالة الثلاث المعتمدة مرة واحدة: `--success` / `--success-bg`، `--warn` / `--warn-bg`، `--danger` / `--danger-bg`.
+     - تم استيراد `src/styles/tokens.css` في رأس التطبيق داخل `src/main.tsx`.
+  2. **توحيد نظام الأزرار (`.btn` Hierarchy):**
+     - نظام أزرار موحد بمستويين قياسيين: قياسي (min-height 44px، border-radius 8px) وصغير (min-height 36px، border-radius 6px).
+     - توحيد فئات الأزرار: `.btn-primary`، `.btn-secondary`، `.btn-subtle` / `.btn-ghost`، `.btn-danger`، `.btn-success`.
+     - استبدال الأنماط المباشرة والمتضاربة في `AdminWorkspace.tsx`، `AdmissionsActionManager.tsx`، `StudentProfileDashboard.tsx`، و`CertificateLookupPage.tsx`.
+  3. **توحيد نظام البادجات والشارات (`.badge` System):**
+     - تحويل الأنظمة الأربعة المتفرقة (Google palette، Tailwind، Inline styles) إلى فئات دلالية موحدة مدفوعة بالتوكِنز: `.badge-success`، `.badge-warn`، `.badge-danger`، `.badge-neutral`، `.badge-blue`.
+  4. **تطهير الأكواد السداسية المحظورة (`Hex Purge`):**
+     - استئصال كلي لـ `#0637bc`، `#e8f0fe`، `#eff6ff` من كامل ملفات المشروع (`src/` و`web/`).
+     - تصحيح احتياطيات `var()` غير المتوافقة مع العقد (`var(--line, #e5e7eb)`، `var(--ink, #161c25)`، `var(--muted, #6b7280)`).
+  5. **توحيد الجداول (`.admin-table` و`.role-table` و`.data-table`):**
+     - توحيد مظهر الجداول بخلفيات الرؤوس، والحشو القياسي 13px 18px، والخطوط الفاصلة، وحركات الهوفر، ومؤشرات التحميل الشبحية.
+
+**CHANGES**  
+1. `src/styles/tokens.css` (جديد):
+   - التوكِنز المركزية للعقد 19، نظام الأزرار `.btn`، نظام البادجات `.badge`، ونظام الجداول الموحد.
+2. `src/main.tsx`:
+   - استيراد `src/styles/tokens.css`.
+3. `src/features/admin/AdminWorkspace.tsx`:
+   - تحديث أزرار الإدارة وبادجات الأدوار والأذونات للارتباط بفئات التوكِنز الموحدة (`.btn`, `.badge`).
+   - تصحيح استعلام `trainer_assignments` لعدم الاعتماد على علاقة أجنبية مباشرة مع `profiles`.
+4. `src/features/admin/admin.css`:
+   - توحيد مظهر الأزرار والجداول وربط مؤشرات الأخطاء بالتوكِنز.
+5. `src/features/admissions/AdmissionsActionManager.tsx`:
+   - استبدال الأنماط المباشرة بفئات `.btn` و`.badge-*` الموحدة.
+6. `src/features/certificates/CertificateLookupPage.tsx`:
+   - استبدال الأنماط المباشرة وزر التحقق بفئات `.btn.btn-primary` و`.badge-success`.
+7. `src/features/finance/FinanceDuesManager.tsx`:
+   - استبدال البادجات المباشرة بفئات `.badge-success` و`.badge-warn`.
+8. `src/features/student/StudentProfileDashboard.tsx` & `src/features/student/student-profile.css`:
+   - استبدال `#0637bc` بـ `var(--deep)`، وتوحيد ارتفاعات الأزرار (44px/8px)، واستخدام الفئات الدلالية الموحدة.
+9. `src/features/trainer/TrainerAssessmentManager.tsx` & `TrainerLessonsManager.tsx`:
+   - استبدال الألوان المباشرة بتوكِنز الحالة الدلالية.
+10. `src/features/workspaces/role-workspaces.css`:
+    - مواءمة `.role-table` مع المعايير الموحدة لـ `.data-table`.
+11. `.impeccable/evidence/28-wp3/`:
+    - `verify.cjs`: جناح الفحص والتحقق الآلي والتقاط الشاشات.
+    - 10 لقطات شاشة معتمدة تثبت توحيد المكونات على الشاشات المختلفة.
+    - `ACCEPTANCE.md`: محضر القبول الرسمي الشامل.
+
+**VALIDATION**  
+1. فحص خلو الأكواد السداسية المحظورة:
+   `grep -rn "#0637bc\|#e8f0fe\|#eff6ff" src/ web/` ➔ Exit 1 (0 matches).
+2. فحص حصر توكِنز الخلفيات المعتمدة:
+   `grep -rn "#0637bc\|#e8f0fe\|#ecfdf5\|#eff6ff\|#fffbeb" src/ web/` ➔ مطابقات محصورة فقط داخل `src/styles/tokens.css`.
+3. فحص البصمة البصرية الشامل:
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ `39/39 OK`.
+4. فحص الكاشف البصري:
+   `npx impeccable detect src/` ➔ 0 new anti-patterns / 0 rules added.
+5. فحص الأنواع الصارم:
+   `npm run typecheck` ➔ 0 errors.
+6. بناء الإنتاج:
+   `npm run build` ➔ 0 errors (`✓ built in 822ms`).
+7. اختبارات الأمان السحابية RLS:
+   `npm test` ➔ 15/15 PASS.
+8. اختبارات الأدلة البصرية عبر Playwright:
+   `node .impeccable/evidence/28-wp3/verify.cjs` ➔ اجتياز تام والتقاط 10 لقطات شاشة.
+
+**BLOCKERS**  
+لا يوجد. الحزمة مكتملة وموثقة بانتظار الاعتماد المعماري والانتقال لـ WP-4.
+
+
 

@@ -91,9 +91,9 @@ export function CertificateLookupPage() {
                 style={{
                   padding: '14px 18px',
                   borderRadius: 8,
-                  background: '#fdf2f2',
-                  border: '1px solid #f8b4b4',
-                  color: '#9b1c1c',
+                  background: 'var(--danger-bg)',
+                  border: '1px solid rgba(220, 38, 38, 0.25)',
+                  color: 'var(--danger)',
                   fontSize: 13,
                   fontWeight: 600,
                 }}
@@ -102,7 +102,7 @@ export function CertificateLookupPage() {
               </div>
             )}
 
-            <button className="button button-blue" type="submit" disabled={busy}>
+            <button className="btn btn-primary" type="submit" disabled={busy}>
               {busy ? (locale === 'ar' ? 'جارٍ التحقق…' : 'Verifying…') : locale === 'ar' ? 'تحقق الآن' : 'Verify Now'}
             </button>
           </form>
@@ -113,9 +113,9 @@ export function CertificateLookupPage() {
               style={{
                 marginTop: 28,
                 padding: '28px 32px',
-                border: '2px solid #84e1bc',
+                border: '2px solid rgba(5, 150, 105, 0.3)',
                 background: '#ffffff',
-                boxShadow: '0 8px 24px rgba(14, 159, 110, 0.08)',
+                boxShadow: '0 8px 24px rgba(5, 150, 105, 0.08)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
@@ -127,15 +127,15 @@ export function CertificateLookupPage() {
                     width: 32,
                     height: 32,
                     borderRadius: '50%',
-                    background: '#def7ec',
-                    color: '#0e9f6e',
+                    background: 'var(--success-bg)',
+                    color: 'var(--success)',
                     fontSize: 18,
                     fontWeight: 800,
                   }}
                 >
                   ✓
                 </span>
-                <span style={{ color: '#0e9f6e', fontWeight: 800, fontSize: 15 }}>
+                <span style={{ color: 'var(--success)', fontWeight: 800, fontSize: 15 }}>
                   {locale === 'ar' ? 'شهادة معتمدة وموثقة' : 'Verified & Accredited Certificate'}
                 </span>
               </div>
@@ -163,19 +163,9 @@ export function CertificateLookupPage() {
                   </strong>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ color: 'var(--muted)', fontSize: 13 }}>{locale === 'ar' ? 'حالة الاعتماد:' : 'Status:'}</span>
-                  <span
-                    style={{
-                      display: 'inline-block',
-                      padding: '3px 10px',
-                      borderRadius: 12,
-                      background: '#def7ec',
-                      color: '#0e9f6e',
-                      fontSize: 12,
-                      fontWeight: 700,
-                    }}
-                  >
+                  <span className="badge-success">
                     {locale === 'ar' ? 'معتمدة وصالحة' : 'Valid & Verified'}
                   </span>
                 </div>
