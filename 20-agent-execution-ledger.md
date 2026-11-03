@@ -743,6 +743,53 @@
 **BLOCKERS**  
 لا يوجد. الحزمة WP-4 مكتملة تماماً وموثقة ومعتمدة، وبانتظار الإشارة للانتقال للحزمة الأخيرة WP-5.
 
+### [28-WP-5] — حوكمة النوافذ المنبثقة، عنوان واحد لكل شاشة، توحيد الهيدر، وحسم مسار /dashboard (Modals Accessibility, Single H1, Unified Header, Routing Decision)
+
+**RESULT**  
+- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`28-architect-work-order-ui-remediation.md`)، تم إنجاز حزمة WP-5 بالكامل على الفرع `28/wp-5-modals-header-routing` المنطلق من نقطة الاعتماد `062144f`، واستيفاء كافة بوابات القبول بالأدلة القطعية:
+  1. **Hook خفيف مخصص لإمكانية الوصول (`src/hooks/useModalTrap.ts` — جديد):**
+     - بدون أي مكتبات خارجية (صفر إضافات في package.json)، يُرجع `{ dialogRef, openerRef }`.
+     - التقاط الزر الآصل تلقائياً (`document.activeElement` لحظة الالتزام بالفتح) دون الحاجة لتمرير refs يدوياً.
+     - إغلاق فوري بمفتاح Escape عبر مستمع capture-phase مع `stopPropagation` (يمنع تفاعل معالجات Escape للهيدر/التنقل).
+     - احتجاز التركيز (Focus Trap): دوران Tab/Shift+Tab حصرياً داخل عناصر الحوار القابلة للتركيز مع استرجاع قسري عند تهرب التركيز.
+     - استرجاع التركيز القطعي إلى الزر الآصل عند الإغلاق (Escape ✕ إلغاء نقرة الخلفية) عبر cleanup.
+  2. **توصيل جميع النوافذ المنبثقة الـ14 بلا استثناء:** مودالات الإدارة الثلاث في `AdminWorkspace.tsx` (مستخدمون/مقررات/مجموعات: إنشاء، إسناد مدرب، جدولة Jitsi) بمافيا إضافة `role="dialog"` و`aria-modal="true"` و`aria-label` التي كانت غائبة عن حوارات الإدارة، ومودالات القبول الثلاث في `AdmissionsActionManager.tsx`، ومودالات المالية في `FinanceOperationsManager.tsx` و`FinanceDuesManager.tsx`، ومودالات المدرب في `TrainerLessonsManager.tsx` (جدولة + تعديل)، و`TrainerAssessmentManager.tsx`، و`TrainerAttendanceManager.tsx`.
+  3. **عنوان واحد `<h1>` لكل شاشة + دلالة الأقسام:** في `RoleWorkspace.tsx` الهيرو البانر أصبح `<h1 id="role-page-title">` والقسم الداخلي مغلف بـ `<section aria-labelledby="role-section-title">` مع `<h2 id="role-section-title">` (سابقاً تكرار لنص العنوان)؛ والمعالجة ذاتها في `AdminWorkspace.tsx` (`admin-page-title` / `admin-section-title`).
+  4. **توحيد الهيدر (App.tsx):** عنصر وصول واحد فقط (`.login-button`) — غير مسجل: «تسجيل الدخول» → `/login`، مسجل: «حسابي» → مساحة عمل دوره؛ مع تعليق معماري يوثق القرار في الكود. فحص Playwright: عدد العناصر = 1 في الحالتين.
+  5. **حسم مسار /dashboard (App.tsx):** مكوّن `DashboardRedirect` + `<Route path="/dashboard">`: مسجل الدخول → `Navigate replace` إلى مساحة دوره الفعلي (`/admin`, `/trainer`, `/supervisor`, `/guardian`, `/student`) عبر دالة مشتركة مع الهيدر `getWorkspacePathForRole`؛ زائر → `Navigate replace` إلى `/login` مع حالة التنبيه (`state.alert`) وفق نمط `ProtectedRoute`. تم التحقق العملي من ست حالات (مجهول + خمسة أدوار).
+  6. **تحديث بصمة `17-visual-baseline.sha256` لملف `src/app/App.tsx` فقط:** من `18dfeae8…` إلى `56dd8f29…` — إذن أمر العمل WP-5 §3/§4 يلزم تعديل هذا الملف (توجيه وتعليق فقط دون أي تغيير بصرية أو نقاط توقف)؛ موثق في تقرير القبول §1.6. جميع المدخلات الـ40 الأخرى OK.
+
+**CHANGES**  
+1. `src/hooks/useModalTrap.ts` (جديد): Hook إمكانية الوصول الخفيف (بلا اعتماديات).
+2. `src/features/admin/AdminWorkspace.tsx`: توصيل 5 مودالات الإدارة + أسماء ARIA + ids الأقسام.
+3. `src/features/admissions/AdmissionsActionManager.tsx`: توصيل مودالات القبول الثلاث + أسماء ARIA.
+4. `src/features/finance/FinanceOperationsManager.tsx` و `FinanceDuesManager.tsx`: توصيل مودال السداد + أسماء ARIA.
+5. `src/features/trainer/TrainerLessonsManager.tsx`: توصيل مودالي الجدولة والتعديل + أسماء ARIA.
+6. `src/features/trainer/TrainerAssessmentManager.tsx` و `TrainerAttendanceManager.tsx`: توصيل مودالي التأكيد + أسماء ARIA.
+7. `src/features/workspaces/RoleWorkspace.tsx`: هيكل h1/h2 وsection aria-labelledby.
+8. `src/app/App.tsx`: `DashboardRedirect` + مسار `/dashboard` + تبسيط `getWorkspacePath` لاستخدام الدالة الوحدية + تعليق قرار الهيدر.
+9. `17-visual-baseline.sha256`: تحديث بصمة `App.tsx` المأذون بها.
+10. `.impeccable/evidence/28-wp5/`: سكريبت `verify.cjs` (Playwright)، `results.json` (38 نجاح/0 فشل/4 تخطٍ موثق)، 24 لقطة شاشة معتمدة، وتقرير `ACCEPTANCE.md`.
+
+**VALIDATION**  
+1. فحص البصمة البصرية الشامل (قبل التعديل: فشل App.tsx توقعياً؛ وبعد التحديث المأذون به):
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 40/40 OK (بما فيها `src/app/App.tsx: OK`).
+2. فحص الأنواع الصارم:
+   `npm run typecheck` ➔ exit code 0 (`tsc --noEmit` بلا أخطاء).
+3. بناء الإنتاج:
+   `npm run build` ➔ exit code 0 (`✓ built in ~0.8s`).
+4. مصفوفة أمان RLS والتفويض (15 حالة):
+   `npm test` ➔ 15 / 15 cases PASSED ضد Supabase الفعلي (exit code 0).
+5. أدلة Playwright داخل `.impeccable/evidence/28-wp5/` (تشغيل حقيقي ضد `vite preview` بحسابات تجريبية فعلية):
+   - **مودالات (10 تحقق شاشي فتم، كل منها: فتح → دخول التركيز للحوار → موردة Tab/Shift+Tab → Escape → إغلاق فوري → `document.activeElement === الزر الآصل`):** مودال أدوار المستخدم، إضافة مقرر، إنشاء مجموعة، إسناد مدرب، جدولة Jitsi، قبول وتسكين (إدارة + مشرف)، طلب تصحيح (إدارة + مشرف)، رفض (إدارة + مشرف)، جدولة محاضرة للمدرب، تعديل محاضرة للمدرب — **PASS 100%**.
+   - **تخطٍ موثق بشفافية (4 حالات نقص بيانات تجريبية، لا اختلاق):** مودال سداد المالية (OperationsManager وDuesManager — لا صفوف استحقاقات غير مسددة، لقطة حالة الشاشة `17`/`24`)، مودال اعتماد التقييم النهائي (لا طلاب بالاختيار — الزر disabled، لقطة `20`)، مودال اعتماد الحضور (لا درس قابل للاختيار). الأسلاك نفسها مطابقة للنمط المُثبت و typecheck exit 0.
+   - **فحص h1:** 17/17 شاشة (عام + إدارة + مدرب + مشرف) `document.querySelectorAll('h1').length === 1` — PASS.
+   - **توجيه /dashboard:** 6 حالات PASS (مجهول → /login + تنبيه مرئي؛ admin → /admin؛ trainer → /trainer؛ supervisor → /supervisor؛ student → /student؛ guardian → /guardian).
+   - **الهيدر الموحد:** عنصر واحد `.login-button` بعبارة «تسجيل الدخول» (مجهول) و«حسابي» (مسجل) — PASS.
+
+**BLOCKERS**  
+لا توجد حواجز تنفيذية. الحزمة WP-5 مكتملة وموثقة، وتنتظر الاعتماد المعماري النهائي لإغلاق الأمر 28. ملاحظة معمارية واحدة مفتوحة: 4 حالات مودال تتأكد مكتملتها السلوكية عند توفر بيانات استحقاقات/طلاب حية في مجموعة البيانات التجريبية (موثقة في تقرير القبول §4).
+
 
 
 

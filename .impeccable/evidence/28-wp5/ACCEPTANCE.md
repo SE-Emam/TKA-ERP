@@ -83,11 +83,8 @@ Live proof (Watch section thumbnails `02…08`): anonymous → `/ar/login` + ale
 
 | Commit | Scope |
 |--------|-------|
-| (this package, feat) | hook + 9 file integrations + routes + evidence |
-
-*(hash filled after commit; docs commit follows separately to record the hash below)*
-
-- Feature commit: `[feat(wp-5) hash — recorded in ledger]`
+| `34145d6` | feat(wp-5): modal accessibility governance, single-h1 semantic sections, unified header note, and /dashboard role routing (hook + 9 file integrations + baseline entry + full evidence package) |
+| (docs commit) | docs: `20-agent-execution-ledger.md` WP-5 entry + this acceptance record hash update |
 
 ---
 
