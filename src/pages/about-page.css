@@ -41,6 +41,17 @@
   padding-bottom: 0;
 }
 
+/* Section headings on this page are toned down from the shared
+   .section h2 clamp (34–58px) to keep the long editorial copy readable.
+   Scope: the four About-page h2 ids only; the hero h1 (template) is untouched. */
+.section h2#about-who-title,
+.section h2#about-vm-title,
+.section h2#about-objectives-title,
+.section h2#about-ceo-title {
+  font: 700 clamp(26px, 3vw, 38px) / 1.3 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
 /* --- CEO / Founder card --- */
 .about-ceo-card {
   display: grid;
