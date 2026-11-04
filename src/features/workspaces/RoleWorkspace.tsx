@@ -811,14 +811,23 @@ export function RoleWorkspace() {
                       <h2 className="sp-hero-student-name" dir="ltr">{user.email}</h2>
                       <span className="sp-hero-role-pill">{t(role.title)}</span>
                     </div>
-                    <div className="sp-hero-enrollment-grid">
-                      <div className="sp-hero-enrollment-item">
-                        <span className="sp-hero-item-label">{t('الدور')}</span>
-                        <span className="sp-hero-item-value">{t(role.title)}</span>
+                    <div className="sp-hero-meta-bar">
+                      <div className="sp-hero-meta-item">
+                        <span className="sp-hero-meta-label">{t('الدور')}:</span>
+                        <span className="sp-hero-meta-val">{t(role.title)}</span>
                       </div>
-                      <div className="sp-hero-enrollment-item">
-                        <span className="sp-hero-item-label">{t('المساحة')}</span>
-                        <span className="sp-hero-item-value">{t(page.title)}</span>
+                      <span className="sp-hero-meta-dot" aria-hidden="true">•</span>
+                      <div className="sp-hero-meta-item">
+                        <span className="sp-hero-meta-label">{t('المساحة')}:</span>
+                        <span className="sp-hero-meta-val">{t(page.title)}</span>
+                      </div>
+                      <span className="sp-hero-meta-dot" aria-hidden="true">•</span>
+                      <div className="sp-hero-meta-item">
+                        <span className="sp-hero-meta-label">{t('حالة الحساب')}:</span>
+                        <span className="sp-hero-meta-val sp-hero-status-val">
+                          <span className="sp-hero-status-dot" aria-hidden="true" />
+                          {t('نشط')}
+                        </span>
                       </div>
                     </div>
                   </div>

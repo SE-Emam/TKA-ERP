@@ -92,9 +92,8 @@ export function LoginPage() {
       <div className="auth-login-page" dir={isAr ? 'rtl' : 'ltr'} lang={locale}>
         <div className="auth-login-window">
           <header className="auth-login-header">
-            <p className="auth-login-eyebrow">{isAr ? 'أكاديمية TKA مصر' : 'TKA Academy Egypt'}</p>
             <h1 className="auth-login-title">{tr(ui.login)}</h1>
-            <p className="auth-login-desc">
+            <p className="auth-login-desc" style={{ marginTop: 8 }}>
               {isAr ? 'أنت مسجل الدخول بالفعل في المنظومة.' : 'You are already signed in.'}
             </p>
           </header>
@@ -113,9 +112,8 @@ export function LoginPage() {
       <div className="auth-login-page" dir={isAr ? 'rtl' : 'ltr'} lang={locale}>
         <div className="auth-login-window">
           <header className="auth-login-header">
-            <p className="auth-login-eyebrow">{isAr ? 'أكاديمية TKA مصر' : 'TKA Academy Egypt'}</p>
             <h1 className="auth-login-title">{tr(ui.login)}</h1>
-            <p className="auth-login-desc">
+            <p className="auth-login-desc" style={{ marginTop: 8 }}>
               {t('الدخول غير موصول: لم تُضبط VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY. لا توجد مصادقة فعلية في هذه المعاينة.')}
             </p>
           </header>
@@ -128,32 +126,26 @@ export function LoginPage() {
     <div className="auth-login-page" dir={isAr ? 'rtl' : 'ltr'} lang={locale}>
       <div className="auth-login-window">
         <header className="auth-login-header">
-          <p className="auth-login-eyebrow">{isAr ? 'أكاديمية TKA مصر' : 'TKA Academy Egypt'}</p>
           <h1 className="auth-login-title">{tr(ui.login)}</h1>
-          <p className="auth-login-desc">
-            {isAr
-              ? 'سجّل الدخول للوصول إلى مساحة العمل الأكاديمية'
-              : 'Sign in to access your academic workspace'}
-          </p>
         </header>
 
         {routeAlert && !error && !successMessage && (
-          <div role="alert" className="auth-login-alert auth-login-alert-warn" style={{ marginBottom: 16 }}>
-            <IconAlertTriangle width={16} height={16} />
+          <div role="alert" className="auth-login-alert auth-login-alert-warn">
+            <IconAlertTriangle width={18} height={18} />
             <span>{routeAlert}</span>
           </div>
         )}
 
         {error && (
-          <div role="alert" className="auth-login-alert auth-login-alert-error" style={{ marginBottom: 16 }}>
-            <IconAlertTriangle width={16} height={16} />
+          <div role="alert" aria-live="assertive" className="auth-login-alert auth-login-alert-error">
+            <IconAlertTriangle width={18} height={18} />
             <span>{error}</span>
           </div>
         )}
 
         {successMessage && (
-          <div role="status" className="auth-login-alert auth-login-alert-success" style={{ marginBottom: 16 }}>
-            <IconCheckCircle width={16} height={16} />
+          <div role="status" aria-live="polite" className="auth-login-alert auth-login-alert-success">
+            <IconCheckCircle width={18} height={18} />
             <span>{successMessage}</span>
           </div>
         )}

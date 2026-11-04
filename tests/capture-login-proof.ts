@@ -25,66 +25,31 @@ async function main() {
     const page = await context.newPage();
     await page.goto('http://127.0.0.1:4173/login');
     await page.waitForSelector('.auth-login-window', { timeout: 8000 });
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(400);
 
-    // Verify footer hidden state
-    const footerVisible = await page.evaluate(() => {
-      const el = document.querySelector('.home-footer-frame');
-      if (!el) return false;
-      const style = window.getComputedStyle(el);
-      return style.display !== 'none' && style.visibility !== 'hidden';
-    });
-    console.log(`[${vp.name}] Footer visible: ${footerVisible} (expected false)`);
-
-    // Verify hero banner absent
-    const heroBannerPresent = await page.evaluate(() => {
-      return Boolean(document.querySelector('.page-banner, .hero-section'));
-    });
-    console.log(`[${vp.name}] Hero banner present: ${heroBannerPresent} (expected false)`);
-
-    // Verify WhatsApp link present
-    const whatsappLinkInfo = await page.evaluate(() => {
-      const link = document.querySelector('.auth-whatsapp-link') as HTMLAnchorElement | null;
-      if (!link) return null;
-      const style = window.getComputedStyle(link);
-      return {
-        href: link.href,
-        text: link.textContent?.trim(),
-        color: style.color,
-      };
-    });
-    console.log(`[${vp.name}] WhatsApp link:`, whatsappLinkInfo);
-
-    // Save standard view screenshot
+    // Save normal view with frame
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `login-${vp.name}.png`),
+      path: path.join(SCREENSHOT_DIR, `login-${vp.name}-framed.png`),
       fullPage: true,
     });
-    console.log(`✓ Saved login-${vp.name}.png`);
+    console.log(`✓ Saved login-${vp.name}-framed.png`);
 
-    // Test hover on submit button
+    // On desktop, trigger invalid login to test and capture error state
     if (vp.name === 'desktop') {
-      const btn = await page.$('.auth-login-btn');
-      if (btn) {
-        await btn.hover();
-        await page.waitForTimeout(300);
-        const btnHoverStyle = await page.evaluate(() => {
-          const b = document.querySelector('.auth-login-btn');
-          if (!b) return null;
-          const style = window.getComputedStyle(b);
-          return {
-            backgroundColor: style.backgroundColor,
-            color: style.color,
-            transform: style.transform,
-          };
-        });
-        console.log('Desktop button hover style:', btnHoverStyle);
-        await page.screenshot({
-          path: path.join(SCREENSHOT_DIR, `login-${vp.name}-hover.png`),
-          fullPage: true,
-        });
-        console.log(`✓ Saved login-${vp.name}-hover.png`);
-      }
+      await page.fill('input[type="email"]', 'wrong@example.com');
+      await page.fill('input[type="password"]', 'WrongPass123!');
+      await page.click('button[type="submit"]');
+
+      // Wait for the error banner to appear
+      await page.waitForSelector('.auth-login-alert-error', { timeout: 8000 });
+      const errorText = await page.$eval('.auth-login-alert-error', (el) => el.textContent?.trim());
+      console.log('Error message captured:', errorText);
+
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, 'login-error-state.png'),
+        fullPage: true,
+      });
+      console.log('✓ Saved login-error-state.png');
     }
 
     await context.close();

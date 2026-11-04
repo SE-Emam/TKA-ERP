@@ -1,22 +1,26 @@
 /* ==========================================================================
    TKA EGYPT — AUTH LOGIN PAGE REDESIGN
-   Brand blue background, soft beige window, dark beige frame, white fields,
-   small rounded button with yellow hover entrance effect, WhatsApp support.
-   Completely removes hero section and footer.
+   - Preserves official outer page frame (10px margin, 24px border-radius, --paper)
+   - Brand royal blue inner canvas (var(--blue))
+   - Soft beige login window with deep/muted beige frame
+   - Pure white input fields
+   - Small rounded pill button with yellow hover entrance motion
+   - Prominent red alert banner for login errors
+   - Bottom WhatsApp administration contact link for lost passwords
+   - Site footer completely hidden
    ========================================================================== */
 
-/* 1. Full-screen brand blue canvas applied to document root & body */
-html:has(body.login-page-active),
+/* 1. Page root preserves official outer frame background */
 body.login-page-active {
-  background: var(--blue, #0846ed) !important;
+  background: var(--paper, #f7f7f2) !important;
   min-height: 100vh;
+  margin: 0;
 }
 
 body.login-page-active #main-content {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--blue, #0846ed);
 }
 
 /* 2. Completely hide footer on login page */
@@ -25,17 +29,20 @@ main:has(.auth-login-page) + .home-footer-frame {
   display: none !important;
 }
 
-/* 3. Full-page blue brand canvas */
+/* 3. Outer page frame & brand royal blue inner canvas */
 .auth-login-page {
   flex: 1;
-  min-height: 100vh;
+  margin: 10px;
+  min-height: calc(100vh - 20px);
+  border-radius: 24px;
   background: var(--blue, #0846ed);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 130px 20px 60px;
+  padding: 120px 20px 48px;
   box-sizing: border-box;
   position: relative;
+  overflow: hidden;
 }
 
 /* 4. Soft beige login window with dark/muted beige frame */
@@ -44,9 +51,9 @@ main:has(.auth-login-page) + .home-footer-frame {
   max-width: 440px;
   background: var(--paper, #f7f7f2);
   border: 2px solid #d5cebe;
-  border-radius: 16px;
-  box-shadow: 0 16px 40px rgba(4, 31, 86, 0.25);
-  padding: 34px 30px 26px;
+  border-radius: 18px;
+  box-shadow: 0 16px 44px rgba(4, 31, 86, 0.28);
+  padding: 36px 32px 28px;
   color: var(--ink, #191818);
   box-sizing: border-box;
   animation: authWindowEntrance 0.35s ease-out;
@@ -63,32 +70,23 @@ main:has(.auth-login-page) + .home-footer-frame {
   }
 }
 
-/* 5. Window header */
+/* 5. Window header — clean single H1 title */
 .auth-login-header {
   text-align: center;
   margin-bottom: 22px;
 }
 
-.auth-login-eyebrow {
-  margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--blue, #0846ed);
-}
-
 .auth-login-title {
-  margin: 0 0 8px;
+  margin: 0;
   font-family: var(--font-display, 'HostGrotesk', 'El Messiri', serif);
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
   color: var(--ink, #191818);
   line-height: 1.25;
 }
 
 .auth-login-desc {
-  margin: 0;
+  margin: 8px 0 0;
   font-size: 13px;
   color: var(--muted, #676c76);
   line-height: 1.45;
@@ -113,7 +111,7 @@ main:has(.auth-login-page) + .home-footer-frame {
 
 .auth-login-input {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   background: #ffffff !important;
   border: 1px solid #d5cebe;
   border-radius: 8px;
@@ -131,16 +129,29 @@ main:has(.auth-login-page) + .home-footer-frame {
   border-color: var(--blue, #0846ed);
 }
 
-/* 7. Alerts & status notices */
+/* 7. Alerts & error banner */
 .auth-login-alert {
-  padding: 11px 14px;
+  padding: 12px 14px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 8px;
-  line-height: 1.4;
+  gap: 10px;
+  line-height: 1.45;
+  margin-bottom: 18px;
+  animation: authAlertEntrance 0.25s ease-out;
+}
+
+@keyframes authAlertEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .auth-login-alert-warn {
@@ -150,9 +161,14 @@ main:has(.auth-login-page) + .home-footer-frame {
 }
 
 .auth-login-alert-error {
-  background: #fdf2f2;
-  border: 1px solid #f8b4b4;
-  color: #9b1c1c;
+  background: #fef2f2;
+  border: 1px solid #f87171;
+  color: #991b1b;
+}
+
+.auth-login-alert-error svg {
+  color: #dc2626;
+  flex-shrink: 0;
 }
 
 .auth-login-alert-success {
@@ -165,7 +181,7 @@ main:has(.auth-login-page) + .home-footer-frame {
 .auth-login-btn-row {
   display: flex;
   justify-content: center;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .auth-login-btn {
@@ -264,27 +280,30 @@ main:has(.auth-login-page) + .home-footer-frame {
 /* 10. Responsive layout (Mobile <= 700px, Tablet 701-900px, Desktop > 900px) */
 @media (max-width: 900px) {
   .auth-login-page {
-    padding: 115px 20px 50px;
+    margin: 8px;
+    min-height: calc(100vh - 16px);
+    border-radius: 20px;
+    padding: 110px 18px 40px;
   }
   .auth-login-window {
     max-width: 420px;
-    padding: 28px 24px 22px;
+    padding: 30px 24px 24px;
   }
 }
 
 @media (max-width: 700px) {
   .auth-login-page {
-    padding: 95px 16px 36px;
+    margin: 6px;
+    min-height: calc(100vh - 12px);
+    border-radius: 16px;
+    padding: 95px 14px 28px;
   }
   .auth-login-window {
-    padding: 24px 18px 20px;
+    padding: 26px 18px 20px;
     border-radius: 14px;
   }
   .auth-login-title {
-    font-size: 22px;
-  }
-  .auth-login-desc {
-    font-size: 12px;
+    font-size: 24px;
   }
   .auth-login-btn {
     min-width: 130px;

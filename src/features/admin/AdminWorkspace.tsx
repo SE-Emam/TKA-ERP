@@ -2189,14 +2189,15 @@ export function AdminWorkspace() {
                       <h2 className="sp-hero-student-name" dir="ltr">{user.email}</h2>
                       <span className="sp-hero-role-pill">{locale === 'ar' ? 'مدير معتمد (Admin)' : 'Verified Admin'}</span>
                     </div>
-                    <div className="sp-hero-enrollment-grid">
-                      <div className="sp-hero-enrollment-item">
-                        <span className="sp-hero-item-label">{locale === 'ar' ? 'الدور الإداري' : 'Administrative Role'}</span>
-                        <span className="sp-hero-item-value">{locale === 'ar' ? 'إدارة المنظومة الشاملة' : 'Platform Administration'}</span>
+                    <div className="sp-hero-meta-bar">
+                      <div className="sp-hero-meta-item">
+                        <span className="sp-hero-meta-label">{locale === 'ar' ? 'الدور:' : 'Role:'}</span>
+                        <span className="sp-hero-meta-val">{locale === 'ar' ? 'إدارة المنظومة الشاملة' : 'Platform Administration'}</span>
                       </div>
-                      <div className="sp-hero-enrollment-item">
-                        <span className="sp-hero-item-label">{locale === 'ar' ? 'مستوى الصلاحية' : 'Access Level'}</span>
-                        <span className="sp-hero-item-value sp-hero-status-val">
+                      <span className="sp-hero-meta-dot" aria-hidden="true">•</span>
+                      <div className="sp-hero-meta-item">
+                        <span className="sp-hero-meta-label">{locale === 'ar' ? 'الصلاحية:' : 'Access:'}</span>
+                        <span className="sp-hero-meta-val sp-hero-status-val">
                           <span className="sp-hero-status-dot" aria-hidden="true" />
                           {locale === 'ar' ? 'كامل الصلاحيات (Superuser)' : 'Full Access'}
                         </span>
