@@ -23,7 +23,8 @@ export function LoginPage() {
   }, [locale]);
 
   function getDestination(role: string | null): string {
-    if (role === 'admin' || role === 'supervisor') return href('/admin');
+    if (role === 'admin') return href('/admin');
+    if (role === 'supervisor') return href('/supervisor');
     if (role === 'student') return href('/student');
     if (role === 'trainer') return href('/trainer');
     if (role === 'guardian') return href('/guardian');
