@@ -557,3 +557,68 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* --- About hero shade: language-aware dark veil beneath hero copy (RTL ↔ LTR) ---
+   Direction-aware: dark edge sits under the h1/copy side, fading outwards so the
+   photograph remains visible opposite the text. No web/styles.css touched; higher
+   specificity than the shared `.hero .hero-shade` rule from the site contract. */
+.about-page-root .hero .hero-shade {
+  background: linear-gradient(
+    100deg,
+    rgba(4, 14, 44, 0.88) 0%,
+    rgba(4, 14, 44, 0.76) 28%,
+    rgba(4, 14, 44, 0.44) 52%,
+    rgba(4, 14, 44, 0.14) 78%,
+    rgba(4, 14, 44, 0.05) 100%
+  );
+}
+
+/* Arabic (RTL): hero copy is inline-start = right; dark edge flips to the right */
+[dir="rtl"] .about-page-root .hero .hero-shade {
+  background: linear-gradient(
+    260deg,
+    rgba(4, 14, 44, 0.88) 0%,
+    rgba(4, 14, 44, 0.76) 28%,
+    rgba(4, 14, 44, 0.44) 52%,
+    rgba(4, 14, 44, 0.14) 78%,
+    rgba(4, 14, 44, 0.05) 100%
+  );
+}
+
+/* Tablet (≤900px): deepen both edges for a narrower, busier viewport */
+@media (max-width: 900px) {
+  .about-page-root .hero .hero-shade {
+    background: linear-gradient(
+      100deg,
+      rgba(4, 14, 44, 0.9) 0%,
+      rgba(4, 14, 44, 0.82) 30%,
+      rgba(4, 14, 44, 0.52) 54%,
+      rgba(4, 14, 44, 0.18) 80%,
+      rgba(4, 14, 44, 0.08) 100%
+    );
+  }
+
+  [dir="rtl"] .about-page-root .hero .hero-shade {
+    background: linear-gradient(
+      260deg,
+      rgba(4, 14, 44, 0.9) 0%,
+      rgba(4, 14, 44, 0.82) 30%,
+      rgba(4, 14, 44, 0.52) 54%,
+      rgba(4, 14, 44, 0.18) 80%,
+      rgba(4, 14, 44, 0.08) 100%
+    );
+  }
+}
+
+/* Phone (≤700px): heaviest readability — bottom-into-copy dark fill */
+@media (max-width: 700px) {
+  .about-page-root .hero .hero-shade {
+    background: linear-gradient(
+      180deg,
+      rgba(4, 14, 44, 0.55) 0%,
+      rgba(4, 14, 44, 0.5) 22%,
+      rgba(4, 14, 44, 0.58) 60%,
+      rgba(4, 14, 44, 0.82) 100%
+    );
+  }
+}
