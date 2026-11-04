@@ -1,19 +1,75 @@
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../i18n/locale';
 import aboutHero from '../../web/assets/about-hero.webp';
 import './about-page.css';
 
+interface StrategicObjective {
+  num: string;
+  titleAr: string;
+  titleEn: string;
+  descAr: string;
+  descEn: string;
+}
+
+const STRATEGIC_OBJECTIVES: StrategicObjective[] = [
+  {
+    num: '01',
+    titleAr: 'بناء العقلية الهندسية',
+    titleEn: 'Building the engineering mindset',
+    descAr: 'تدريب المتعلمين على تفكيك المشكلات المعقدة وحلها بخطوات منطقية متسلسلة (التفكير الحسابي).',
+    descEn: 'Training learners to break complex problems down and solve them through ordered logical steps (computational thinking).',
+  },
+  {
+    num: '02',
+    titleAr: 'التمكين التقني المبكر والمتقدم',
+    titleEn: 'Early and advanced technical empowerment',
+    descAr: 'التأسيس السليم في لغات البرمجة وعلوم البيانات والذكاء الاصطناعي، وتهيئة الطلاب لمواكبة سوق العمل المستقبلي.',
+    descEn: 'Solid foundations in programming languages, data science, and AI—preparing students to keep pace with the future job market.',
+  },
+  {
+    num: '03',
+    titleAr: 'الجودة والاعتمادية',
+    titleEn: 'Quality & reliability',
+    descAr: 'تقديم محتوى تعليمي يضاهي المناهج الجامعية العالمية (مثل فلسفة CS50)، مع تبسيطه ليناسب استيعاب كل فئة.',
+    descEn: 'Delivering educational content that rivals world-class university curricula (in the philosophy of CS50), simplified to fit each audience.',
+  },
+  {
+    num: '04',
+    titleAr: 'اكتشاف المواهب ورعايتها',
+    titleEn: 'Discovering & nurturing talent',
+    descAr: 'توفير مسارات متخصصة للطلاب المتميزين ودعمهم لبناء «سابقة أعمال» حقيقية والمشاركة في المسابقات الدولية.',
+    descEn: 'Dedicated pathways for standout students—supporting them to build a real portfolio and compete in international contests.',
+  },
+  {
+    num: '05',
+    titleAr: 'جسور إلى سوق العمل',
+    titleEn: 'Bridges to the job market',
+    descAr: 'برامج تطبيقية للشباب والخريجين تربط التعلم بالمشروعات الواقعية ومتطلبات سوق العمل الرقمي.',
+    descEn: 'Applied programs for youth and graduates that connect learning to real projects and the demands of the digital job market.',
+  },
+];
+
 export function AboutPage() {
   const { href, locale } = useLocale();
   const isAr = locale === 'ar';
+
+  // Strategic objectives accordion state (first open by default)
+  const [openObjectives, setOpenObjectives] = useState<Record<number, boolean>>({ 0: true });
+
+  const toggleObjective = (index: number) => {
+    setOpenObjectives((prev) => ({
+      ...prev,
+      [index]: !prev[index],
+    }));
+  };
 
   useEffect(() => {
     document.title = isAr ? 'من نحن | TKA Egypt' : 'About Us | TKA Egypt';
   }, [isAr]);
 
   return (
-    <>
+    <div className="about-page-root">
       {/* 1. HERO SECTION (Identical to web/pages.js hero() function) */}
       <section
         className="hero hero-about"
@@ -55,33 +111,14 @@ export function AboutPage() {
       </section>
 
       {/* 2. WHO WE ARE */}
-      <section className="section wrap about-story" aria-labelledby="about-who-title">
-        <p className="eyebrow eyebrow-blue">
-          <span />
-          {isAr ? 'من نحن' : 'WHO WE ARE'}
-        </p>
-        <div>
-          <h2 id="about-who-title">
-            {isAr ? (
-              <>
-                ليس مجرد مركز لتعليم البرمجة..
-                <br />
-                بل بيئة تُدار بعقلية هندسية.
-              </>
-            ) : (
-              <>
-                Not just a programming school..
-                <br />
-                an environment run with an engineering mindset.
-              </>
-            )}
-          </h2>
-          <p className="intro-copy">
+      <section className="section wrap about-story" aria-label={isAr ? 'من نحن' : 'Who We Are'}>
+        <div className="about-story-content">
+          <p className="about-story-msg">
             {isAr
               ? 'منذ انطلاقتنا في عام ٢٠١٦، أخذنا على عاتقنا مسؤولية إعادة صياغة مفهوم تعليم التكنولوجيا. TKA-Egypt بيئة تعليمية متكاملة تقدم مسارات تعليمية متدرجة تلائم مختلف الفئات والمستويات.'
               : 'Since our launch in 2016, we have taken on the mission of redefining technology education. TKA-Egypt is an integrated learning environment offering graded pathways that fit every age group and level.'}
           </p>
-          <p className="intro-copy">
+          <p className="about-story-msg">
             {isAr
               ? 'نُدرّب الأطفال والشباب والخريجين على البرمجة والذكاء الاصطناعي وعلوم البيانات، من خلال مناهج عالمية نوطّنها لتناسب العقول الشابة، وننقل المتعلم من مجرد «مستهلك» للألعاب والتطبيقات إلى «مبتكر» و«صانع» لها، عبر تأسيس قوي في علوم الحاسب والذكاء الاصطناعي والتفكير الحسابي.'
               : 'We train children, youth, and graduates in programming, artificial intelligence, and data science through world-class curricula we localize to fit young minds—moving every learner from playing games and apps to building them, on strong foundations in computer science, AI, and computational thinking.'}
@@ -89,21 +126,23 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* 3. VISION & MISSION */}
-      <section className="section wrap" aria-labelledby="about-vm-title">
-        <p className="eyebrow eyebrow-blue">
-          <span />
-          {isAr ? 'الرؤية والرسالة' : 'VISION & MISSION'}
-        </p>
-        <div>
-          <h2 id="about-vm-title">
-            {isAr ? 'رؤيتنا ورسالتنا.' : 'Our vision & mission.'}
-          </h2>
-          <div className="about-vm">
+      {/* 3+4. VISION & MISSION + STRATEGIC OBJECTIVES — desktop-only two-column layout */}
+      <section
+        className="section wrap about-merged-section"
+        aria-labelledby="about-vm-title about-objectives-title"
+      >
+        <div className="about-merged">
+          <div className="about-vm-column">
+            <div>
+              <h2 id="about-vm-title">
+                {isAr ? 'رؤيتنا ورسالتنا.' : 'Our vision & mission.'}
+              </h2>
+            </div>
+            <div className="about-vm">
             <article className="program-card" aria-labelledby="about-vision-title">
               <h3 id="about-vision-title" className="about-vm-title">
                 {isAr ? 'رؤيتنا' : 'Our Vision'}
-                <span className="en">{isAr ? 'OUR VISION' : 'رؤيتنا'}</span>
+                <span className="en">OUR VISION</span>
               </h3>
               <p className="about-vm-copy">
                 {isAr
@@ -114,7 +153,7 @@ export function AboutPage() {
             <article className="program-card" aria-labelledby="about-mission-title">
               <h3 id="about-mission-title" className="about-vm-title">
                 {isAr ? 'رسالتنا' : 'Our Mission'}
-                <span className="en">{isAr ? 'OUR MISSION' : 'رسالتنا'}</span>
+                <span className="en">OUR MISSION</span>
               </h3>
               <p className="about-vm-copy">
                 {isAr
@@ -122,94 +161,76 @@ export function AboutPage() {
                   : 'To provide an interactive, innovative learning environment built on inference and problem-solving rather than rote teaching—developing logical and computational thinking, and equipping learners with the tools of the digital age through high-quality practical training led by experts and engineers, with dedicated pathways for children, youth, and graduates.'}
               </p>
             </article>
+            </div>
+          </div>
+
+          <div className="about-objectives-column">
+            <div>
+              <h2 id="about-objectives-title">
+                {isAr ? 'أهدافنا الاستراتيجية.' : 'Our strategic objectives.'}
+              </h2>
+            </div>
+            <div className="about-objectives-list" role="region" aria-label={isAr ? 'قائمة الأهداف الاستراتيجية' : 'Strategic objectives list'}>
+          {STRATEGIC_OBJECTIVES.map((obj, index) => {
+            const isOpen = !!openObjectives[index];
+            const title = isAr ? obj.titleAr : obj.titleEn;
+            const desc = isAr ? obj.descAr : obj.descEn;
+
+            return (
+              <article
+                key={obj.num}
+                className={`about-objective-item ${isOpen ? 'is-open' : ''}`}
+              >
+                <button
+                  type="button"
+                  className="about-objective-trigger"
+                  onClick={() => toggleObjective(index)}
+                  aria-expanded={isOpen}
+                  aria-controls={`objective-desc-${obj.num}`}
+                  aria-label={
+                    isOpen
+                      ? (isAr ? `إغلاق وصف: ${title}` : `Collapse description for: ${title}`)
+                      : (isAr ? `فتح وصف: ${title}` : `Expand description for: ${title}`)
+                  }
+                >
+                  <div className="about-objective-head">
+                    <span className="about-objective-num">{obj.num}</span>
+                    <h3 className="about-objective-title">{title}</h3>
+                  </div>
+                  <span className="about-objective-arrow" aria-hidden="true">
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </span>
+                </button>
+                <div
+                  id={`objective-desc-${obj.num}`}
+                  className="about-objective-body"
+                  hidden={!isOpen}
+                >
+                  <p>{desc}</p>
+                </div>
+              </article>
+            );
+          })}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 4. STRATEGIC OBJECTIVES */}
-      <section className="section wrap about-page" aria-labelledby="about-objectives-title">
-        <p className="eyebrow eyebrow-blue">
-          <span />
-          {isAr ? 'أهدافنا الاستراتيجية' : 'OUR OBJECTIVES'}
-        </p>
-        <div>
-          <h2 id="about-objectives-title">
-            {isAr ? 'أهدافنا الاستراتيجية.' : 'Our strategic objectives.'}
-          </h2>
-        </div>
-        <div className="about-values">
-          <article>
-            <span>01</span>
-            <h3>
-              {isAr ? 'بناء العقلية الهندسية' : 'Building the engineering mindset'}
-            </h3>
-            <p>
-              {isAr
-                ? 'تدريب المتعلمين على تفكيك المشكلات المعقدة وحلها بخطوات منطقية متسلسلة (التفكير الحسابي).'
-                : 'Training learners to break complex problems down and solve them through ordered logical steps (computational thinking).'}
-            </p>
-          </article>
-          <article>
-            <span>02</span>
-            <h3>
-              {isAr ? 'التمكين التقني المبكر والمتقدم' : 'Early and advanced technical empowerment'}
-            </h3>
-            <p>
-              {isAr
-                ? 'التأسيس السليم في لغات البرمجة وعلوم البيانات والذكاء الاصطناعي، وتهيئة الطلاب لمواكبة سوق العمل المستقبلي.'
-                : 'Solid foundations in programming languages, data science, and AI—preparing students to keep pace with the future job market.'}
-            </p>
-          </article>
-          <article>
-            <span>03</span>
-            <h3>
-              {isAr ? 'الجودة والاعتمادية' : 'Quality & reliability'}
-            </h3>
-            <p>
-              {isAr
-                ? 'تقديم محتوى تعليمي يضاهي المناهج الجامعية العالمية (مثل فلسفة CS50)، مع تبسيطه ليناسب استيعاب كل فئة.'
-                : 'Delivering educational content that rivals world-class university curricula (in the philosophy of CS50), simplified to fit each audience.'}
-            </p>
-          </article>
-          <article>
-            <span>04</span>
-            <h3>
-              {isAr ? 'اكتشاف المواهب ورعايتها' : 'Discovering & nurturing talent'}
-            </h3>
-            <p>
-              {isAr
-                ? 'توفير مسارات متخصصة للطلاب المتميزين ودعمهم لبناء «سابقة أعمال» حقيقية والمشاركة في المسابقات الدولية.'
-                : 'Dedicated pathways for standout students—supporting them to build a real portfolio and compete in international contests.'}
-            </p>
-          </article>
-          <article>
-            <span>05</span>
-            <h3>
-              {isAr ? 'جسور إلى سوق العمل' : 'Bridges to the job market'}
-            </h3>
-            <p>
-              {isAr
-                ? 'برامج تطبيقية للشباب والخريجين تربط التعلم بالمشروعات الواقعية ومتطلبات سوق العمل الرقمي.'
-                : 'Applied programs for youth and graduates that connect learning to real projects and the demands of the digital job market.'}
-            </p>
-          </article>
-        </div>
-      </section>
-
       {/* 5. CEO MESSAGE */}
-      <section className="section wrap" aria-labelledby="about-ceo-title">
-        <p className="eyebrow eyebrow-blue">
-          <span />
-          {isAr ? 'رسالة المدير التنفيذي' : 'CEO MESSAGE'}
-        </p>
-        <div>
-          <h2 id="about-ceo-title">
-            {isAr ? 'رسالة المدير التنفيذي.' : 'A message from our CEO.'}
-          </h2>
-        </div>
+      <section className="section wrap about-ceo-section" aria-label={isAr ? 'رسالة المدير التنفيذي' : 'A message from our CEO'}>
         <article className="about-ceo-card">
-          {/* Portrait slot: replace the typographic placeholder with a real
-              photo (same block, object-fit: cover) once the asset is provided. */}
+          {/* Portrait slot (Desktop & Tablet): typographic brand placeholder */}
           <div className="about-ceo-portrait" aria-hidden="true">
             <span className="about-ceo-mark">TKA-EGYPT</span>
             <span className="about-ceo-initial">
@@ -219,14 +240,9 @@ export function AboutPage() {
               {isAr ? 'منذ ٢٠١٦' : 'SINCE 2016'}
             </span>
           </div>
-          <div>
-            <blockquote className="about-ceo-quote">
-              {isAr
-                ? '«نحن لا نعلم أبناءكم البرمجة فحسب.. نحن نمنحهم لغة القيادة في عالم المستقبل.»'
-                : '"We don\'t just teach your children to code—we give them the language of leadership in the world of tomorrow."'}
-            </blockquote>
+          <div className="about-ceo-content">
             <div className="about-ceo-body">
-              <p>
+              <p className="about-ceo-lead">
                 {isAr
                   ? 'بصفتي مهندسًا وأبًا، أدرك تمامًا أن الاستثمار الحقيقي ليس في ما نتركه لأبنائنا، بل في الأفكار والأدوات التي نزرعها في عقولهم. التكنولوجيا اليوم لم تعد مقتصرة على الشاشات أو الألعاب، بل أصبحت لغة العالم، والذكاء الاصطناعي هو أبجديتها الجديدة.'
                   : 'As an engineer and a parent, I know that the real investment is not what we leave our children, but the ideas and tools we plant in their minds. Technology is no longer just screens and games—it is the language of the world, and artificial intelligence is its new alphabet.'}
@@ -238,37 +254,39 @@ export function AboutPage() {
               </p>
             </div>
             <div className="about-ceo-sign">
-              <span className="about-ceo-dash" aria-hidden="true" />
-              <p className="about-ceo-name">
-                {isAr ? 'المهندس / إمام عبد العزيز' : 'Eng. Emam Abdullaziz'}
-              </p>
-              <p className="about-ceo-role">
-                {isAr
-                  ? 'المدير التنفيذي والمؤسس لـ TKA-Egypt'
-                  : 'Founder & CEO of TKA-Egypt'}
-              </p>
+              {/* Phone-only compact profile avatar placed beside CEO name */}
+              <div className="about-ceo-avatar" aria-hidden="true">
+                <span className="about-ceo-avatar-initial">{isAr ? 'إ' : 'E'}</span>
+              </div>
+              <div className="about-ceo-sign-info">
+                <span className="about-ceo-dash" aria-hidden="true" />
+                <p className="about-ceo-name">
+                  {isAr ? 'المهندس / إمام عبد العزيز' : 'Eng. Emam Abdullaziz'}
+                </p>
+                <p className="about-ceo-role">
+                  {isAr
+                    ? 'المدير التنفيذي والمؤسس لـ TKA-Egypt'
+                    : 'Founder & CEO of TKA-Egypt'}
+                </p>
+              </div>
             </div>
           </div>
         </article>
       </section>
 
       {/* 6. CALLOUT */}
-      <section className="section callout">
-        <div className="wrap callout-inner">
-          <p className="eyebrow">
-            <span />
-            {isAr ? 'تعلّم مع TKA EGYPT' : 'LEARN WITH TKA'}
-          </p>
-          <h2>
+      <section className="section callout about-callout" aria-label={isAr ? 'استكشف مسارات التعلم' : 'Explore learning pathways'}>
+        <div className="wrap callout-inner about-callout-inner">
+          <h2 className="about-callout-title">
             {isAr
               ? 'استكشف مسارات التعلم.'
               : 'Explore the learning pathways.'}
           </h2>
-          <Link className="button button-light" to={href('/programs')}>
+          <Link className="button button-blue about-callout-btn" to={href('/programs')}>
             {isAr ? 'عرض البرامج' : 'View programs'} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>
-    </>
+    </div>
   );
 }

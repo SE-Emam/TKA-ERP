@@ -1,15 +1,52 @@
 /* About page feature-scoped styles (AboutPage.tsx only).
    Reuses the shared design tokens and primitives from web/styles.css:
    --blue / --deep / --ink / --muted / --paper / --line, --font-display (El Messiri),
-   .program-card, .about-values, .section, .wrap, .eyebrow.
+   .program-card, .section, .wrap, .eyebrow.
    Approved breakpoints only: ≤700px phone, ≤900px tablet, >900px desktop. */
+
+/* --- Inter-section spacing reduction and tuning --- */
+.about-page-root .section {
+  padding-block: clamp(32px, 4vw, 48px);
+}
+
+/* --- Story message (Who We Are) --- */
+.about-page-root .about-story {
+  display: block;
+}
+
+.about-story-content {
+  max-width: 820px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.about-story-msg {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.9;
+  color: var(--ink);
+}
+
+.about-story-msg + .about-story-msg {
+  margin-top: 16px;
+}
+
+/* Section headings on this page are toned down from the shared
+   .section h2 clamp (34–58px) to keep the editorial copy cohesive.
+   Scope: the remaining About-page h2 ids; hero h1 (template) is untouched. */
+.section h2#about-vm-title,
+.section h2#about-objectives-title {
+  font: 700 clamp(24px, 2.8vw, 36px) / 1.3 var(--font-display);
+  letter-spacing: -0.02em;
+}
 
 /* --- Vision & Mission cards --- */
 .about-vm {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  margin-top: 36px;
+  margin-top: 24px;
 }
 
 .about-vm .program-card {
@@ -40,32 +77,138 @@
   font-size: 14px;
 }
 
-/* --- Strategic objectives (reuse .about-values grid) --- */
-.about-page .about-values {
-  padding-bottom: 0;
+/* --- Strategic Objectives (Interactive points list with expand/collapse arrows) --- */
+.about-objectives-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+  max-width: 960px;
 }
 
-/* Section headings on this page are toned down from the shared
-   .section h2 clamp (34–58px) to keep the long editorial copy readable.
-   Scope: the four About-page h2 ids only; the hero h1 (template) is untouched. */
-.section h2#about-who-title,
-.section h2#about-vm-title,
-.section h2#about-objectives-title,
-.section h2#about-ceo-title {
-  font: 700 clamp(26px, 3vw, 38px) / 1.3 var(--font-display);
-  letter-spacing: -0.02em;
+.about-objective-item {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+}
+
+.about-objective-item.is-open {
+  border-color: rgba(8, 70, 237, 0.35);
+  box-shadow: 0 4px 16px rgba(8, 70, 237, 0.06);
+}
+
+.about-objective-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 16px 20px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-align: start;
+  font-family: inherit;
+  transition: background 0.15s ease;
+}
+
+.about-objective-trigger:hover {
+  background: rgba(8, 70, 237, 0.02);
+}
+
+.about-objective-trigger:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.about-objective-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.about-objective-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #eff2ff;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 800;
+  font-family: var(--font-ui);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.about-objective-item.is-open .about-objective-num {
+  background: var(--blue);
+  color: #ffffff;
+}
+
+.about-objective-title {
+  margin: 0;
+  font: 700 17px/1.35 var(--font-display);
+  color: var(--ink);
+}
+
+.about-objective-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 50%;
+  background: #f4f5f8;
+  color: var(--muted);
+  transition: transform 0.25s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.about-objective-item.is-open .about-objective-arrow {
+  transform: rotate(180deg);
+  background: #eff2ff;
+  color: var(--blue);
+}
+
+.about-objective-body {
+  padding: 0 20px 18px;
+  padding-inline-start: 66px;
+  animation: aboutFadeIn 0.2s ease-in-out;
+}
+
+.about-objective-body p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+@keyframes aboutFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* --- CEO / Founder card --- */
 .about-ceo-card {
   display: grid;
-  grid-template-columns: minmax(230px, 300px) minmax(0, 1fr);
-  gap: clamp(24px, 4vw, 52px);
-  margin-top: 40px;
-  padding: clamp(20px, 3vw, 34px);
+  grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 44px);
+  margin-top: 0;
+  padding: clamp(20px, 3vw, 32px);
   border: 1px solid var(--line);
   border-radius: 22px;
   background: #fff;
+  align-items: start;
 }
 
 .about-ceo-portrait {
@@ -73,7 +216,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 350px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  align-self: start;
   padding: 20px;
   background: var(--blue);
   border-radius: 16px;
@@ -89,7 +234,7 @@
 
 .about-ceo-portrait .about-ceo-initial {
   margin: auto;
-  font: 700 clamp(120px, 11vw, 168px)/0.95 var(--font-display);
+  font: 700 clamp(100px, 9vw, 140px)/0.95 var(--font-display);
   color: #fff;
   text-align: center;
 }
@@ -102,23 +247,42 @@
   text-align: center;
 }
 
-.about-ceo-quote {
-  margin: 0;
-  max-width: 620px;
-  font: 700 clamp(21px, 2.4vw, 29px)/1.55 var(--font-display);
-  color: var(--ink);
+.about-ceo-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.about-ceo-body {
+  margin-top: 0;
 }
 
 .about-ceo-body p {
-  max-width: 640px;
-  margin: 18px 0 0;
+  max-width: 660px;
+  margin: 0;
   color: var(--muted);
   font-size: 15px;
+  line-height: 1.8;
+}
+
+.about-ceo-body p + p {
+  margin-top: 14px;
+}
+
+.about-ceo-body .about-ceo-lead {
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 500;
+}
+
+/* Avatar is hidden on desktop & tablet */
+.about-ceo-avatar {
+  display: none;
 }
 
 .about-ceo-sign {
-  margin-top: 28px;
-  padding-top: 22px;
+  margin-top: 20px;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 
@@ -130,41 +294,266 @@
 }
 
 .about-ceo-name {
-  margin: 12px 0 0;
-  font: 700 clamp(20px, 2.2vw, 26px) var(--font-display);
+  margin: 10px 0 0;
+  font: 700 clamp(16px, 1.7vw, 20px) var(--font-display);
   color: var(--ink);
 }
 
 .about-ceo-role {
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+}
+
+/* --- Callout Section (Explore pathways) --- */
+.about-page-root .section.callout {
+  background: transparent;
+  padding-block: clamp(24px, 3.2vw, 36px);
+  border-top: 1px solid var(--line);
+}
+
+.about-page-root .callout-inner.about-callout-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-block: 0;
+  text-align: start;
+}
+
+.about-page-root .section.callout h2.about-callout-title {
+  margin: 0;
+  color: var(--blue);
+  font: 700 clamp(20px, 2.4vw, 30px)/1.2 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.about-callout-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+  gap: 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 0 !important;
+}
+
+.about-callout-btn span {
+  font-size: 14px;
 }
 
 /* --- Tablet (701–900px) --- */
 @media (max-width: 900px) {
+  .about-page-root .section {
+    padding-block: clamp(28px, 3.5vw, 40px);
+  }
+
   .about-ceo-card {
-    grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+    grid-template-columns: minmax(190px, 240px) minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .about-objective-title {
+    font-size: 16px;
   }
 }
 
 /* --- Phone (≤700px) --- */
 @media (max-width: 700px) {
+  .about-page-root .section {
+    padding-block: 22px 18px;
+  }
+
+  .about-story-msg {
+    font-size: 14.5px;
+    line-height: 1.75;
+  }
+
   .about-vm {
     grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 18px;
   }
 
+  .about-objectives-list {
+    margin-top: 18px;
+    gap: 10px;
+  }
+
+  .about-objective-trigger {
+    padding: 13px 14px;
+    gap: 10px;
+  }
+
+  .about-objective-head {
+    gap: 10px;
+  }
+
+  .about-objective-num {
+    min-width: 28px;
+    height: 28px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
+
+  .about-objective-title {
+    font-size: 14.5px;
+  }
+
+  .about-objective-arrow {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+  }
+
+  .about-objective-arrow svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .about-objective-body {
+    padding: 0 14px 14px;
+    padding-inline-start: 14px;
+  }
+
+  .about-objective-body p {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  /* Phone-only CEO compact avatar beside name */
   .about-ceo-card {
     grid-template-columns: 1fr;
+    padding: 18px;
+    gap: 14px;
+    margin-top: 0;
   }
 
+  /* Large portrait block is completely hidden on phone */
   .about-ceo-portrait {
-    min-height: 260px;
-    max-width: 320px;
+    display: none;
   }
 
-  .about-ceo-quote {
-    font-size: 20px;
+  .about-ceo-body p {
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+
+  .about-ceo-body p + p {
+    margin-top: 12px;
+  }
+
+  .about-ceo-sign {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  .about-ceo-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--blue) 0%, var(--deep) 100%);
+    box-shadow: 0 4px 12px rgba(8, 70, 237, 0.25);
+    border: 2px solid #ffca37;
+    color: #ffffff;
+  }
+
+  .about-ceo-avatar-initial {
+    font: 700 22px/1 var(--font-display);
+    color: #ffffff;
+  }
+
+  .about-ceo-sign-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .about-ceo-sign .about-ceo-dash {
+    display: none;
+  }
+
+  .about-ceo-name {
+    margin: 0;
+    font: 700 14.5px/1.3 var(--font-display);
+    color: var(--ink);
+  }
+
+  .about-ceo-role {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  /* Callout on phone: horizontal inline layout with compact button */
+  .about-page-root .section.callout {
+    padding-block: 16px;
+  }
+
+  .about-page-root .callout-inner.about-callout-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .about-page-root .section.callout h2.about-callout-title {
+    font-size: clamp(13px, 3.8vw, 15px);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+
+  .about-callout-btn {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 11px;
+    gap: 6px;
+    border-radius: 6px;
+  }
+
+  .about-callout-btn span {
+    font-size: 12px;
+  }
+}
+
+/* --- Merged Vision/Mission + Objectives section (desktop >900px only) ---
+   Desktop layout: two columns in one section — objectives column leads on the
+   inline-start side (RTL: right), VM cards column stacks vertically beside it.
+   Tablet and phone keep the previous stacked full-width behavior untouched. */
+@media (min-width: 901px) {
+  .about-merged {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: clamp(28px, 3.5vw, 56px);
+    align-items: start;
+  }
+
+  /* RTL: inline-start = right → objectives land on the right as requested.
+     LTR: inline-start = left → mirrored, consistent with reading direction. */
+  .about-objectives-column {
+    order: -1;
+  }
+
+  .about-objectives-column,
+  .about-vm-column {
+    display: grid;
+    gap: 18px;
+    align-content: start;
+  }
+
+  /* VM cards stack vertically on top of each other in desktop two-column mode */
+  .about-vm-column .about-vm {
+    grid-template-columns: 1fr;
   }
 }
