@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { ui } from '../../i18n/ui';
-import { IconAlertTriangle, IconCheckCircle } from '../student/icons';
+import { IconAlertTriangle, IconCheckCircle, IconWhatsApp } from '../student/icons';
+import './login.css';
 
 export function LoginPage() {
   const { t, tr, href, locale } = useLocale();
@@ -17,10 +18,21 @@ export function LoginPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const routeAlert = (location.state as { alert?: string } | null)?.alert ?? null;
+  const isAr = locale === 'ar';
 
   useEffect(() => {
-    document.title = locale === 'ar' ? 'تسجيل الدخول | TKA Egypt' : 'Login | TKA Egypt';
-  }, [locale]);
+    document.title = isAr ? 'تسجيل الدخول | TKA Egypt' : 'Login | TKA Egypt';
+    document.body.classList.add('login-page-active');
+    return () => {
+      document.body.classList.remove('login-page-active');
+    };
+  }, [locale, isAr]);
+
+  const phone = (import.meta.env.VITE_WHATSAPP_PHONE as string | undefined)?.replace(/\D/g, '') || '';
+  const defaultMsg = isAr
+    ? 'السلام عليكم، أحتاج مساعدة بخصوص استعادة كلمة المرور لحسابي في منصة TKA Egypt.'
+    : 'Hello, I need assistance recovering the password for my TKA Egypt account.';
+  const whatsappUrl = `https://wa.me/${phone ? phone : ''}?text=${encodeURIComponent(defaultMsg)}`;
 
   function getDestination(role: string | null): string {
     if (role === 'admin') return href('/admin');
@@ -42,7 +54,7 @@ export function LoginPage() {
     if (result.error) {
       if (result.error.toLowerCase().includes('invalid login credentials')) {
         setError(
-          locale === 'ar'
+          isAr
             ? 'بيانات الدخول غير صحيحة. يرجى التحقق من البريد وكلمة المرور.'
             : 'Invalid login credentials. Please check your email and password.',
         );
@@ -55,7 +67,7 @@ export function LoginPage() {
     const effectiveRole = result.userRole ?? result.role;
     const destination = getDestination(effectiveRole);
     setSuccessMessage(
-      locale === 'ar'
+      isAr
         ? 'تم تسجيل الدخول بنجاح! جارٍ توجيهك إلى مساحة العمل…'
         : 'Signed in successfully! Redirecting to your workspace…',
     );
@@ -66,128 +78,142 @@ export function LoginPage() {
 
   if (loading) {
     return (
-      <section className="section">
-        <div className="wrap">
-          <p>{t('جارٍ التحقق من الجلسة…')}</p>
+      <div className="auth-login-page" dir={isAr ? 'rtl' : 'ltr'} lang={locale}>
+        <div className="auth-login-window" style={{ textAlign: 'center' }}>
+          <p className="auth-login-desc">{t('جارٍ التحقق من الجلسة…')}</p>
         </div>
-      </section>
+      </div>
     );
   }
 
   if (session) {
     const dest = getDestination(userRole);
     return (
-      <section className="page-banner">
-        <div className="wrap">
-          <h1>{tr(ui.login)}</h1>
-          <p>{locale === 'ar' ? 'أنت مسجل الدخول بالفعل.' : 'You are already signed in.'}</p>
-          <div style={{ marginTop: 24 }}>
-            <button className="button button-light" type="button" onClick={() => navigate(dest, { replace: true })}>
-              {locale === 'ar' ? 'الانتقال إلى مساحة العمل ←' : 'Go to Workspace →'}
+      <div className="auth-login-page" dir={isAr ? 'rtl' : 'ltr'} lang={locale}>
+        <div className="auth-login-window">
+          <header className="auth-login-header">
+            <p className="auth-login-eyebrow">{isAr ? 'أكاديمية TKA مصر' : 'TKA Academy Egypt'}</p>
+            <h1 className="auth-login-title">{tr(ui.login)}</h1>
+            <p className="auth-login-desc">
+              {isAr ? 'أنت مسجل الدخول بالفعل في المنظومة.' : 'You are already signed in.'}
+            </p>
+          </header>
+          <div className="auth-login-btn-row">
+            <button className="auth-login-btn" type="button" onClick={() => navigate(dest, { replace: true })}>
+              {isAr ? 'الانتقال إلى مساحة العمل ←' : 'Go to Workspace →'}
             </button>
           </div>
         </div>
-      </section>
+      </div>
     );
   }
 
   if (!configured) {
     return (
-      <section className="page-banner">
-        <div className="wrap">
-          <h1>{tr(ui.login)}</h1>
-          <p>{t('الدخول غير موصول: لم تُضبط VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY. لا توجد مصادقة فعلية في هذه المعاينة.')}</p>
+      <div className="auth-login-page" dir={isAr ? 'rtl' : 'ltr'} lang={locale}>
+        <div className="auth-login-window">
+          <header className="auth-login-header">
+            <p className="auth-login-eyebrow">{isAr ? 'أكاديمية TKA مصر' : 'TKA Academy Egypt'}</p>
+            <h1 className="auth-login-title">{tr(ui.login)}</h1>
+            <p className="auth-login-desc">
+              {t('الدخول غير موصول: لم تُضبط VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY. لا توجد مصادقة فعلية في هذه المعاينة.')}
+            </p>
+          </header>
         </div>
-      </section>
+      </div>
     );
   }
 
   return (
-    <>
-      <section className="page-banner">
-        <div className="wrap">
-          <h1>{tr(ui.login)}</h1>
-          <p>{t('استخدم حساب Supabase Auth. الدور والصلاحيات تُفرض في قاعدة البيانات، لا في هذا النموذج.')}</p>
-        </div>
-      </section>
-      <section className="section">
-        <div className="wrap" style={{ maxWidth: 520 }}>
-          {routeAlert && !error && !successMessage && (
-            <div
-              role="alert"
-              style={{
-                marginBottom: 20,
-                padding: '12px 16px',
-                borderRadius: 8,
-                background: '#fff8e6',
-                border: '1px solid #ffd56b',
-                color: '#8f6100',
-                fontSize: 13,
-                fontWeight: 600,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-              }}
+    <div className="auth-login-page" dir={isAr ? 'rtl' : 'ltr'} lang={locale}>
+      <div className="auth-login-window">
+        <header className="auth-login-header">
+          <p className="auth-login-eyebrow">{isAr ? 'أكاديمية TKA مصر' : 'TKA Academy Egypt'}</p>
+          <h1 className="auth-login-title">{tr(ui.login)}</h1>
+          <p className="auth-login-desc">
+            {isAr
+              ? 'سجّل الدخول للوصول إلى مساحة العمل الأكاديمية'
+              : 'Sign in to access your academic workspace'}
+          </p>
+        </header>
+
+        {routeAlert && !error && !successMessage && (
+          <div role="alert" className="auth-login-alert auth-login-alert-warn" style={{ marginBottom: 16 }}>
+            <IconAlertTriangle width={16} height={16} />
+            <span>{routeAlert}</span>
+          </div>
+        )}
+
+        {error && (
+          <div role="alert" className="auth-login-alert auth-login-alert-error" style={{ marginBottom: 16 }}>
+            <IconAlertTriangle width={16} height={16} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {successMessage && (
+          <div role="status" className="auth-login-alert auth-login-alert-success" style={{ marginBottom: 16 }}>
+            <IconCheckCircle width={16} height={16} />
+            <span>{successMessage}</span>
+          </div>
+        )}
+
+        <form className="auth-login-form" onSubmit={onSubmit}>
+          <label className="auth-login-label">
+            <span>{t('البريد الإلكتروني')}</span>
+            <input
+              type="email"
+              className="auth-login-input"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              required
+              autoComplete="username"
+            />
+          </label>
+
+          <label className="auth-login-label">
+            <span>{t('كلمة المرور')}</span>
+            <input
+              type="password"
+              className="auth-login-input"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              required
+              autoComplete="current-password"
+            />
+          </label>
+
+          <div className="auth-login-btn-row">
+            <button
+              className="auth-login-btn"
+              type="submit"
+              disabled={submitting || Boolean(successMessage)}
             >
-              <IconAlertTriangle width={16} height={16} />
-              <span>{routeAlert}</span>
-            </div>
-          )}
-          <form className="panel-form" onSubmit={onSubmit}>
-            <label>
-              {t('البريد الإلكتروني')}
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" />
-            </label>
-            <label>
-              {t('كلمة المرور')}
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
-            </label>
-            {error && (
-              <div
-                role="alert"
-                style={{
-                  padding: '12px 16px',
-                  borderRadius: 8,
-                  background: '#fdf2f2',
-                  border: '1px solid #f8b4b4',
-                  color: '#9b1c1c',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <IconAlertTriangle width={16} height={16} />
-                <span>{error}</span>
-              </div>
-            )}
-            {successMessage && (
-              <div
-                role="status"
-                style={{
-                  padding: '12px 16px',
-                  borderRadius: 8,
-                  background: '#f3faf7',
-                  border: '1px solid #84e1bc',
-                  color: '#0e9f6e',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <IconCheckCircle width={16} height={16} />
-                <span>{successMessage}</span>
-              </div>
-            )}
-            <button className="button button-blue" type="submit" disabled={submitting || Boolean(successMessage)}>
               {submitting ? t('جارٍ الدخول…') : tr(ui.login)}
             </button>
-          </form>
+          </div>
+        </form>
+
+        <div className="auth-login-recovery">
+          <span className="auth-recovery-text">
+            {isAr
+              ? 'في حال فقد كلمة المرور يرجى التواصل مع الإدارة'
+              : 'In case of lost password, please contact administration'}
+          </span>
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="auth-whatsapp-link"
+            title={isAr ? 'تواصل مع الإدارة عبر WhatsApp' : 'Contact Administration via WhatsApp'}
+          >
+            <IconWhatsApp width={16} height={16} />
+            <span>{isAr ? 'تواصل مع الإدارة' : 'Contact Administration'}</span>
+          </a>
         </div>
-      </section>
-    </>
+      </div>
+    </div>
   );
 }

@@ -2186,7 +2186,7 @@ export function AdminWorkspace() {
 
                   <div className="sp-hero-identity-info">
                     <div className="sp-hero-name-row">
-                      <h2 className="sp-hero-student-name">{user.email}</h2>
+                      <h2 className="sp-hero-student-name" dir="ltr">{user.email}</h2>
                       <span className="sp-hero-role-pill">{locale === 'ar' ? 'مدير معتمد (Admin)' : 'Verified Admin'}</span>
                     </div>
                     <div className="sp-hero-enrollment-grid">

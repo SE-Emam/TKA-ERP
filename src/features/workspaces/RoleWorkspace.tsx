@@ -791,10 +791,11 @@ export function RoleWorkspace() {
     <div className="role-workspace" dir={dir} lang={locale}>
       <section className="page-banner role-banner">
         <div className="wrap">
-          <p className="eyebrow"><span /> {t('اللوحات الأكاديمية')}</p>
+          <p className="eyebrow"><span /> {t(role.title)}</p>
           <h1 id="role-page-title">{t(page.title)}</h1>
+          <p>{t(page.description)}</p>
           {user && page.path !== '/student' && (
-            <section className="sp-hero-user-data sp-hero-user-data-role" aria-label={t('بيانات المستخدم في الهيدر')}>
+            <div className="sp-hero-user-data sp-hero-user-data-role" aria-label={t('بيانات المستخدم في الهيدر')}>
               <div className="sp-hero-user-row">
                 <div className="sp-hero-identity">
                   <div className="sp-hero-avatar">
@@ -807,7 +808,7 @@ export function RoleWorkspace() {
 
                   <div className="sp-hero-identity-info">
                     <div className="sp-hero-name-row">
-                      <h2 className="sp-hero-student-name">{user.email}</h2>
+                      <h2 className="sp-hero-student-name" dir="ltr">{user.email}</h2>
                       <span className="sp-hero-role-pill">{t(role.title)}</span>
                     </div>
                     <div className="sp-hero-enrollment-grid">
@@ -835,7 +836,7 @@ export function RoleWorkspace() {
                   </button>
                 </div>
               </div>
-            </section>
+            </div>
           )}
         </div>
       </section>
