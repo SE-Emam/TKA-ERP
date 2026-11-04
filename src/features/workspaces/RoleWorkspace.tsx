@@ -18,7 +18,8 @@ import { TrainerLessonsManager } from '../trainer/TrainerLessonsManager';
 import { StudentProfileDashboard } from '../student/StudentProfileDashboard';
 import { GuardianWorkspaceView } from '../guardian/GuardianWorkspaceView';
 import { SupervisorOperationsDesk } from '../supervisor/SupervisorOperationsDesk';
-import { IconUser, IconLogout } from '../student/icons';
+import { IconUser, IconLogout, IconSettings, IconCamera } from '../student/icons';
+import { AvatarEditModal, SettingsModal, readLocalAvatar } from '../student/UserProfileModals';
 import './role-workspaces.css';
 
 type WorkspaceRole = 'student' | 'trainer' | 'guardian' | 'supervisor';
@@ -429,6 +430,15 @@ export function RoleWorkspace() {
   const [tableRows, setTableRows] = useState<(string | number)[][]>([]);
   const [emptyMessage, setEmptyMessage] = useState<string>('');
 
+  // User hero: local avatar + shared profile modals (functional, device-local storage)
+  const [heroAvatar, setHeroAvatar] = useState<string | null>(() => readLocalAvatar(user?.id));
+  const [heroAvatarOpen, setHeroAvatarOpen] = useState(false);
+  const [heroSettingsOpen, setHeroSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    setHeroAvatar(readLocalAvatar(user?.id));
+  }, [user?.id]);
+
   useEffect(() => {
     if (!user || !supabase || !page) return;
     let cancelled = false;
@@ -799,11 +809,31 @@ export function RoleWorkspace() {
               <div className="sp-hero-user-row">
                 <div className="sp-hero-identity">
                   <div className="sp-hero-avatar">
+                    {heroAvatar && (
+                      <img
+                        className="sp-hero-avatar-img"
+                        src={heroAvatar}
+                        alt={user.email || 'profile photo'}
+                      />
+                    )}
                     <span className="sp-hero-avatar-fill" aria-hidden="true" />
-                    <span className="sp-hero-avatar-initials" style={{ display: 'block' }}>
+                    <span
+                      className="sp-hero-avatar-initials"
+                      style={heroAvatar ? { display: 'none' } : undefined}
+                    >
                       {user.email ? user.email.charAt(0).toUpperCase() : 'U'}
                     </span>
                     <span className="sp-hero-avatar-state" />
+                    <button
+                      type="button"
+                      className="sp-hero-avatar-edit"
+                      onClick={() => setHeroAvatarOpen(true)}
+                      aria-haspopup="dialog"
+                      aria-label={locale === 'ar' ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
+                      title={locale === 'ar' ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
+                    >
+                      <IconCamera width="15" height="15" />
+                    </button>
                   </div>
 
                   <div className="sp-hero-identity-info">
@@ -834,6 +864,19 @@ export function RoleWorkspace() {
                 </div>
 
                 <div className="sp-hero-utility">
+                  <div className="sp-hero-util-bar">
+                    <button
+                      type="button"
+                      className="sp-hero-util-btn"
+                      onClick={() => setHeroSettingsOpen(true)}
+                      aria-haspopup="dialog"
+                      aria-label={locale === 'ar' ? 'إعدادات الحساب' : 'Account Settings'}
+                      title={locale === 'ar' ? 'إعدادات الحساب' : 'Account Settings'}
+                    >
+                      <IconSettings width="16" height="16" />
+                      <span>{locale === 'ar' ? 'الإعدادات' : 'Settings'}</span>
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => signOut()}
@@ -843,6 +886,20 @@ export function RoleWorkspace() {
                     <IconLogout width="16" height="16" />
                     <span>{locale === 'ar' ? 'خروج' : 'Sign Out'}</span>
                   </button>
+                  <AvatarEditModal
+                    userId={user.id}
+                    displayName={user.email}
+                    open={heroAvatarOpen}
+                    onClose={() => setHeroAvatarOpen(false)}
+                    onSaved={(dataUrl) => setHeroAvatar(dataUrl)}
+                  />
+                  <SettingsModal
+                    userId={user.id}
+                    displayName={undefined}
+                    email={user.email}
+                    open={heroSettingsOpen}
+                    onClose={() => setHeroSettingsOpen(false)}
+                  />
                 </div>
               </div>
             </div>

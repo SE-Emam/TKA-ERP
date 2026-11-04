@@ -27,6 +27,7 @@ import {
   IconX,
   IconLogout,
 } from './icons';
+import { AvatarEditModal, SettingsModal, readLocalAvatar } from './UserProfileModals';
 import './student-profile.css';
 
 interface EnrolledCourse {
@@ -134,8 +135,7 @@ export function StudentProfileDashboard() {
   // UI surfaces
   const [notifOpen, setNotifOpen] = useState<boolean>(false);
   const [avatarOpen, setAvatarOpen] = useState<boolean>(false);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [avatarFileName, setAvatarFileName] = useState<string | null>(null);
+  const [avatarSrc, setAvatarSrc] = useState<string | null>(() => readLocalAvatar(user?.id));
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const notifPanelRef = useRef<HTMLDivElement | null>(null);
   const notifButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -452,20 +452,6 @@ export function StudentProfileDashboard() {
     window.open(targetUrl, '_blank', 'noopener,noreferrer');
   };
 
-  const handleAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setAvatarFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => setAvatarPreview(typeof reader.result === 'string' ? reader.result : null);
-    reader.readAsDataURL(file);
-  };
-
-  const resetAvatarPreview = () => {
-    setAvatarPreview(null);
-    setAvatarFileName(null);
-  };
-
   // Deterministic enrollment code derived from the profile UUID (display only;
   // documented in 20-agent-execution-ledger.md — no dedicated column exists yet)
   const academicCode = user
@@ -495,19 +481,29 @@ export function StudentProfileDashboard() {
             {/* Avatar + Identity info */}
             <div className="sp-hero-identity">
               <div className="sp-hero-avatar">
-                {avatarPreview ? (
+                {avatarSrc ? (
                   <img
                     className="sp-hero-avatar-img"
-                    src={avatarPreview}
+                    src={avatarSrc}
                     alt={profileName || (isAr ? 'الصورة الشخصية' : 'Profile photo')}
                   />
                 ) : (
                   <span className="sp-hero-avatar-fill" aria-hidden="true" />
                 )}
-                <span className="sp-hero-avatar-initials" style={avatarPreview ? { display: 'none' } : undefined}>
+                <span className="sp-hero-avatar-initials" style={avatarSrc ? { display: 'none' } : undefined}>
                   {avatarInitials || (isAr ? 'ط' : 'S')}
                 </span>
                 <span className="sp-hero-avatar-state" title={isAr ? 'حساب منتظم مفعّل' : 'Regular active account'} />
+                <button
+                  type="button"
+                  className="sp-hero-avatar-edit"
+                  onClick={() => setAvatarOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-label={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
+                  title={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
+                >
+                  <IconCamera width="15" height="15" />
+                </button>
               </div>
 
               <div className="sp-hero-identity-info">
@@ -1307,106 +1303,23 @@ export function StudentProfileDashboard() {
       )}
 
       {/* ------------------------------------------------------------------
-          5. AVATAR EDIT MODAL (honest: preview only, no storage yet)
+          5/6. SHARED MODALS: avatar edit + account settings (functional)
           ------------------------------------------------------------------ */}
-      {avatarOpen && (
-        <div className="sp-modal-overlay" role="presentation">
-          <div className="sp-modal-panel" role="dialog" aria-modal="true" aria-label={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}>
-            <div className="sp-modal-head">
-              <h3>{isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}</h3>
-              <button type="button" className="sp-modal-close" onClick={() => setAvatarOpen(false)} aria-label={isAr ? 'إغلاق' : 'Close'}>
-                <IconX width="16" height="16" />
-              </button>
-            </div>
-            <div className="sp-modal-body">
-              <div className="sp-modal-preview">
-                {avatarPreview ? (
-                  <img src={avatarPreview} alt={isAr ? 'معاينة الصورة' : 'Preview'} />
-                ) : (
-                  <span className="sp-preview-placeholder">{avatarInitials || (isAr ? 'ط' : 'S')}</span>
-                )}
-                <div>
-                  <label htmlFor="sp-avatar-input">
-                    {isAr ? 'اختر صورة جديدة (PNG / JPG / WebP)' : 'Choose a new photo (PNG / JPG / WebP)'}
-                  </label>
-                  <input
-                    id="sp-avatar-input"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={handleAvatarFile}
-                  />
-                </div>
-              </div>
-              {avatarFileName && (
-                <p className="sp-modal-hint" dir="ltr">{avatarFileName}</p>
-              )}
-              <div className="sp-modal-note">
-                <strong>{isAr ? 'حد الوظيفة الحالي: ' : 'Current capability limit: '}
-                </strong>
-                {isAr
-                  ? 'المعاينة أعلاه محلية وغير قابلة للحفظ حتى الآن؛ لا توجد خدمة تخزين موصولة بجداول المنظومة لصور الطلاب بعد، وذلك وفق حدود الوثائق المنشورة. يظهر افتراضياً رمز الأحرف الأولية الرسمي.'
-                  : 'The preview is local and cannot be saved yet: no storage service is wired to the system tables for student photos, per published docs. The official initials token is shown by default.'}
-              </div>
-            </div>
-            <div className="sp-modal-actions">
-              <button type="button" className="sp-btn-secondary" onClick={resetAvatarPreview}>
-                {isAr ? 'التراجع عن المعاينة' : 'Reset Preview'}
-              </button>
-              <button type="button" className="sp-btn-primary" disabled>
-                {isAr ? 'حفظ الصورة (غير مُتاح)' : 'Save Photo (Unavailable)'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ------------------------------------------------------------------
-          6. SETTINGS MODAL (official data + honest disabled capabilities)
-          ------------------------------------------------------------------ */}
-      {settingsOpen && (
-        <div className="sp-modal-overlay" role="presentation">
-          <div className="sp-modal-panel" role="dialog" aria-modal="true" aria-label={isAr ? 'إعدادات الحساب النشط' : 'Account Settings'}>
-            <div className="sp-modal-head">
-              <h3>{isAr ? 'إعدادات الحساب النشط' : 'Account Settings'}</h3>
-              <button type="button" className="sp-modal-close" onClick={() => setSettingsOpen(false)} aria-label={isAr ? 'إغلاق' : 'Close'}>
-                <IconX width="16" height="16" />
-              </button>
-            </div>
-            <div className="sp-modal-body">
-              <div>
-                <div className="sp-setting-row">
-                  <span className="sp-setting-key">{isAr ? 'الاسم الرسمي' : 'Official Name'}</span>
-                  <span className="sp-row-value">{profileName || '—'}</span>
-                </div>
-                <div className="sp-setting-row">
-                  <span className="sp-setting-key">{isAr ? 'الرقم الأكاديمي' : 'Academic No.'}</span>
-                  <span className="sp-row-value sp-doc-tag">{academicCode}</span>
-                </div>
-                <div className="sp-setting-row">
-                  <span className="sp-setting-key">{isAr ? 'البريد الرسمي' : 'Official Email'}</span>
-                  <span className="sp-row-value" dir="ltr">{user?.email ?? '—'}</span>
-                </div>
-                <div className="sp-setting-row">
-                  <span className="sp-setting-key">{isAr ? 'لغة الواجهة' : 'Interface Language'}</span>
-                  <span className="sp-row-value">{isAr ? 'العربية (RTL)' : 'English (LTR)'}</span>
-                </div>
-              </div>
-
-              <div className="sp-setting-disabled">
-                <strong>{isAr ? 'غير متاح في هذا الإصدار:' : 'Not available in this release:'}</strong>{' '}
-                {isAr
-                  ? 'تحديث رقم هاتف ولي الأمر (يُدار مشفّراً ضمن بيانات الطالب الخاصة بواسطة موظف معتمد فقط)، وتغيير كلمة المرور (تدفق المصادقة الرسمي غير مُوصل بهذه المساحة بعد)، وتغيير لغة القيد من هنا (يتم عبر مبدّل اللغة في ترويسة الموقع).'
-                  : 'Guardian phone updates (handled encrypted through official staff via private student data), password changes (no official auth flow wired to this workspace), and inline language switching (use the site-header language switcher).'}
-              </div>
-            </div>
-            <div className="sp-modal-actions">
-              <button type="button" className="sp-btn-secondary" onClick={() => setSettingsOpen(false)}>
-                {isAr ? 'إغلاق' : 'Close'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AvatarEditModal
+        userId={user?.id}
+        displayName={profileName}
+        open={avatarOpen}
+        onClose={() => setAvatarOpen(false)}
+        onSaved={(dataUrl) => setAvatarSrc(dataUrl)}
+      />
+      <SettingsModal
+        userId={user?.id}
+        displayName={profileName}
+        email={user?.email}
+        academicCode={academicCode}
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
 
       {dataLoading && (
         <p style={{ margin: '18px 0 0', fontSize: 12, color: 'var(--muted)' }}>

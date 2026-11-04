@@ -509,14 +509,34 @@
     width: 100%;
   }
   .supervisor-position-strip {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .supervisor-position-item {
-    border-inline-end: 0;
+    padding: 12px 14px;
     border-bottom: 1px solid var(--line);
+    border-inline-end: 1px solid var(--line);
+  }
+  .supervisor-position-item:nth-child(2n) {
+    border-inline-end: 0;
+  }
+  .supervisor-position-item:nth-child(n + 3) {
+    border-bottom: 0;
   }
   .supervisor-position-item:last-child {
     border-bottom: 0;
+    border-inline-end: 0;
+  }
+  .supervisor-position-label {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+  .supervisor-position-value {
+    font-size: 18px;
+  }
+  .supervisor-position-note {
+    font-size: 10px;
+    margin-top: 4px;
+    line-height: 1.35;
   }
   .supervisor-data-table {
     font-size: 12px;
