@@ -783,6 +783,10 @@ export function RoleWorkspace() {
     );
   }
 
+  if (page.path === '/student') {
+    return <StudentProfileDashboard />;
+  }
+
   return (
     <div className="role-workspace" dir={dir} lang={locale}>
       <section className="page-banner role-banner">
