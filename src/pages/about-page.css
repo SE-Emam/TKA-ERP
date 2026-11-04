@@ -650,3 +650,85 @@
     gap: 7px;
   }
 }
+
+/* --- About hero: drop copy block lower + text-aligned diagonal veil (RTL/LTR) ---
+   Goal (owner directive 2026-11-05): texts + CTA sit lower; the students' faces
+   remain visible ABOVE the text. Gradient now progresses diagonally from a light
+   top-center (faces visible) toward a dark lower-text edge (legibility),
+   mirrored per language direction. Supersedes the previous horizontal-only veil. */
+@media (min-width: 901px) {
+  .about-page-root .hero .hero-content {
+    padding-block: 158px 62px;
+  }
+
+  /* Arabic RTL — dark diagonal settles bottom-right behind copy */
+  [dir="rtl"] .about-page-root .hero .hero-shade {
+    background: linear-gradient(
+      150deg,
+      rgba(4, 14, 44, 0.04) 0%,
+      rgba(4, 14, 44, 0.10) 22%,
+      rgba(4, 14, 44, 0.32) 45%,
+      rgba(4, 14, 44, 0.66) 66%,
+      rgba(4, 14, 44, 0.88) 100%
+    );
+  }
+
+  /* English LTR — same but mirrored bottom-left behind copy */
+  [dir="ltr"] .about-page-root .hero .hero-shade {
+    background: linear-gradient(
+      210deg,
+      rgba(4, 14, 44, 0.04) 0%,
+      rgba(4, 14, 44, 0.10) 22%,
+      rgba(4, 14, 44, 0.32) 45%,
+      rgba(4, 14, 44, 0.66) 66%,
+      rgba(4, 14, 44, 0.88) 100%
+    );
+  }
+}
+
+@media (max-width: 900px) and (min-width: 701px) {
+  .about-page-root .hero .hero-content {
+    padding-block: 150px 58px;
+  }
+
+  [dir="rtl"] .about-page-root .hero .hero-shade {
+    background: linear-gradient(
+      160deg,
+      rgba(4, 14, 44, 0.06) 0%,
+      rgba(4, 14, 44, 0.14) 20%,
+      rgba(4, 14, 44, 0.38) 45%,
+      rgba(4, 14, 44, 0.68) 66%,
+      rgba(4, 14, 44, 0.9) 100%
+    );
+  }
+
+  [dir="ltr"] .about-page-root .hero .hero-shade {
+    background: linear-gradient(
+      200deg,
+      rgba(4, 14, 44, 0.06) 0%,
+      rgba(4, 14, 44, 0.14) 20%,
+      rgba(4, 14, 44, 0.38) 45%,
+      rgba(4, 14, 44, 0.68) 66%,
+      rgba(4, 14, 44, 0.9) 100%
+    );
+  }
+}
+
+@media (max-width: 700px) {
+  .about-page-root .hero .hero-content {
+    padding-block: 140px 52px;
+  }
+
+  /* Phone (≤700px) — stays close to the previous bottom-weighted vertical veil,
+     tuned for the lower content shift */
+  [dir] .about-page-root .hero .hero-shade {
+    background: linear-gradient(
+      180deg,
+      rgba(4, 14, 44, 0.28) 0%,
+      rgba(4, 14, 44, 0.34) 30%,
+      rgba(4, 14, 44, 0.52) 52%,
+      rgba(4, 14, 44, 0.74) 74%,
+      rgba(4, 14, 44, 0.88) 100%
+    );
+  }
+}
