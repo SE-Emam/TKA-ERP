@@ -196,102 +196,65 @@ export function GuardianWorkspaceView() {
 
   return (
     <div className="guardian-workspace-view">
-      {/* 1. Official Guardian Masthead */}
-      <header className="supervisor-masthead">
-        <div className="supervisor-masthead-top">
-          <div className="supervisor-identity-group">
-            <div className="supervisor-avatar-frame" style={{ background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <IconShieldCheck width={48} height={48} style={{ color: 'var(--blue)' }} />
-            </div>
-            <div className="supervisor-identity-info">
-              <div className="supervisor-status-chip">
-                <IconShieldCheck width={14} height={14} />
-                <span>{locale === 'ar' ? 'حساب ولي أمر موثق ومعتمد' : 'Verified Guardian Account'}</span>
-              </div>
-              <h1 className="supervisor-student-name">
-                {user?.email || (locale === 'ar' ? 'بوابة ولي الأمر الأكاديمية' : 'Guardian Academic Portal')}
-              </h1>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-                <span className="supervisor-doc-tag">{locale === 'ar' ? 'نظام المتابعة المركزية' : 'Central Monitoring'}</span>
-                <span style={{ color: 'var(--muted)' }}>•</span>
-                <span style={{ fontSize: 13, color: 'var(--muted)' }}>{locale === 'ar' ? 'أكاديمية TKA مصر للتعليم التكنولوجي' : 'TKA Egypt Tech Academy'}</span>
-              </div>
-            </div>
+      {/* 1. Multi-Student Switcher (clean bar, no white card) */}
+      {students.length > 0 ? (
+        <div className="guardian-student-switcher" style={{ background: 'var(--paper)', border: '1px solid var(--line)', borderRadius: 8, padding: '14px 16px', marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
+              {locale === 'ar' ? 'الطلاب المرتبطون بحسابك (اختر للمتابعة):' : 'Linked Students (Select to view):'}
+            </span>
+            <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+              {locale === 'ar' ? `${students.length} طالب موثق رسمياً` : `${students.length} verified student(s)`}
+            </span>
           </div>
 
-          <div className="supervisor-utility-bar">
-            <button
-              type="button"
-              className="supervisor-btn-tool"
-              onClick={() => signOut()}
-              title={t('تسجيل الخروج')}
-            >
-              <IconUser width={16} height={16} />
-              <span>{t('خروج')}</span>
-            </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            {students.map((student) => {
+              const isSelected = student.student_id === selectedStudentId;
+              return (
+                <button
+                  key={student.student_id}
+                  type="button"
+                  onClick={() => handleSelectStudent(student.student_id)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: '10px 16px',
+                    borderRadius: 8,
+                    border: isSelected ? '2px solid var(--blue)' : '1px solid var(--line)',
+                    background: isSelected ? 'var(--paper)' : '#ffffff',
+                    color: isSelected ? 'var(--blue)' : 'var(--ink)',
+                    fontWeight: isSelected ? 800 : 600,
+                    cursor: 'pointer',
+                    textAlign: 'start',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <IconUser width={18} height={18} style={{ color: isSelected ? 'var(--blue)' : 'var(--muted)' }} />
+                  <div>
+                    <div style={{ fontSize: 14 }}>{student.display_name}</div>
+                    <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                      <code>TKA-STU-{student.student_id.slice(0, 8).toUpperCase()}</code>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
-
-        {/* 2. Multi-Student Switcher */}
-        {students.length > 0 ? (
-          <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
-                {locale === 'ar' ? 'الطلاب المرتبطون بحسابك (اختر للمتابعة):' : 'Linked Students (Select to view):'}
-              </span>
-              <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-                {locale === 'ar' ? `${students.length} طالب موثق رسمياً` : `${students.length} verified student(s)`}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              {students.map((student) => {
-                const isSelected = student.student_id === selectedStudentId;
-                return (
-                  <button
-                    key={student.student_id}
-                    type="button"
-                    onClick={() => handleSelectStudent(student.student_id)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      padding: '10px 16px',
-                      borderRadius: 8,
-                      border: isSelected ? '2px solid var(--blue)' : '1px solid var(--line)',
-                      background: isSelected ? 'var(--paper)' : '#ffffff',
-                      color: isSelected ? 'var(--blue)' : 'var(--ink)',
-                      fontWeight: isSelected ? 800 : 600,
-                      cursor: 'pointer',
-                      textAlign: 'start',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    <IconUser width={18} height={18} style={{ color: isSelected ? 'var(--blue)' : 'var(--muted)' }} />
-                    <div>
-                      <div style={{ fontSize: 14 }}>{student.display_name}</div>
-                      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                        <code>TKA-STU-{student.student_id.slice(0, 8).toUpperCase()}</code>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div style={{ marginTop: 18 }}>
-            <StatusPanel
-              kind="empty"
-              message={
-                locale === 'ar'
-                  ? 'لا يوجد طلاب مرتبطون بحسابك حالياً. يتم ربط الطلاب عبر إدارة القبول والتحقق الأكاديمي.'
-                  : 'No linked students found. Students are linked via admissions verification.'
-              }
-            />
-          </div>
-        )}
-      </header>
+      ) : (
+        <div style={{ marginBottom: 20 }}>
+          <StatusPanel
+            kind="empty"
+            message={
+              locale === 'ar'
+                ? 'لا يوجد طلاب مرتبطون بحسابك حالياً. يتم ربط الطلاب عبر إدارة القبول والتحقق الأكاديمي.'
+                : 'No linked students found. Students are linked via admissions verification.'
+            }
+          />
+        </div>
+      )}
 
       {error && (
         <div style={{ marginTop: 20 }}>

@@ -86,3 +86,34 @@
 .admin-btn-sm{min-height:36px;padding:0 12px;border-radius:6px;font-size:12px}
 .admin-actions-cell{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 
+/* ==========================================================================
+   HERO USER DATA (blue background, zero white card)
+   RTL/LTR aware — works across desktop, tablet, mobile
+   ========================================================================== */
+.sp-hero-user-data{margin-top:24px;padding:20px 22px 18px;border:1px solid rgba(255,255,255,0.22);border-radius:10px;background:rgba(255,255,255,0.06);backdrop-filter:blur(6px);color:#ffffff}
+.sp-hero-user-row{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.sp-hero-identity{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap;min-width:240px}
+.sp-hero-avatar{position:relative;width:76px;height:76px;border-radius:50%;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+.sp-hero-avatar-fill{position:absolute;inset:0;border-radius:50%;background:var(--blue)}
+.sp-hero-avatar-initials{position:relative;z-index:1;font-family:var(--font-display,'HostGrotesk','El Messiri',serif);font-size:26px;font-weight:700;color:#ffffff;line-height:1}
+.sp-hero-avatar-state{position:absolute;bottom:2px;inset-inline-end:2px;width:12px;height:12px;border-radius:50%;background:#0e9f6e;border:2px solid rgba(8,70,237,0.4);z-index:2}
+.sp-hero-identity-info{min-width:0;flex:1}
+.sp-hero-name-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.sp-hero-student-name{margin:0;font-family:var(--font-display,'HostGrotesk','El Messiri',serif);font-size:22px;font-weight:700;color:#ffffff;line-height:1.25}
+.sp-hero-role-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:9999px;background:rgba(255,255,255,0.15);color:#ffffff;border:1px solid rgba(255,255,255,0.3);font-size:10px;font-weight:700}
+.sp-hero-enrollment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin-top:8px;font-size:12px;color:rgba(255,255,255,0.92)}
+.sp-hero-enrollment-item{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sp-hero-item-label{display:inline-block;min-width:100px;color:rgba(255,255,255,0.65);font-size:11px;font-weight:700;letter-spacing:0.02em}
+.sp-hero-item-value{font-weight:700;color:#ffffff}
+.sp-hero-doc-tag{font-family:var(--font-ui,'Parkinsans','Readex Pro',sans-serif);direction:ltr;unicode-bidi:isolate;letter-spacing:0.04em;font-weight:700;font-size:11px;color:#ffffff}
+.sp-hero-status-val{color:#0e9f6e;display:inline-flex;align-items:center}
+.sp-hero-status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-inline-end:6px;vertical-align:middle}
+.sp-hero-utility{display:flex;flex-direction:column;gap:12px;flex-wrap:wrap;min-width:160px}
+.sp-hero-util-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp-hero-util-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;min-width:36px;padding:0 12px;border:1px solid rgba(255,255,255,0.35);border-radius:6px;background:rgba(255,255,255,0.1);color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;transition:border-color .15s ease,color .15s ease,background .15s ease}
+.sp-hero-util-btn:hover{border-color:#ffffff;color:#ffffff;background:rgba(255,255,255,0.18)}
+.sp-hero-util-btn-danger{color:#fca5a5;border-color:rgba(252,165,165,0.4)}
+.sp-hero-util-btn-danger:hover{border-color:#fca5a5;color:#ffffff;background:rgba(239,68,68,0.3)}
+@media(max-width:900px){.sp-hero-user-data{margin-top:20px;padding:18px 16px 16px}.sp-hero-user-row{flex-direction:column;gap:16px}.sp-hero-identity{flex-direction:column;align-items:center;text-align:center;min-width:auto}.sp-hero-name-row{justify-content:center}.sp-hero-enrollment-grid{grid-template-columns:1fr;gap:10px;text-align:center}.sp-hero-enrollment-item{justify-content:center;flex-direction:column;align-items:stretch}.sp-hero-item-label{min-width:0;text-align:center}.sp-hero-item-value{text-align:center}.sp-hero-utility{min-width:auto;width:100%;align-items:center}.sp-hero-util-bar{justify-content:center;width:100%}}
+@media(max-width:700px){.sp-hero-user-data{margin-top:16px;padding:16px 14px 14px;border-radius:8px}.sp-hero-avatar{width:70px;height:70px}.sp-hero-avatar-initials{font-size:24px}.sp-hero-student-name{font-size:20px}.sp-hero-enrollment-grid{font-size:11px}.sp-hero-item-label{font-size:10px}.sp-hero-util-btn{min-height:42px;min-width:42px;font-size:11px}}
+

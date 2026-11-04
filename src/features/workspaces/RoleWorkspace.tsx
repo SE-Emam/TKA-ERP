@@ -791,9 +791,8 @@ export function RoleWorkspace() {
     <div className="role-workspace" dir={dir} lang={locale}>
       <section className="page-banner role-banner">
         <div className="wrap">
-          <p className="eyebrow"><span /> {t(role.title)}</p>
+          <p className="eyebrow"><span /> {t('اللوحات الأكاديمية')}</p>
           <h1 id="role-page-title">{t(page.title)}</h1>
-          <p>{t(page.description)}</p>
           {user && page.path !== '/student' && (
             <section className="sp-hero-user-data sp-hero-user-data-role" aria-label={t('بيانات المستخدم في الهيدر')}>
               <div className="sp-hero-user-row">
@@ -813,11 +812,11 @@ export function RoleWorkspace() {
                     </div>
                     <div className="sp-hero-enrollment-grid">
                       <div className="sp-hero-enrollment-item">
-                        <span className="sp-hero-item-label">{locale === 'ar' ? 'الدور' : 'Role'}</span>
+                        <span className="sp-hero-item-label">{t('الدور')}</span>
                         <span className="sp-hero-item-value">{t(role.title)}</span>
                       </div>
                       <div className="sp-hero-enrollment-item">
-                        <span className="sp-hero-item-label">{locale === 'ar' ? 'المساحة' : 'Workspace'}</span>
+                        <span className="sp-hero-item-label">{t('المساحة')}</span>
                         <span className="sp-hero-item-value">{t(page.title)}</span>
                       </div>
                     </div>
@@ -829,7 +828,7 @@ export function RoleWorkspace() {
                     type="button"
                     onClick={() => signOut()}
                     className="sp-hero-util-btn sp-hero-util-btn-danger"
-                    title={locale === 'ar' ? 'تسجيل الخروج من الحساب' : 'Sign Out'}
+                    title={t('تسجيل الخروج من الحساب')}
                   >
                     <IconLogout width="16" height="16" />
                     <span>{locale === 'ar' ? 'خروج' : 'Sign Out'}</span>

@@ -485,23 +485,19 @@ export function StudentProfileDashboard() {
   return (
     <div className="student-profile-dashboard role-workspace" dir={dir} lang={locale}>
       {/* ------------------------------------------------------------------
-          1. HERO BANNER: Pure blue .page-banner with eyebrow, title, desc,
-          and the integrated student identity card at the bottom edge.
+          1. HERO BANNER: Pure blue .page-banner with user identity data
+          organized directly on the blue background (no white card, no
+          rejected placeholder texts).
           ------------------------------------------------------------------ */}
       <section className="page-banner role-banner student-hero-banner">
         <div className="wrap">
-          <p className="eyebrow"><span /> {isAr ? 'مساحة الطالب الأكاديمية' : 'Student Academic Workspace'}</p>
-          <h1 id="role-page-title">{isAr ? 'سجل الطالب الأكاديمي' : 'Student Academic Record'}</h1>
-          <p className="student-hero-desc">
-            {isAr
-              ? 'السجل الأكاديمي المعتمد، بيانات القيد، والوصول المباشر للمحاضرات التفاعلية.'
-              : 'Accredited academic record, enrollment status, and direct access to interactive lectures.'}
-          </p>
+          <p className="eyebrow"><span /> {t('اللوحات الأكاديمية')}</p>
+          <h1 id="role-page-title">{t('لوحة الطالب')}</h1>
 
-          {/* User identity data organized directly inside the blue hero (no white card) */}
-          <section className="sp-hero-user-data" aria-label={isAr ? 'بيانات المستخدم في الهيدر' : 'User data in hero'}>
+          {/* User identity data organized directly inside the blue hero — no white card */}
+          <section className="sp-hero-user-data" aria-label={t('بيانات المستخدم في الهيدر')}>
             <div className="sp-hero-user-row">
-              {/* Avatar + Identity on left (RTL-aware) */}
+              {/* Avatar + Identity */}
               <div className="sp-hero-identity">
                 <div className="sp-hero-avatar">
                   {avatarPreview ? (
@@ -513,17 +509,6 @@ export function StudentProfileDashboard() {
                     {avatarInitials || (isAr ? 'ط' : 'S')}
                   </span>
                   <span className="sp-hero-avatar-state" title={isAr ? 'حساب منتظم مفعّل' : 'Regular active account'} />
-                  <button
-                    type="button"
-                    className="sp-avatar-edit"
-                    onClick={() => { setAvatarOpen(true); setNotifOpen(false); }}
-                    aria-haspopup="dialog"
-                    aria-label={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
-                    title={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
-                    style={{ position: 'absolute', bottom: 0, insetInlineStart: 0, zIndex: 3 }}
-                  >
-                    <IconCamera width="13" height="13" />
-                  </button>
                 </div>
 
                 <div className="sp-hero-identity-info">
@@ -546,21 +531,11 @@ export function StudentProfileDashboard() {
                       </span>
                     </div>
                     <div className="sp-hero-enrollment-item">
-                      <span className="sp-hero-item-label">{isAr ? 'مسار التخصص' : 'Specialization Track'}</span>
-                      <span className="sp-hero-item-value">
-                        {trackTitle || courses[0]?.programTitle || courses[0]?.title || (isAr ? 'برنامج تكنولوجيا معتمد' : 'Accredited Technology Program')}
-                      </span>
-                    </div>
-                    <div className="sp-hero-enrollment-item">
                       <span className="sp-hero-item-label">{isAr ? 'المجموعة والفصل' : 'Group & Level'}</span>
                       <span className="sp-hero-item-value">
                         {groupCode ? `Tech Makers — ${groupCode}` : '—'}
                         {levelName ? ` • ${isAr ? 'المستوى' : 'Level'}: ${levelName}` : ''}
                       </span>
-                    </div>
-                    <div className="sp-hero-enrollment-item">
-                      <span className="sp-hero-item-label">{isAr ? 'تاريخ الالتحاق' : 'Enrollment Date'}</span>
-                      <span className="sp-hero-item-value">{fmtDate(startedAt)}</span>
                     </div>
                     {user?.email && (
                       <div className="sp-hero-enrollment-item">
@@ -575,7 +550,7 @@ export function StudentProfileDashboard() {
                 </div>
               </div>
 
-              {/* Utility actions on right (RTL-aware) */}
+              {/* Utility actions */}
               <div className="sp-hero-utility">
                 <div className="sp-hero-badge-row">
                   <span className="sp-hero-doc-badge">{isAr ? 'بطاقة طالب معتمدة' : 'Official Student Card'}</span>
@@ -647,8 +622,8 @@ export function StudentProfileDashboard() {
                       {notifications.length === 0 ? (
                         <p className="sp-records-empty">
                           {isAr
-                            ? 'لا توجد إشعارات مسجلة لحسابك حتى الآن. ستظهر هنا جدولة المحاضرات واعتماد التقييمات وتنبيهات الإدارة عند وصولها.'
-                            : 'No notifications logged yet. Lecture scheduling, assessment approvals and administrative alerts will appear here.'}
+                            ? 'لا توجد إشعارات مسجلة لحسابك حتى الآن.'
+                            : 'No notifications logged yet.'}
                         </p>
                       ) : (
                         notifications.map((n) => {
