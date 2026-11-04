@@ -485,7 +485,8 @@ export function StudentProfileDashboard() {
   return (
     <div className="student-profile-dashboard role-workspace" dir={dir} lang={locale}>
       {/* ------------------------------------------------------------------
-          1. HERO BANNER: Hosts Page Title, Subtitle, and Student Identity Card
+          1. HERO BANNER: Pure blue .page-banner with eyebrow, title, desc,
+          and the integrated student identity card at the bottom edge.
           ------------------------------------------------------------------ */}
       <section className="page-banner role-banner student-hero-banner">
         <div className="wrap">
@@ -497,8 +498,8 @@ export function StudentProfileDashboard() {
               : 'Accredited academic record, enrollment status, and direct access to interactive lectures.'}
           </p>
 
-          {/* Official Student Identity & Enrollment Card embedded in Hero */}
-          <section className="sp-masthead sp-masthead-hero" aria-label={isAr ? 'الملف الأكاديمي للطالب' : 'Student Academic Record'}>
+          {/* Official Student Identity Card — integrated inside hero bottom strip */}
+          <section className="sp-masthead sp-masthead-hero-card" aria-label={isAr ? 'الملف الأكاديمي للطالب' : 'Student Academic Record'}>
             <div className="sp-masthead-top">
               <div className="sp-masthead-badge-row">
                 <span className="sp-doc-badge">{isAr ? 'بطاقة طالب معتمدة' : 'Official Student Card'}</span>
@@ -786,10 +787,12 @@ export function StudentProfileDashboard() {
       </section>
 
       {/* ------------------------------------------------------------------
-          4. ACADEMIC RECORDS (editorial tab system)
+          4. ACADEMIC RECORDS: Tabs on desktop, dropdown on mobile/tablet
           ------------------------------------------------------------------ */}
       <section className="sp-records" style={{ marginTop: 20 }} aria-label={isAr ? 'مركز السجلات الأكاديمية' : 'Academic Records Center'}>
-        <div className="sp-tabs-nav" role="tablist" aria-label={isAr ? 'سجلات الطالب' : 'Student Records'}>
+
+        {/* Desktop tabs */}
+        <div className="sp-tabs-nav sp-tabs-desktop-only" role="tablist" aria-label={isAr ? 'سجلات الطالب' : 'Student Records'}>
           <button
             type="button"
             role="tab"
@@ -850,6 +853,26 @@ export function StudentProfileDashboard() {
             <IconAcademicBadge width="16" height="16" />
             <span>{isAr ? 'سجل الشهادات' : 'Certificates'}</span>
           </button>
+        </div>
+
+        {/* Mobile/tablet dropdown navigation */}
+        <div className="sp-tabs-dropdown sp-tabs-mobile-only" style={{ marginBottom: 16 }}>
+          <label className="sp-dropdown-label" htmlFor="sp-record-nav">
+            {isAr ? 'اختر السجل الأكاديمي:' : 'Select academic record:'}
+          </label>
+          <select
+            id="sp-record-nav"
+            className="sp-dropdown-select"
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value as typeof activeTab)}
+            aria-label={isAr ? 'اختيار السجل الأكاديمي' : 'Select academic record'}
+          >
+            <option value="lectures">{isAr ? 'جدول المحاضرات' : 'Lectures'}</option>
+            <option value="courses">{isAr ? 'المقررات' : 'Courses'}</option>
+            <option value="assignments">{isAr ? 'سجل المهام' : 'Assignments'}</option>
+            <option value="achievements">{isAr ? 'سجل الإنجازات' : 'Achievements'}</option>
+            <option value="certificates">{isAr ? 'سجل الشهادات' : 'Certificates'}</option>
+          </select>
         </div>
 
         {/* Tab 1: Lectures ledger */}

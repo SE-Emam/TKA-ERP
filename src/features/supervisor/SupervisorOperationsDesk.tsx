@@ -16,7 +16,7 @@ import {
   IconX,
 } from '../student/icons';
 import { translateGroupStatus, translateLessonStatus } from '../../i18n/status';
-import '../student/student-profile.css';
+import './supervisor-operations.css';
 
 interface SupervisorGrant {
   id: string;
@@ -166,32 +166,32 @@ export function SupervisorOperationsDesk() {
   return (
     <div className="supervisor-operations-desk">
       {/* 1. Masthead & Authority Header */}
-      <header className="sp-masthead">
-        <div className="sp-masthead-top">
-          <div className="sp-identity-group">
-            <div className="sp-avatar-frame" style={{ background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <header className="supervisor-masthead">
+        <div className="supervisor-masthead-top">
+          <div className="supervisor-identity-group">
+            <div className="supervisor-avatar-frame" style={{ background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <IconShieldCheck width={48} height={48} style={{ color: 'var(--blue)' }} />
             </div>
-            <div className="sp-identity-info">
-              <div className="sp-status-chip sp-status-active">
+            <div className="supervisor-identity-info">
+              <div className="supervisor-status-chip">
                 <IconShieldCheck width={14} height={14} />
                 <span>{locale === 'ar' ? 'مشرف أكاديمي وتشغيلي معتمد' : 'Certified Academic Supervisor'}</span>
               </div>
-              <h1 className="sp-student-name">
+              <h1 className="supervisor-student-name">
                 {user?.email || (locale === 'ar' ? 'مكتب المشرف الأكاديمي' : 'Supervisor Operations Desk')}
               </h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-                <span className="sp-doc-tag">{locale === 'ar' ? 'وحدة الرقابة والتدقيق الأكاديمي' : 'Academic Audit Unit'}</span>
+                <span className="supervisor-doc-tag">{locale === 'ar' ? 'وحدة الرقابة والتدقيق الأكاديمي' : 'Academic Audit Unit'}</span>
                 <span style={{ color: 'var(--muted)' }}>•</span>
                 <span style={{ fontSize: 13, color: 'var(--muted)' }}>{locale === 'ar' ? 'إدارة البرامج والمجموعات المعتمدة' : 'Accredited Programs Administration'}</span>
               </div>
             </div>
           </div>
 
-          <div className="sp-utility-bar">
+          <div className="supervisor-utility-bar">
             <button
               type="button"
-              className="sp-btn-tool"
+              className="supervisor-btn-tool"
               onClick={() => signOut()}
               title={t('تسجيل الخروج')}
             >
@@ -209,7 +209,7 @@ export function SupervisorOperationsDesk() {
             </span>
             {grants.length > 0 ? (
               grants.map((g) => (
-                <span key={g.id} className="sp-doc-tag" style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}>
+                <span key={g.id} className="supervisor-doc-tag" style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}>
                   <code>{g.permission_key}</code> ({g.scope_type}: {g.scope_id ? g.scope_id.slice(0, 8) : 'All'})
                 </span>
               ))
@@ -238,39 +238,39 @@ export function SupervisorOperationsDesk() {
       )}
 
       {/* 2. Operational Position Strip */}
-      <section className="sp-position-strip" style={{ marginTop: 20 }}>
-        <div className="sp-position-item">
-          <p className="sp-position-label">{locale === 'ar' ? 'التفويضات المعتمدة' : 'Active Grants'}</p>
-          <span className="sp-position-value is-accent">{grants.length}</span>
-          <p className="sp-position-note">{locale === 'ar' ? 'صلاحيات إشرافية محددة' : 'Scoped permissions'}</p>
+      <section className="supervisor-position-strip" style={{ marginTop: 20 }}>
+        <div className="supervisor-position-item">
+          <p className="supervisor-position-label">{locale === 'ar' ? 'التفويضات المعتمدة' : 'Active Grants'}</p>
+          <span className="supervisor-position-value is-accent">{grants.length}</span>
+          <p className="supervisor-position-note">{locale === 'ar' ? 'صلاحيات إشرافية محددة' : 'Scoped permissions'}</p>
         </div>
-        <div className="sp-position-item">
-          <p className="sp-position-label">{locale === 'ar' ? 'المجموعات تحت الإشراف' : 'Supervised Groups'}</p>
-          <span className="sp-position-value is-accent">{groups.length}</span>
-          <p className="sp-position-note">{locale === 'ar' ? 'مجموعات تدريبية نشطة' : 'Active cohorts'}</p>
+        <div className="supervisor-position-item">
+          <p className="supervisor-position-label">{locale === 'ar' ? 'المجموعات تحت الإشراف' : 'Supervised Groups'}</p>
+          <span className="supervisor-position-value is-accent">{groups.length}</span>
+          <p className="supervisor-position-note">{locale === 'ar' ? 'مجموعات تدريبية نشطة' : 'Active cohorts'}</p>
         </div>
-        <div className="sp-position-item">
-          <p className="sp-position-label">{locale === 'ar' ? 'جلسات بانتظار التدقيق' : 'Lessons Pending Audit'}</p>
-          <span className="sp-position-value is-accent" style={{ color: lessonsForAudit.length > 0 ? '#b45309' : '#0e9f6e' }}>
+        <div className="supervisor-position-item">
+          <p className="supervisor-position-label">{locale === 'ar' ? 'جلسات بانتظار التدقيق' : 'Lessons Pending Audit'}</p>
+          <span className="supervisor-position-value is-accent" style={{ color: lessonsForAudit.length > 0 ? '#b45309' : '#0e9f6e' }}>
             {lessonsForAudit.length}
           </span>
-          <p className="sp-position-note">{locale === 'ar' ? 'تتطلب اعتماد المشرف' : 'Awaiting approval'}</p>
+          <p className="supervisor-position-note">{locale === 'ar' ? 'تتطلب اعتماد المشرف' : 'Awaiting approval'}</p>
         </div>
-        <div className="sp-position-item">
-          <p className="sp-position-label">{locale === 'ar' ? 'حالة النطاق الأكاديمي' : 'Operational Status'}</p>
-          <span className="sp-position-value" style={{ color: '#0e9f6e' }}>
+        <div className="supervisor-position-item">
+          <p className="supervisor-position-label">{locale === 'ar' ? 'حالة النطاق الأكاديمي' : 'Operational Status'}</p>
+          <span className="supervisor-position-value" style={{ color: '#0e9f6e' }}>
             {locale === 'ar' ? 'معتمد' : 'Accredited'}
           </span>
-          <p className="sp-position-note">{locale === 'ar' ? 'حوكمة أمان RLS خادمية' : 'Server RLS validated'}</p>
+          <p className="supervisor-position-note">{locale === 'ar' ? 'حوكمة أمان RLS خادمية' : 'Server RLS validated'}</p>
         </div>
       </section>
 
       {/* 3. Desk Navigation & Records Center */}
-      <section className="sp-records" style={{ marginTop: 20 }}>
-        <div className="sp-tabs-nav">
+      <section className="supervisor-records" style={{ marginTop: 20 }}>
+        <div className="supervisor-tabs-nav">
           <button
             type="button"
-            className={`sp-tab-button ${activeTab === 'admissions' ? 'active' : ''}`}
+            className={`supervisor-tab-button ${activeTab === 'admissions' ? 'active' : ''}`}
             onClick={() => setActiveTab('admissions')}
           >
             <IconFileText width={16} height={16} />
@@ -278,7 +278,7 @@ export function SupervisorOperationsDesk() {
           </button>
           <button
             type="button"
-            className={`sp-tab-button ${activeTab === 'attendance' ? 'active' : ''}`}
+            className={`supervisor-tab-button ${activeTab === 'attendance' ? 'active' : ''}`}
             onClick={() => setActiveTab('attendance')}
           >
             <IconCheckCircle width={16} height={16} />
@@ -286,7 +286,7 @@ export function SupervisorOperationsDesk() {
           </button>
           <button
             type="button"
-            className={`sp-tab-button ${activeTab === 'groups' ? 'active' : ''}`}
+            className={`supervisor-tab-button ${activeTab === 'groups' ? 'active' : ''}`}
             onClick={() => setActiveTab('groups')}
           >
             <IconUsers width={16} height={16} />
@@ -294,7 +294,7 @@ export function SupervisorOperationsDesk() {
           </button>
           <button
             type="button"
-            className={`sp-tab-button ${activeTab === 'grants' ? 'active' : ''}`}
+            className={`supervisor-tab-button ${activeTab === 'grants' ? 'active' : ''}`}
             onClick={() => setActiveTab('grants')}
           >
             <IconShieldCheck width={16} height={16} />
@@ -302,7 +302,7 @@ export function SupervisorOperationsDesk() {
           </button>
         </div>
 
-        <div className="sp-tab-content-card">
+        <div className="supervisor-tab-content-card">
           {/* Tab 1: Admissions Review */}
           {activeTab === 'admissions' && (
             <div>
@@ -313,16 +313,16 @@ export function SupervisorOperationsDesk() {
           {/* Tab 2: Attendance Audit & Verification */}
           {activeTab === 'attendance' && (
             <div>
-              <div className="sp-tab-header">
-                <h3 className="sp-tab-title">{locale === 'ar' ? 'تدقيق واعتماد كشوف حضور المحاضرات' : 'Attendance Verification & Audit Desk'}</h3>
-                <p className="sp-tab-desc">
+              <div className="supervisor-tab-header">
+                <h3 className="supervisor-tab-title">{locale === 'ar' ? 'تدقيق واعتماد كشوف حضور المحاضرات' : 'Attendance Verification & Audit Desk'}</h3>
+                <p className="supervisor-tab-desc">
                   {locale === 'ar'
                     ? 'مراجعة وتوثيق كشوف الحضور للجلسات المنتهية. عند اعتماد المشرف، يتم قفل السجلات ومنع أي تعديل مستقبلي وفق اللائحة.'
                     : 'Review and officially approve completed lesson rosters. Approval freezes the lifecycle permanently.'}
                 </p>
               </div>
 
-              <div className="sp-notice-honest" style={{ marginBottom: 20 }}>
+              <div className="supervisor-notice-honest" style={{ marginBottom: 20 }}>
                 <IconHourglass width={20} height={20} style={{ color: 'var(--blue)' }} />
                 <div>
                   <strong>{locale === 'ar' ? 'حوكمة دورة حياة الحضور (Attendance Lifecycle)' : 'Attendance Lifecycle Governance'}:</strong>{' '}
@@ -337,8 +337,8 @@ export function SupervisorOperationsDesk() {
               ) : lessonsForAudit.length === 0 ? (
                 <StatusPanel kind="empty" message={locale === 'ar' ? 'لا توجد جلسات محاضرات بانتظار التدقيق حالياً.' : 'No lessons for audit.'} />
               ) : (
-                <div className="sp-data-table-wrap">
-                  <table className="sp-data-table">
+                <div className="supervisor-data-table-wrap">
+                  <table className="supervisor-data-table">
                     <thead>
                       <tr>
                         <th>{locale === 'ar' ? 'معرف الجلسة' : 'Lesson ID'}</th>
@@ -364,7 +364,7 @@ export function SupervisorOperationsDesk() {
                             {lesson.starts_at ? new Date(lesson.starts_at).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—'}
                           </td>
                           <td>
-                            <span className="sp-chip-approved">
+                            <span className="supervisor-chip-approved">
                               {translateLessonStatus(lesson.status, locale)}
                             </span>
                           </td>
@@ -391,9 +391,9 @@ export function SupervisorOperationsDesk() {
           {/* Tab 3: Group Allocation & Capacity */}
           {activeTab === 'groups' && (
             <div>
-              <div className="sp-tab-header">
-                <h3 className="sp-tab-title">{locale === 'ar' ? 'سجل المجموعات والتسكين الأكاديمي' : 'Group Allocation & Capacity'}</h3>
-                <p className="sp-tab-desc">
+              <div className="supervisor-tab-header">
+                <h3 className="supervisor-tab-title">{locale === 'ar' ? 'سجل المجموعات والتسكين الأكاديمي' : 'Group Allocation & Capacity'}</h3>
+                <p className="supervisor-tab-desc">
                   {locale === 'ar'
                     ? 'متابعة المجموعات الدراسية وحالتها التشغيلية والدروس المخططة ضمن نطاق الإشراف المعتمد.'
                     : 'Monitoring active groups, planned lessons, and operational allocation.'}
@@ -403,8 +403,8 @@ export function SupervisorOperationsDesk() {
               {groups.length === 0 ? (
                 <StatusPanel kind="empty" message={locale === 'ar' ? 'لا توجد مجموعات دراسية مسجلة ضمن نطاق الإشراف حالياً.' : 'No groups in supervised scope.'} />
               ) : (
-                <div className="sp-data-table-wrap">
-                  <table className="sp-data-table">
+                <div className="supervisor-data-table-wrap">
+                  <table className="supervisor-data-table">
                     <thead>
                       <tr>
                         <th>{locale === 'ar' ? 'رمز المجموعة' : 'Group Code'}</th>
@@ -424,7 +424,7 @@ export function SupervisorOperationsDesk() {
                           <td>{g.course_title}</td>
                           <td>{g.level_name}</td>
                           <td>
-                            <span className="sp-chip-approved">
+                            <span className="supervisor-chip-approved">
                               {translateGroupStatus(g.status, locale)}
                             </span>
                           </td>
@@ -442,9 +442,9 @@ export function SupervisorOperationsDesk() {
           {/* Tab 4: Active Grants Ledger */}
           {activeTab === 'grants' && (
             <div>
-              <div className="sp-tab-header">
-                <h3 className="sp-tab-title">{locale === 'ar' ? 'سجل التفويضات الأكاديمية الرسمية (Supervisor Grants)' : 'Official Supervisor Grants'}</h3>
-                <p className="sp-tab-desc">
+              <div className="supervisor-tab-header">
+                <h3 className="supervisor-tab-title">{locale === 'ar' ? 'سجل التفويضات الأكاديمية الرسمية (Supervisor Grants)' : 'Official Supervisor Grants'}</h3>
+                <p className="supervisor-tab-desc">
                   {locale === 'ar'
                     ? 'بيان الصلاحيات الممنوحة من المدير العام للمشرف ونطاقاتها الرسمية الموثقة في قاعدة البيانات.'
                     : 'Permissions and grants assigned by the administrator stored in supervisor_grants.'}
@@ -454,8 +454,8 @@ export function SupervisorOperationsDesk() {
               {grants.length === 0 ? (
                 <StatusPanel kind="empty" message={locale === 'ar' ? 'لا توجد تفويضات نشطة حالياً.' : 'No active grants.'} />
               ) : (
-                <div className="sp-data-table-wrap">
-                  <table className="sp-data-table">
+                <div className="supervisor-data-table-wrap">
+                  <table className="supervisor-data-table">
                     <thead>
                       <tr>
                         <th>{locale === 'ar' ? 'مفتاح الصلاحية (Key)' : 'Permission Key'}</th>
@@ -472,7 +472,7 @@ export function SupervisorOperationsDesk() {
                             <code>{g.permission_key}</code>
                           </td>
                           <td>
-                            <span className="sp-doc-tag">{g.scope_type}</span>
+                            <span className="supervisor-doc-tag">{g.scope_type}</span>
                           </td>
                           <td>
                             <code>{g.scope_id || (locale === 'ar' ? 'عام (كل النطاقات)' : 'Global')}</code>
@@ -481,7 +481,7 @@ export function SupervisorOperationsDesk() {
                             {g.granted_at ? new Date(g.granted_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—'}
                           </td>
                           <td>
-                            <span className="sp-chip-approved">{locale === 'ar' ? 'نشط وسارٍ' : 'Active'}</span>
+                            <span className="supervisor-chip-approved">{locale === 'ar' ? 'نشط وسارٍ' : 'Active'}</span>
                           </td>
                         </tr>
                       ))}
@@ -496,26 +496,26 @@ export function SupervisorOperationsDesk() {
 
       {/* Modal: Confirm Lesson Attendance Approval */}
       {auditLessonModal && (
-        <div className="sp-modal-overlay" onClick={() => setAuditLessonModal(null)}>
+        <div className="supervisor-modal-overlay" onClick={() => setAuditLessonModal(null)}>
           <div
             ref={auditModal.dialogRef}
-            className="sp-modal-card"
+            className="supervisor-modal-card"
             role="dialog"
             aria-modal="true"
             aria-label={locale === 'ar' ? 'اعتماد كشف حضور المحاضرة' : 'Approve Lesson Attendance'}
             onClick={(e) => e.stopPropagation()}
             style={{ maxWidth: 500 }}
           >
-            <div className="sp-modal-header">
+            <div className="supervisor-modal-header">
               <div>
-                <h3 className="sp-modal-title">{locale === 'ar' ? 'اعتماد كشف حضور المحاضرة رسمياً' : 'Official Lesson Attendance Approval'}</h3>
-                <p className="sp-modal-sub">
+                <h3 className="supervisor-modal-title">{locale === 'ar' ? 'اعتماد كشف حضور المحاضرة رسمياً' : 'Official Lesson Attendance Approval'}</h3>
+                <p className="supervisor-modal-sub">
                   {auditLessonModal.group?.code} • <code>{auditLessonModal.id.slice(0, 8)}</code>
                 </p>
               </div>
               <button
                 type="button"
-                className="sp-btn-tool"
+                className="supervisor-btn-tool"
                 onClick={() => setAuditLessonModal(null)}
                 aria-label={t('إغلاق')}
               >

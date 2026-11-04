@@ -19,12 +19,12 @@
    -------------------------------------------------------------------------- */
 
 .student-hero-banner {
-  padding-bottom: 36px;
+  padding-bottom: 0;
 }
 
 .student-hero-desc {
   max-width: 720px;
-  margin: 8px 0 22px;
+  margin: 8px 0 26px;
   color: rgba(255, 255, 255, 0.9);
   font-size: 14px;
   line-height: 1.55;
@@ -47,12 +47,14 @@
   padding: 22px 24px 20px;
 }
 
-.sp-masthead-hero {
-  margin-top: 20px;
+.sp-masthead-hero-card {
+  margin-top: 24px;
+  margin-bottom: 0;
   background: #ffffff;
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .sp-masthead-badge-row {
@@ -363,7 +365,7 @@
   position: absolute;
   top: 46px;
   inset-inline-end: 0;
-  z-index: 30;
+  z-index: 40;
   width: min(380px, 92vw);
   background: #ffffff;
   border: 1px solid var(--line);
@@ -1212,5 +1214,229 @@
   }
   .sp-lecture-mobile-row .sp-data-table {
     min-width: 0;
+  }
+}
+
+/* ==========================================================================
+   WP-5: Mobile & Tablet Overhaul (375px - 900px)
+   - Vertical clearance 135px minimum to avoid header/wing collision
+   - Dropdown navigation for records on mobile/tablet
+   - Touch targets 42px height / 44px width minimum (WCAG AAA)
+   - Zero horizontal overflow
+   - RTL/LTR aware spacing
+   ========================================================================== */
+
+/* Desktop-only tabs: hidden on mobile/tablet */
+.sp-tabs-desktop-only {
+  display: flex;
+}
+
+/* Mobile/tablet dropdown: hidden on desktop */
+.sp-tabs-dropdown {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  /* Hide desktop tabs, show dropdown on tablet/mobile */
+  .sp-tabs-desktop-only {
+    display: none !important;
+  }
+  .sp-tabs-dropdown {
+    display: block;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Hero clearance: prevent any content from touching header/wings */
+  .student-hero-banner .wrap {
+    padding-block-start: 135px;
+  }
+
+  /* Ensure masthead card doesn't overflow horizontally */
+  .sp-masthead-hero-card {
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    margin-top: 20px;
+  }
+
+  /* Enrollment grid: single column on mobile */
+  .sp-enrollment-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .sp-enrollment-item {
+    justify-content: center;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sp-item-label {
+    min-width: 0;
+    text-align: left;
+  }
+
+  .sp-item-value {
+    text-align: left;
+  }
+
+  /* Utility bar buttons: touch targets 44px min */
+  .sp-util-btn {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    padding: 0 14px !important;
+  }
+
+  .sp-util-btn span {
+    font-size: 12px !important;
+  }
+
+  /* Avatar: centered vertically on mobile */
+  .sp-masthead-body {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+  }
+
+  .sp-avatar-wrapper {
+    margin-inline: auto;
+  }
+
+  /* Name row centered */
+  .sp-name-row {
+    justify-content: center;
+  }
+
+  /* Badge row centered */
+  .sp-masthead-badge-row {
+    justify-content: center;
+    width: 100%;
+  }
+
+  /* Utility bar order on mobile */
+  .sp-utility-bar {
+    order: 2;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Position strip: single column on mobile */
+  .sp-position-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .sp-position-item {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .sp-position-item:last-child {
+    border-bottom: 0;
+  }
+
+  /* Zero overflow: constrain all student dashboard elements */
+  .student-profile-dashboard {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  /* Notifications panel: fit within mobile viewport */
+  .sp-notifications-panel {
+    width: min(92vw, 380px);
+    inset-inline-end: 8px;
+    top: 52px;
+  }
+
+  /* Tab buttons: touch targets 44px min height */
+  .sp-tab-button {
+    min-height: 46px;
+    padding: 0 16px;
+  }
+
+  /* Table cells: prevent horizontal overflow on narrow screens */
+  .sp-data-table {
+    min-width: 100%;
+    font-size: 12px;
+  }
+
+  .sp-data-table th,
+  .sp-data-table td {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  /* Lecture mobile rows: full width touch targets */
+  .sp-lecture-mobile-row {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .sp-btn-join {
+    min-height: 44px;
+    min-width: 44px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Dropdown select: touch target and RTL aware */
+  .sp-dropdown-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .sp-dropdown-select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    direction: rtl;
+  }
+
+  .sp-dropdown-select option {
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  /* Ensure no element exceeds viewport width */
+  * {
+    max-width: 100vw;
+  }
+}
+
+/* Tablet (701px - 900px): adjust position strip to 2 columns */
+@media (min-width: 701px) and (max-width: 900px) {
+  .sp-position-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sp-position-item:nth-child(2n) {
+    border-inline-end: 0;
+  }
+  .sp-position-item {
+    border-bottom: 1px solid var(--line);
+  }
+  .sp-position-item:nth-child(n + 3) {
+    border-bottom: 0;
+  }
+  .sp-position-item:last-child {
+    border-bottom: 0;
+  }
+
+  .sp-enrollment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
   }
 }

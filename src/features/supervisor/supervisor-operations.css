@@ -1,0 +1,535 @@
+/* ==========================================================================
+   TKA Egypt — Supervisor Operations Desk
+   Governed by 19-visual-system-contract.md and the Lead-Architect directive
+   of Nov 04, 2026. Operational desk styling — NOT a student profile.
+   Flat institutional style: 1px hairlines, no gradients, no glass,
+   no floating shadows, uniform SVG stroke icons.
+   ========================================================================== */
+
+.supervisor-operations-desk {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  margin: 0 auto;
+  overflow-x: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   1. MASTHEAD: Operational header (not a student profile card)
+   -------------------------------------------------------------------------- */
+
+.supervisor-masthead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 22px;
+  flex-wrap: wrap;
+  padding: 22px 24px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+  position: relative;
+}
+
+.supervisor-masthead::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: var(--blue);
+  border-radius: 8px 8px 0 0;
+}
+
+.supervisor-identity-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.supervisor-avatar-frame {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+}
+
+.supervisor-identity-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+}
+
+.supervisor-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: rgba(8, 70, 237, 0.08);
+  color: var(--blue);
+  border: 1px solid rgba(8, 70, 237, 0.2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.supervisor-identity-info h1 {
+  margin: 0;
+  font-family: var(--font-display, 'HostGrotesk', 'El Messiri', serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.supervisor-student-name {
+  margin: 0;
+  font-family: var(--font-display, 'HostGrotesk', 'El Messiri', serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.supervisor-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.supervisor-meta .sp-doc-tag {
+  font-family: var(--font-ui, 'Parkinsans', 'Readex Pro', sans-serif);
+  direction: ltr;
+  unicode-bidi: isolate;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+  font-size: 11px;
+  background: #f7f7f2;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 2px 8px;
+  color: var(--ink);
+}
+
+.supervisor-utility-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.supervisor-btn-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  min-width: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.supervisor-btn-tool:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+/* --------------------------------------------------------------------------
+   2. POSITION STRIP: KPI metrics (operational, not profile)
+   -------------------------------------------------------------------------- */
+
+.supervisor-position-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+  margin-top: 20px;
+  overflow: hidden;
+}
+
+.supervisor-position-item {
+  padding: 16px 20px;
+  border-inline-end: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.supervisor-position-item:last-child {
+  border-inline-end: 0;
+  border-bottom: 0;
+}
+
+.supervisor-position-item:nth-child(4n) {
+  border-inline-end: 0;
+}
+
+.supervisor-position-label {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.supervisor-position-value {
+  font-family: var(--font-ui, 'Parkinsans', 'Readex Pro', sans-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.supervisor-position-value.is-accent {
+  color: var(--blue);
+}
+
+.supervisor-position-note {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   3. RECORDS TABS: Operational tab system
+   -------------------------------------------------------------------------- */
+
+.supervisor-records {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 20px;
+}
+
+.supervisor-tabs-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  padding: 0 2px;
+}
+
+.supervisor-tab-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.supervisor-tab-button:hover {
+  color: var(--blue);
+}
+
+.supervisor-tab-button.active {
+  border-bottom-color: var(--blue);
+  color: var(--blue);
+}
+
+.supervisor-tab-content-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  padding: 24px;
+}
+
+.supervisor-tab-header {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.supervisor-tab-title {
+  margin: 0 0 4px;
+  font-family: var(--font-display, 'HostGrotesk', 'El Messiri', serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.supervisor-tab-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   4. DATA TABLES: Operational ledger tables
+   -------------------------------------------------------------------------- */
+
+.supervisor-data-table-wrap {
+  overflow-x: auto;
+}
+
+.supervisor-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  min-width: 620px;
+}
+
+.supervisor-data-table th,
+.supervisor-data-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  border-top: 0;
+  border-inline: 0;
+  font-size: 13px;
+}
+
+.supervisor-data-table th {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.supervisor-data-table td {
+  color: var(--ink);
+}
+
+.supervisor-data-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.supervisor-chip-approved {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  background: #f2faf7;
+  color: #0e9f6e;
+  border-color: rgba(14, 159, 110, 0.25);
+}
+
+/* --------------------------------------------------------------------------
+   5. NOTICE: Honest operational notice
+   -------------------------------------------------------------------------- */
+
+.supervisor-notice-honest {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.65;
+  margin-bottom: 20px;
+}
+
+.supervisor-notice-honest strong {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   6. MODALS: Flat institutional panels
+   -------------------------------------------------------------------------- */
+
+.supervisor-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(22, 28, 37, 0.45);
+}
+
+.supervisor-modal-card {
+  width: min(520px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.supervisor-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.supervisor-modal-header h3 {
+  margin: 0;
+  font-family: var(--font-display, 'HostGrotesk', 'El Messiri', serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.supervisor-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.supervisor-modal-close:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.supervisor-modal-title {
+  margin: 0;
+  font-family: var(--font-display, 'HostGrotesk', 'El Messiri', serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.supervisor-modal-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-family: inherit;
+}
+
+.supervisor-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+
+.supervisor-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 14px 20px;
+}
+
+.supervisor-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+
+.supervisor-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 14px 20px;
+}
+
+/* --------------------------------------------------------------------------
+   7. RESPONSIVE
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .supervisor-position-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .supervisor-position-item:nth-child(2n) {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .supervisor-position-item:nth-child(n + 3) {
+    border-bottom: 0;
+  }
+  .supervisor-position-item:last-child {
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .supervisor-operations-desk > header {
+    padding: 18px 16px 16px;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .supervisor-identity-group {
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .supervisor-identity-info h1 {
+    font-size: 20px;
+  }
+  .supervisor-meta {
+    justify-content: center;
+  }
+  .supervisor-utility-bar {
+    justify-content: center;
+    width: 100%;
+  }
+  .supervisor-position-strip {
+    grid-template-columns: 1fr;
+  }
+  .supervisor-position-item {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .supervisor-position-item:last-child {
+    border-bottom: 0;
+  }
+  .supervisor-data-table {
+    font-size: 12px;
+    min-width: 100%;
+  }
+  .supervisor-data-table th,
+  .supervisor-data-table td {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .supervisor-tab-button {
+    min-height: 46px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+}

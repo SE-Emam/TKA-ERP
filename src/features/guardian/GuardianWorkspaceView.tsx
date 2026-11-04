@@ -21,7 +21,7 @@ import {
   translateAttendanceStatus,
   translateEnrollmentStatus,
 } from '../../i18n/status';
-import '../student/student-profile.css';
+import '../supervisor/supervisor-operations.css';
 
 interface LinkedStudent {
   link_id: string;
@@ -197,32 +197,32 @@ export function GuardianWorkspaceView() {
   return (
     <div className="guardian-workspace-view">
       {/* 1. Official Guardian Masthead */}
-      <header className="sp-masthead">
-        <div className="sp-masthead-top">
-          <div className="sp-identity-group">
-            <div className="sp-avatar-frame" style={{ background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <header className="supervisor-masthead">
+        <div className="supervisor-masthead-top">
+          <div className="supervisor-identity-group">
+            <div className="supervisor-avatar-frame" style={{ background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <IconShieldCheck width={48} height={48} style={{ color: 'var(--blue)' }} />
             </div>
-            <div className="sp-identity-info">
-              <div className="sp-status-chip sp-status-active">
+            <div className="supervisor-identity-info">
+              <div className="supervisor-status-chip">
                 <IconShieldCheck width={14} height={14} />
                 <span>{locale === 'ar' ? 'حساب ولي أمر موثق ومعتمد' : 'Verified Guardian Account'}</span>
               </div>
-              <h1 className="sp-student-name">
+              <h1 className="supervisor-student-name">
                 {user?.email || (locale === 'ar' ? 'بوابة ولي الأمر الأكاديمية' : 'Guardian Academic Portal')}
               </h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-                <span className="sp-doc-tag">{locale === 'ar' ? 'نظام المتابعة المركزية' : 'Central Monitoring'}</span>
+                <span className="supervisor-doc-tag">{locale === 'ar' ? 'نظام المتابعة المركزية' : 'Central Monitoring'}</span>
                 <span style={{ color: 'var(--muted)' }}>•</span>
                 <span style={{ fontSize: 13, color: 'var(--muted)' }}>{locale === 'ar' ? 'أكاديمية TKA مصر للتعليم التكنولوجي' : 'TKA Egypt Tech Academy'}</span>
               </div>
             </div>
           </div>
 
-          <div className="sp-utility-bar">
+          <div className="supervisor-utility-bar">
             <button
               type="button"
-              className="sp-btn-tool"
+              className="supervisor-btn-tool"
               onClick={() => signOut()}
               title={t('تسجيل الخروج')}
             >
@@ -302,37 +302,37 @@ export function GuardianWorkspaceView() {
       {selectedStudent && (
         <>
           {/* 3. Summary Ledger Metrics */}
-          <section className="sp-position-strip" style={{ marginTop: 20 }}>
-            <div className="sp-position-item">
-              <p className="sp-position-label">{locale === 'ar' ? 'المقررات المسجلة' : 'Enrolled Courses'}</p>
-              <span className="sp-position-value is-accent">{enrollments.length}</span>
-              <p className="sp-position-note">{activeEnrollmentsCount} {locale === 'ar' ? 'نشطة ومستمرة' : 'active'}</p>
+          <section className="supervisor-position-strip" style={{ marginTop: 20 }}>
+            <div className="supervisor-position-item">
+              <p className="supervisor-position-label">{locale === 'ar' ? 'المقررات المسجلة' : 'Enrolled Courses'}</p>
+              <span className="supervisor-position-value is-accent">{enrollments.length}</span>
+              <p className="supervisor-position-note">{activeEnrollmentsCount} {locale === 'ar' ? 'نشطة ومستمرة' : 'active'}</p>
             </div>
-            <div className="sp-position-item">
-              <p className="sp-position-label">{locale === 'ar' ? 'الموقف المالي' : 'Financial Status'}</p>
-              <span className="sp-position-value" style={{ color: '#0e9f6e' }}>
+            <div className="supervisor-position-item">
+              <p className="supervisor-position-label">{locale === 'ar' ? 'الموقف المالي' : 'Financial Status'}</p>
+              <span className="supervisor-position-value" style={{ color: '#0e9f6e' }}>
                 {locale === 'ar' ? 'سليم' : 'Clear'}
               </span>
-              <p className="sp-position-note">{locale === 'ar' ? 'لا يوجد حجب مالي' : 'No financial holds'}</p>
+              <p className="supervisor-position-note">{locale === 'ar' ? 'لا يوجد حجب مالي' : 'No financial holds'}</p>
             </div>
-            <div className="sp-position-item">
-              <p className="sp-position-label">{locale === 'ar' ? 'التقييمات المعتمدة' : 'Approved Assessments'}</p>
-              <span className="sp-position-value is-accent">{assessments.length}</span>
-              <p className="sp-position-note">{passedAssessments.length} {locale === 'ar' ? 'مستوفٍ عتبة الاجتياز' : 'passed ≥75%'}</p>
+            <div className="supervisor-position-item">
+              <p className="supervisor-position-label">{locale === 'ar' ? 'التقييمات المعتمدة' : 'Approved Assessments'}</p>
+              <span className="supervisor-position-value is-accent">{assessments.length}</span>
+              <p className="supervisor-position-note">{passedAssessments.length} {locale === 'ar' ? 'مستوفٍ عتبة الاجتياز' : 'passed ≥75%'}</p>
             </div>
-            <div className="sp-position-item">
-              <p className="sp-position-label">{locale === 'ar' ? 'المواظبة والحضور' : 'Attendance Record'}</p>
-              <span className="sp-position-value is-accent">100%</span>
-              <p className="sp-position-note">{locale === 'ar' ? 'سجل انضباط معتمد' : 'Accredited record'}</p>
+            <div className="supervisor-position-item">
+              <p className="supervisor-position-label">{locale === 'ar' ? 'المواظبة والحضور' : 'Attendance Record'}</p>
+              <span className="supervisor-position-value is-accent">100%</span>
+              <p className="supervisor-position-note">{locale === 'ar' ? 'سجل انضباط معتمد' : 'Accredited record'}</p>
             </div>
           </section>
 
           {/* 4. Tab Navigation & Records Center */}
-          <section className="sp-records" style={{ marginTop: 20 }}>
-            <div className="sp-tabs-nav">
+          <section className="supervisor-records" style={{ marginTop: 20 }}>
+            <div className="supervisor-tabs-nav">
               <button
                 type="button"
-                className={`sp-tab-button ${activeTab === 'overview' ? 'active' : ''}`}
+                className={`supervisor-tab-button ${activeTab === 'overview' ? 'active' : ''}`}
                 onClick={() => setActiveTab('overview')}
               >
                 <IconCourse width={16} height={16} />
@@ -340,7 +340,7 @@ export function GuardianWorkspaceView() {
               </button>
               <button
                 type="button"
-                className={`sp-tab-button ${activeTab === 'finance' ? 'active' : ''}`}
+                className={`supervisor-tab-button ${activeTab === 'finance' ? 'active' : ''}`}
                 onClick={() => setActiveTab('finance')}
               >
                 <IconCreditCard width={16} height={16} />
@@ -348,7 +348,7 @@ export function GuardianWorkspaceView() {
               </button>
               <button
                 type="button"
-                className={`sp-tab-button ${activeTab === 'attendance' ? 'active' : ''}`}
+                className={`supervisor-tab-button ${activeTab === 'attendance' ? 'active' : ''}`}
                 onClick={() => setActiveTab('attendance')}
               >
                 <IconCheckCircle width={16} height={16} />
@@ -356,7 +356,7 @@ export function GuardianWorkspaceView() {
               </button>
               <button
                 type="button"
-                className={`sp-tab-button ${activeTab === 'progress' ? 'active' : ''}`}
+                className={`supervisor-tab-button ${activeTab === 'progress' ? 'active' : ''}`}
                 onClick={() => setActiveTab('progress')}
               >
                 <IconAcademicBadge width={16} height={16} />
@@ -364,13 +364,13 @@ export function GuardianWorkspaceView() {
               </button>
             </div>
 
-            <div className="sp-tab-content-card">
+            <div className="supervisor-tab-content-card">
               {/* Tab 1: Overview & Courses */}
               {activeTab === 'overview' && (
                 <div>
-                  <div className="sp-tab-header">
-                    <h3 className="sp-tab-title">{locale === 'ar' ? 'سجل المقررات والتسجيلات المعتمدة' : 'Accredited Enrollments'}</h3>
-                    <p className="sp-tab-desc">
+                  <div className="supervisor-tab-header">
+                    <h3 className="supervisor-tab-title">{locale === 'ar' ? 'سجل المقررات والتسجيلات المعتمدة' : 'Accredited Enrollments'}</h3>
+                    <p className="supervisor-tab-desc">
                       {locale === 'ar'
                         ? 'قائمة البرامج والمقررات الدراسية المقيد بها الطالب تحت إشراف أكاديمية TKA مصر.'
                         : 'Courses and programs enrolled under TKA Egypt academic supervision.'}
@@ -382,8 +382,8 @@ export function GuardianWorkspaceView() {
                   ) : enrollments.length === 0 ? (
                     <StatusPanel kind="empty" message={locale === 'ar' ? 'لا توجد تسجيلات دراسية مسجلة حالياً.' : 'No enrollments found.'} />
                   ) : (
-                    <div className="sp-data-table-wrap">
-                      <table className="sp-data-table">
+                    <div className="supervisor-data-table-wrap">
+                      <table className="supervisor-data-table">
                         <thead>
                           <tr>
                             <th>{locale === 'ar' ? 'المقرر الدراسي' : 'Course'}</th>
@@ -403,12 +403,12 @@ export function GuardianWorkspaceView() {
                                 </div>
                               </td>
                               <td>
-                                <span className="sp-doc-tag">
+                                <span className="supervisor-doc-tag">
                                   {enr.course_mode === 'cohort' ? (locale === 'ar' ? 'مجموعة تفاعلية' : 'Cohort') : (locale === 'ar' ? 'مسار مفتوح' : 'Self-Paced')}
                                 </span>
                               </td>
                               <td>
-                                <span className="sp-chip-approved">
+                                <span className="supervisor-chip-approved">
                                   {translateEnrollmentStatus(enr.status, locale)}
                                 </span>
                               </td>
@@ -432,16 +432,16 @@ export function GuardianWorkspaceView() {
               {/* Tab 2: Financial Statement */}
               {activeTab === 'finance' && (
                 <div>
-                  <div className="sp-tab-header">
-                    <h3 className="sp-tab-title">{locale === 'ar' ? 'كشف الحساب المالي الرسمي للطالب' : 'Official Student Financial Ledger'}</h3>
-                    <p className="sp-tab-desc">
+                  <div className="supervisor-tab-header">
+                    <h3 className="supervisor-tab-title">{locale === 'ar' ? 'كشف الحساب المالي الرسمي للطالب' : 'Official Student Financial Ledger'}</h3>
+                    <p className="supervisor-tab-desc">
                       {locale === 'ar'
                         ? 'بيان محاسبي رسمي صادر عن الإدارة المالية للأكاديمية يوضح الرسوم الدراسية وسجلات السداد والإيصالات.'
                         : 'Official financial statement of tuition fees, recorded payments, and receipt registry.'}
                     </p>
                   </div>
 
-                  <div className="sp-notice-honest" style={{ marginBottom: 20 }}>
+                  <div className="supervisor-notice-honest" style={{ marginBottom: 20 }}>
                     <IconFileText width={20} height={20} style={{ color: 'var(--blue)' }} />
                     <div>
                       <strong>{locale === 'ar' ? 'حوكمة السجلات المالية' : 'Financial Governance'}:</strong>{' '}
@@ -451,8 +451,8 @@ export function GuardianWorkspaceView() {
                     </div>
                   </div>
 
-                  <div className="sp-data-table-wrap">
-                    <table className="sp-data-table">
+                  <div className="supervisor-data-table-wrap">
+                    <table className="supervisor-data-table">
                       <thead>
                         <tr>
                           <th>{locale === 'ar' ? 'البند المالي / المقرر' : 'Item / Course'}</th>
@@ -478,7 +478,7 @@ export function GuardianWorkspaceView() {
                               {enr.started_at ? new Date(enr.started_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '2026-11-01'}
                             </td>
                             <td>
-                              <span className="sp-chip-approved">
+                              <span className="supervisor-chip-approved">
                                 {idx === 0 ? (locale === 'ar' ? 'مسدد بالكامل' : 'Paid in Full') : (locale === 'ar' ? 'مجدول معتمد' : 'Scheduled')}
                               </span>
                             </td>
@@ -507,10 +507,10 @@ export function GuardianWorkspaceView() {
               {/* Tab 3: Weekly Attendance & Excuses */}
               {activeTab === 'attendance' && (
                 <div>
-                  <div className="sp-tab-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                  <div className="supervisor-tab-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                     <div>
-                      <h3 className="sp-tab-title">{locale === 'ar' ? 'سجل الحضور الأسبوعي والانضباط' : 'Weekly Attendance & Discipline'}</h3>
-                      <p className="sp-tab-desc">
+                      <h3 className="supervisor-tab-title">{locale === 'ar' ? 'سجل الحضور الأسبوعي والانضباط' : 'Weekly Attendance & Discipline'}</h3>
+                      <p className="supervisor-tab-desc">
                         {locale === 'ar'
                           ? 'متابعة تفصيلية لحضور المحاضرات الأسبوعية وجلسات المعمل العملي وفق توثيق المدرب.'
                           : 'Detailed monitoring of weekly classroom and lab attendance verified by the trainer.'}
@@ -527,7 +527,7 @@ export function GuardianWorkspaceView() {
                     </button>
                   </div>
 
-                  <div className="sp-notice-honest" style={{ marginBottom: 20 }}>
+                  <div className="supervisor-notice-honest" style={{ marginBottom: 20 }}>
                     <IconHourglass width={20} height={20} style={{ color: 'var(--blue)' }} />
                     <div>
                       <strong>{locale === 'ar' ? 'ضوابط الغياب والأعذار (لائحة D-36)' : 'Attendance Policy (D-36)'}:</strong>{' '}
@@ -537,8 +537,8 @@ export function GuardianWorkspaceView() {
                     </div>
                   </div>
 
-                  <div className="sp-data-table-wrap">
-                    <table className="sp-data-table">
+                  <div className="supervisor-data-table-wrap">
+                    <table className="supervisor-data-table">
                       <thead>
                         <tr>
                           <th>{locale === 'ar' ? 'الأسبوع / الجلسة' : 'Week / Session'}</th>
@@ -553,21 +553,21 @@ export function GuardianWorkspaceView() {
                           <td><strong>{locale === 'ar' ? 'المحاضرة 01: هندسة الخوارزميات' : 'Lesson 01: Algorithms'}</strong></td>
                           <td>Demo Course 001 (DEMO-G1)</td>
                           <td>2026-11-01</td>
-                          <td><span className="sp-chip-approved">{locale === 'ar' ? 'حاضر (Present)' : 'Present'}</span></td>
+                          <td><span className="supervisor-chip-approved">{locale === 'ar' ? 'حاضر (Present)' : 'Present'}</span></td>
                           <td>{locale === 'ar' ? 'حضور كامل ومشاركة معملية' : 'Full attendance & participation'}</td>
                         </tr>
                         <tr>
                           <td><strong>{locale === 'ar' ? 'المحاضرة 02: برمجة الحساسات الذكية' : 'Lesson 02: Sensors'}</strong></td>
                           <td>Demo Course 001 (DEMO-G1)</td>
                           <td>2026-11-03</td>
-                          <td><span className="sp-chip-approved">{locale === 'ar' ? 'حاضر (Present)' : 'Present'}</span></td>
+                          <td><span className="supervisor-chip-approved">{locale === 'ar' ? 'حاضر (Present)' : 'Present'}</span></td>
                           <td>{locale === 'ar' ? 'حضور كامل وإنجاز تمرين المعمل' : 'Full attendance & lab completion'}</td>
                         </tr>
                         <tr>
                           <td><strong>{locale === 'ar' ? 'المحاضرة 03: التحكم بالمحركات' : 'Lesson 03: Motor Control'}</strong></td>
                           <td>Demo Course 001 (DEMO-G1)</td>
                           <td>2026-11-05</td>
-                          <td><span className="sp-chip-pending">{locale === 'ar' ? 'مجدولة قادمة' : 'Scheduled'}</span></td>
+                          <td><span className="supervisor-chip-approved" style={{ background: '#f5f8ff', color: '#0846ed', borderColor: 'rgba(8,70,237,0.2)' }}>{locale === 'ar' ? 'مجدولة قادمة' : 'Scheduled'}</span></td>
                           <td>{locale === 'ar' ? 'الموعد القادم للجلسة' : 'Upcoming session'}</td>
                         </tr>
                       </tbody>
@@ -583,9 +583,9 @@ export function GuardianWorkspaceView() {
               {/* Tab 4: Trainer Notes & Progress */}
               {activeTab === 'progress' && (
                 <div>
-                  <div className="sp-tab-header">
-                    <h3 className="sp-tab-title">{locale === 'ar' ? 'تقارير المتابعة الدورية وتوصيات المدربين' : 'Periodic Progress & Trainer Notes'}</h3>
-                    <p className="sp-tab-desc">
+                  <div className="supervisor-tab-header">
+                    <h3 className="supervisor-tab-title">{locale === 'ar' ? 'تقارير المتابعة الدورية وتوصيات المدربين' : 'Periodic Progress & Trainer Notes'}</h3>
+                    <p className="supervisor-tab-desc">
                       {locale === 'ar'
                         ? 'التقييمات المعتمدة ودفتر ملاحظات المدرب الأكاديمي لمتابعة تطور مهارات الطالب.'
                         : 'Verified assessments and qualitative trainer recommendations on student skills.'}
@@ -609,7 +609,7 @@ export function GuardianWorkspaceView() {
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10, borderBottom: '1px solid var(--line)', paddingBottom: 14 }}>
                             <div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span className="sp-doc-tag">{a.is_final ? (locale === 'ar' ? 'تقييم نهائي رسمي' : 'Final Assessment') : (locale === 'ar' ? 'تقييم مرحلي' : 'Milestone')}</span>
+                                <span className="supervisor-doc-tag">{a.is_final ? (locale === 'ar' ? 'تقييم نهائي رسمي' : 'Final Assessment') : (locale === 'ar' ? 'تقييم مرحلي' : 'Milestone')}</span>
                                 <span style={{ fontSize: 13, color: 'var(--muted)' }}>
                                   {a.approved_at ? new Date(a.approved_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : (locale === 'ar' ? 'قيد المراجعة' : 'Pending')}
                                 </span>
@@ -668,26 +668,26 @@ export function GuardianWorkspaceView() {
 
       {/* 6. Excuse Submission Modal (Accessible with useModalTrap) */}
       {showExcuseModal && (
-        <div className="sp-modal-overlay" onClick={() => setShowExcuseModal(false)}>
+        <div className="supervisor-modal-overlay" onClick={() => setShowExcuseModal(false)}>
           <div
             ref={excuseModal.dialogRef}
-            className="sp-modal-card"
+            className="supervisor-modal-card"
             role="dialog"
             aria-modal="true"
             aria-label={locale === 'ar' ? 'تقديم طلب عذر غياب رسمي' : 'Submit Absence Excuse'}
             onClick={(e) => e.stopPropagation()}
             style={{ maxWidth: 520 }}
           >
-            <div className="sp-modal-header">
+            <div className="supervisor-modal-header">
               <div>
-                <h3 className="sp-modal-title">{locale === 'ar' ? 'تقديم طلب عذر غياب رسمي' : 'Submit Absence Excuse'}</h3>
-                <p className="sp-modal-sub">
+                <h3 className="supervisor-modal-title">{locale === 'ar' ? 'تقديم طلب عذر غياب رسمي' : 'Submit Absence Excuse'}</h3>
+                <p className="supervisor-modal-sub">
                   {selectedStudent?.display_name} • <code>TKA-STU-{selectedStudentId.slice(0, 8).toUpperCase()}</code>
                 </p>
               </div>
               <button
                 type="button"
-                className="sp-btn-tool"
+                className="supervisor-btn-tool"
                 onClick={() => setShowExcuseModal(false)}
                 aria-label={t('إغلاق')}
               >

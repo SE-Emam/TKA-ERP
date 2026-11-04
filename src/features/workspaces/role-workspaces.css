@@ -31,5 +31,6 @@
 .role-table .table-empty-desc{font-size:12px;color:var(--muted);margin:0}
 .role-table .table-error-cell{padding:24px 20px;text-align:center;background:var(--danger-bg);color:var(--danger);font-size:13px;font-weight:600}
 .role-nav a:focus-visible,.role-table-scroll:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.primary-nav.open{z-index:50}
 @media(max-width:900px){.role-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.role-demo-notice{display:grid;gap:4px}.role-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.role-nav a{padding:8px;font-size:11px}.role-nav .role-return-link{margin-inline-start:0}.role-section{padding-top:30px}.role-cards{grid-template-columns:1fr;gap:9px}}
