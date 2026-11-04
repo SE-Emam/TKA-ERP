@@ -18,15 +18,19 @@
 
 .about-vm-title {
   margin: 18px 0 0;
-  font: 700 15px var(--font-ui);
-  color: var(--blue);
+  font: 700 20px var(--font-ui);
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 .about-vm-title .en {
-  margin-inline-start: 6px;
+  display: inline-block;
+  margin-inline-start: 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
+  letter-spacing: 0.14em;
+  translate: 0 -2px;
 }
 
 .about-vm .about-vm-copy {

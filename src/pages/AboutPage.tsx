@@ -93,7 +93,7 @@ export function AboutPage() {
       <section className="section wrap" aria-labelledby="about-vm-title">
         <p className="eyebrow eyebrow-blue">
           <span />
-          {isAr ? 'وجهة التزامنا' : 'VISION & MISSION'}
+          {isAr ? 'الرؤية والرسالة' : 'VISION & MISSION'}
         </p>
         <div>
           <h2 id="about-vm-title">
@@ -103,7 +103,7 @@ export function AboutPage() {
             <article className="program-card" aria-labelledby="about-vision-title">
               <h3 id="about-vision-title" className="about-vm-title">
                 {isAr ? 'رؤيتنا' : 'Our Vision'}
-                <span className="en">(Our Vision)</span>
+                <span className="en">{isAr ? 'OUR VISION' : 'رؤيتنا'}</span>
               </h3>
               <p className="about-vm-copy">
                 {isAr
@@ -114,7 +114,7 @@ export function AboutPage() {
             <article className="program-card" aria-labelledby="about-mission-title">
               <h3 id="about-mission-title" className="about-vm-title">
                 {isAr ? 'رسالتنا' : 'Our Mission'}
-                <span className="en">(Our Mission)</span>
+                <span className="en">{isAr ? 'OUR MISSION' : 'رسالتنا'}</span>
               </h3>
               <p className="about-vm-copy">
                 {isAr
