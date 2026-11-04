@@ -1,0 +1,155 @@
+/* About page feature-scoped styles (AboutPage.tsx only).
+   Reuses the shared design tokens and primitives from web/styles.css:
+   --blue / --deep / --ink / --muted / --paper / --line, --font-display (El Messiri),
+   .program-card, .about-values, .section, .wrap, .eyebrow.
+   Approved breakpoints only: ≤700px phone, ≤900px tablet, >900px desktop. */
+
+/* --- Vision & Mission cards --- */
+.about-vm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 36px;
+}
+
+.about-vm .program-card {
+  min-height: 0;
+}
+
+.about-vm-title {
+  margin: 18px 0 0;
+  font: 700 15px var(--font-ui);
+  color: var(--blue);
+}
+
+.about-vm-title .en {
+  margin-inline-start: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.about-vm .about-vm-copy {
+  max-width: none;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* --- Strategic objectives (reuse .about-values grid) --- */
+.about-page .about-values {
+  padding-bottom: 0;
+}
+
+/* --- CEO / Founder card --- */
+.about-ceo-card {
+  display: grid;
+  grid-template-columns: minmax(230px, 300px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 52px);
+  margin-top: 40px;
+  padding: clamp(20px, 3vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #fff;
+}
+
+.about-ceo-portrait {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 350px;
+  padding: 20px;
+  background: var(--blue);
+  border-radius: 16px;
+  color: #fff;
+}
+
+.about-ceo-portrait .about-ceo-mark {
+  color: #ffca37;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.about-ceo-portrait .about-ceo-initial {
+  margin: auto;
+  font: 700 clamp(120px, 11vw, 168px)/0.95 var(--font-display);
+  color: #fff;
+  text-align: center;
+}
+
+.about-ceo-portrait .about-ceo-since {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.about-ceo-quote {
+  margin: 0;
+  max-width: 620px;
+  font: 700 clamp(21px, 2.4vw, 29px)/1.55 var(--font-display);
+  color: var(--ink);
+}
+
+.about-ceo-body p {
+  max-width: 640px;
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.about-ceo-sign {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.about-ceo-sign .about-ceo-dash {
+  display: block;
+  width: 34px;
+  height: 2px;
+  background: #ffca37;
+}
+
+.about-ceo-name {
+  margin: 12px 0 0;
+  font: 700 clamp(20px, 2.2vw, 26px) var(--font-display);
+  color: var(--ink);
+}
+
+.about-ceo-role {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* --- Tablet (701–900px) --- */
+@media (max-width: 900px) {
+  .about-ceo-card {
+    grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+  }
+}
+
+/* --- Phone (≤700px) --- */
+@media (max-width: 700px) {
+  .about-vm {
+    grid-template-columns: 1fr;
+  }
+
+  .about-ceo-card {
+    grid-template-columns: 1fr;
+  }
+
+  .about-ceo-portrait {
+    min-height: 260px;
+    max-width: 320px;
+  }
+
+  .about-ceo-quote {
+    font-size: 20px;
+  }
+}
