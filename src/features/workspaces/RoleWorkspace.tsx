@@ -18,7 +18,7 @@ import { TrainerLessonsManager } from '../trainer/TrainerLessonsManager';
 import { StudentProfileDashboard } from '../student/StudentProfileDashboard';
 import { GuardianWorkspaceView } from '../guardian/GuardianWorkspaceView';
 import { SupervisorOperationsDesk } from '../supervisor/SupervisorOperationsDesk';
-import { IconUser } from '../student/icons';
+import { IconUser, IconLogout } from '../student/icons';
 import './role-workspaces.css';
 
 type WorkspaceRole = 'student' | 'trainer' | 'guardian' | 'supervisor';
@@ -795,56 +795,48 @@ export function RoleWorkspace() {
           <h1 id="role-page-title">{t(page.title)}</h1>
           <p>{t(page.description)}</p>
           {user && page.path !== '/student' && (
-            <div
-              className="role-user-profile-strip"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-                marginTop: 18,
-                paddingTop: 14,
-                borderTop: '1px solid rgba(255,255,255,0.15)',
-                flexWrap: 'wrap',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.95)' }}>
-                  <IconUser width={16} height={16} />
-                  <span>{user.email}</span>
-                </span>
-                <span
-                  className="badge"
-                  style={{
-                    background: 'rgba(255,255,255,0.18)',
-                    color: '#ffffff',
-                    border: '1px solid rgba(255,255,255,0.3)',
-                    padding: '2px 8px',
-                    borderRadius: 6,
-                    fontSize: 11,
-                    fontWeight: 700,
-                  }}
-                >
-                  {t(role.title)}
-                </span>
+            <section className="sp-hero-user-data sp-hero-user-data-role" aria-label={t('بيانات المستخدم في الهيدر')}>
+              <div className="sp-hero-user-row">
+                <div className="sp-hero-identity">
+                  <div className="sp-hero-avatar">
+                    <span className="sp-hero-avatar-fill" aria-hidden="true" />
+                    <span className="sp-hero-avatar-initials" style={{ display: 'block' }}>
+                      {user.email ? user.email.charAt(0).toUpperCase() : 'U'}
+                    </span>
+                    <span className="sp-hero-avatar-state" />
+                  </div>
+
+                  <div className="sp-hero-identity-info">
+                    <div className="sp-hero-name-row">
+                      <h2 className="sp-hero-student-name">{user.email}</h2>
+                      <span className="sp-hero-role-pill">{t(role.title)}</span>
+                    </div>
+                    <div className="sp-hero-enrollment-grid">
+                      <div className="sp-hero-enrollment-item">
+                        <span className="sp-hero-item-label">{locale === 'ar' ? 'الدور' : 'Role'}</span>
+                        <span className="sp-hero-item-value">{t(role.title)}</span>
+                      </div>
+                      <div className="sp-hero-enrollment-item">
+                        <span className="sp-hero-item-label">{locale === 'ar' ? 'المساحة' : 'Workspace'}</span>
+                        <span className="sp-hero-item-value">{t(page.title)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="sp-hero-utility">
+                  <button
+                    type="button"
+                    onClick={() => signOut()}
+                    className="sp-hero-util-btn sp-hero-util-btn-danger"
+                    title={locale === 'ar' ? 'تسجيل الخروج من الحساب' : 'Sign Out'}
+                  >
+                    <IconLogout width="16" height="16" />
+                    <span>{locale === 'ar' ? 'خروج' : 'Sign Out'}</span>
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => signOut()}
-                className="btn btn-sm"
-                style={{
-                  background: 'rgba(220,38,38,0.85)',
-                  color: '#ffffff',
-                  borderColor: 'transparent',
-                  minHeight: 30,
-                  padding: '0 12px',
-                  fontSize: 12,
-                }}
-                title={locale === 'ar' ? 'تسجيل الخروج من الحساب' : 'Sign Out'}
-              >
-                {locale === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}
-              </button>
-            </div>
+            </section>
           )}
         </div>
       </section>

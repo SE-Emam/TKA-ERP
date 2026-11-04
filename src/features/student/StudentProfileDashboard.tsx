@@ -498,58 +498,132 @@ export function StudentProfileDashboard() {
               : 'Accredited academic record, enrollment status, and direct access to interactive lectures.'}
           </p>
 
-          {/* Official Student Identity Card — integrated inside hero bottom strip */}
-          <section className="sp-masthead sp-masthead-hero-card" aria-label={isAr ? 'الملف الأكاديمي للطالب' : 'Student Academic Record'}>
-            <div className="sp-masthead-top">
-              <div className="sp-masthead-badge-row">
-                <span className="sp-doc-badge">{isAr ? 'بطاقة طالب معتمدة' : 'Official Student Card'}</span>
-                <span className="sp-status-chip sp-status-present">
-                  <span className="sp-status-dot" aria-hidden="true" />
-                  {courses[0]?.rawStatus
-                    ? translateEnrollmentStatus(courses[0].rawStatus, locale)
-                    : (isAr ? 'قيد نشط ومفعل' : 'Active Enrollment')}
-                </span>
-              </div>
-              <div className="sp-utility-bar">
-                {/* Notifications: real ledger rows from public.notifications */}
-                <button
-                  type="button"
-                  className="sp-util-btn"
-                  onClick={() => setNotifOpen((open) => !open)}
-                  aria-expanded={notifOpen}
-                  aria-haspopup="dialog"
-                  aria-label={isAr ? 'سجل الإشعارات' : 'Notifications Log'}
-                  ref={notifButtonRef}
-                >
-                  <IconBell width="18" height="18" />
-                  <span>{isAr ? 'الإشعارات' : 'Alerts'}</span>
-                  {notifications.length > 0 && (
-                    <span className="sp-util-count">{notifications.length}</span>
+          {/* User identity data organized directly inside the blue hero (no white card) */}
+          <section className="sp-hero-user-data" aria-label={isAr ? 'بيانات المستخدم في الهيدر' : 'User data in hero'}>
+            <div className="sp-hero-user-row">
+              {/* Avatar + Identity on left (RTL-aware) */}
+              <div className="sp-hero-identity">
+                <div className="sp-hero-avatar">
+                  {avatarPreview ? (
+                    <img className="sp-hero-avatar-img" src={avatarPreview} alt={profileName || (isAr ? 'الصورة الشخصية' : 'Profile photo')} />
+                  ) : (
+                    <span className="sp-hero-avatar-fill" aria-hidden="true" />
                   )}
-                </button>
+                  <span className="sp-hero-avatar-initials" style={avatarPreview ? { display: 'none' } : undefined}>
+                    {avatarInitials || (isAr ? 'ط' : 'S')}
+                  </span>
+                  <span className="sp-hero-avatar-state" title={isAr ? 'حساب منتظم مفعّل' : 'Regular active account'} />
+                  <button
+                    type="button"
+                    className="sp-avatar-edit"
+                    onClick={() => { setAvatarOpen(true); setNotifOpen(false); }}
+                    aria-haspopup="dialog"
+                    aria-label={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
+                    title={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
+                    style={{ position: 'absolute', bottom: 0, insetInlineStart: 0, zIndex: 3 }}
+                  >
+                    <IconCamera width="13" height="13" />
+                  </button>
+                </div>
 
-                {/* Account settings modal trigger */}
-                <button
-                  type="button"
-                  className="sp-util-btn"
-                  onClick={() => { setSettingsOpen(true); setNotifOpen(false); }}
-                  aria-haspopup="dialog"
-                  aria-label={isAr ? 'إعدادات الحساب النشط' : 'Account Settings'}
-                >
-                  <IconSettings width="18" height="18" />
-                  <span>{isAr ? 'الإعدادات' : 'Settings'}</span>
-                </button>
+                <div className="sp-hero-identity-info">
+                  <div className="sp-hero-name-row">
+                    <h2 className="sp-hero-student-name">{profileName || (isAr ? 'طالب: TKA مصر' : 'TKA Student')}</h2>
+                    <span className="sp-hero-role-pill">{isAr ? 'طالب مقيد' : 'Enrolled Student'}</span>
+                  </div>
+                  <div className="sp-hero-enrollment-grid">
+                    <div className="sp-hero-enrollment-item">
+                      <span className="sp-hero-item-label">{isAr ? 'الرقم الأكاديمي' : 'Academic No.'}</span>
+                      <span className="sp-hero-item-value sp-hero-doc-tag">{academicCode}</span>
+                    </div>
+                    <div className="sp-hero-enrollment-item">
+                      <span className="sp-hero-item-label">{isAr ? 'حالة القيد' : 'Enrollment Status'}</span>
+                      <span className="sp-hero-item-value sp-hero-status-val">
+                        <span className="sp-hero-status-dot" aria-hidden="true" />
+                        {courses[0]?.rawStatus
+                          ? translateEnrollmentStatus(courses[0].rawStatus, locale)
+                          : (isAr ? 'نشط ومسجل' : 'Active & Enrolled')}
+                      </span>
+                    </div>
+                    <div className="sp-hero-enrollment-item">
+                      <span className="sp-hero-item-label">{isAr ? 'مسار التخصص' : 'Specialization Track'}</span>
+                      <span className="sp-hero-item-value">
+                        {trackTitle || courses[0]?.programTitle || courses[0]?.title || (isAr ? 'برنامج تكنولوجيا معتمد' : 'Accredited Technology Program')}
+                      </span>
+                    </div>
+                    <div className="sp-hero-enrollment-item">
+                      <span className="sp-hero-item-label">{isAr ? 'المجموعة والفصل' : 'Group & Level'}</span>
+                      <span className="sp-hero-item-value">
+                        {groupCode ? `Tech Makers — ${groupCode}` : '—'}
+                        {levelName ? ` • ${isAr ? 'المستوى' : 'Level'}: ${levelName}` : ''}
+                      </span>
+                    </div>
+                    <div className="sp-hero-enrollment-item">
+                      <span className="sp-hero-item-label">{isAr ? 'تاريخ الالتحاق' : 'Enrollment Date'}</span>
+                      <span className="sp-hero-item-value">{fmtDate(startedAt)}</span>
+                    </div>
+                    {user?.email && (
+                      <div className="sp-hero-enrollment-item">
+                        <span className="sp-hero-item-label">{isAr ? 'البريد الرسمي' : 'Official Email'}</span>
+                        <span className="sp-hero-item-value sp-hero-inline-mail" dir="ltr">
+                          <IconMail width="14" height="14" />
+                          <span>{user.email}</span>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
 
-                {/* Sign out */}
-                <button
-                  type="button"
-                  className="sp-util-btn sp-util-btn-danger"
-                  onClick={() => signOut()}
-                  aria-label={isAr ? 'تسجيل الخروج من الحساب' : 'Sign Out'}
-                >
-                  <IconLogout width="18" height="18" />
-                  <span>{isAr ? 'خروج' : 'Sign Out'}</span>
-                </button>
+              {/* Utility actions on right (RTL-aware) */}
+              <div className="sp-hero-utility">
+                <div className="sp-hero-badge-row">
+                  <span className="sp-hero-doc-badge">{isAr ? 'بطاقة طالب معتمدة' : 'Official Student Card'}</span>
+                  <span className="sp-hero-status-chip sp-hero-status-present">
+                    <span className="sp-hero-status-dot" aria-hidden="true" />
+                    {courses[0]?.rawStatus
+                      ? translateEnrollmentStatus(courses[0].rawStatus, locale)
+                      : (isAr ? 'قيد نشط ومفعل' : 'Active Enrollment')}
+                  </span>
+                </div>
+                <div className="sp-hero-util-bar">
+                  <button
+                    type="button"
+                    className="sp-hero-util-btn"
+                    onClick={() => setNotifOpen((open) => !open)}
+                    aria-expanded={notifOpen}
+                    aria-haspopup="dialog"
+                    aria-label={isAr ? 'سجل الإشعارات' : 'Notifications Log'}
+                    ref={notifButtonRef}
+                  >
+                    <IconBell width="18" height="18" />
+                    <span>{isAr ? 'الإشعارات' : 'Alerts'}</span>
+                    {notifications.length > 0 && (
+                      <span className="sp-hero-util-count">{notifications.length}</span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="sp-hero-util-btn"
+                    onClick={() => { setSettingsOpen(true); setNotifOpen(false); }}
+                    aria-haspopup="dialog"
+                    aria-label={isAr ? 'إعدادات الحساب النشط' : 'Account Settings'}
+                  >
+                    <IconSettings width="18" height="18" />
+                    <span>{isAr ? 'الإعدادات' : 'Settings'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="sp-hero-util-btn sp-hero-util-btn-danger"
+                    onClick={() => signOut()}
+                    aria-label={isAr ? 'تسجيل الخروج من الحساب' : 'Sign Out'}
+                  >
+                    <IconLogout width="18" height="18" />
+                    <span>{isAr ? 'خروج' : 'Sign Out'}</span>
+                  </button>
+                </div>
 
                 {notifOpen && (
                   <div
@@ -601,81 +675,6 @@ export function StudentProfileDashboard() {
                     </div>
                   </div>
                 )}
-              </div>
-            </div>
-
-            <div className="sp-masthead-body">
-              {/* Official 96px identity frame with inline camera editing */}
-              <div className="sp-avatar-wrapper">
-                {avatarPreview ? (
-                  <img className="sp-avatar-image" src={avatarPreview} alt={profileName || (isAr ? 'الصورة الشخصية' : 'Profile photo')} />
-                ) : (
-                  <span className="sp-avatar-fill" aria-hidden="true" />
-                )}
-                <span className="sp-avatar-initials" style={avatarPreview ? { display: 'none' } : undefined}>
-                  {avatarInitials || (isAr ? 'ط' : 'S')}
-                </span>
-                <span className="sp-avatar-state" title={isAr ? 'حساب منتظم مفعّل' : 'Regular active account'} />
-                <button
-                  type="button"
-                  className="sp-avatar-edit"
-                  onClick={() => { setAvatarOpen(true); setNotifOpen(false); }}
-                  aria-haspopup="dialog"
-                  aria-label={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
-                  title={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
-                >
-                  <IconCamera width="15" height="15" />
-                </button>
-              </div>
-
-              {/* Official enrollment record */}
-              <div className="sp-info-block">
-                <div className="sp-name-row">
-                  <h2 className="sp-student-name">{profileName || (isAr ? 'طالب: TKA مصر' : 'TKA Student')}</h2>
-                  <span className="sp-role-pill">{isAr ? 'طالب مقيد' : 'Enrolled Student'}</span>
-                </div>
-
-                <div className="sp-enrollment-grid">
-                  <div className="sp-enrollment-item">
-                    <span className="sp-item-label">{isAr ? 'الرقم الأكاديمي' : 'Academic No.'}</span>
-                    <span className="sp-item-value sp-doc-tag">{academicCode}</span>
-                  </div>
-                  <div className="sp-enrollment-item">
-                    <span className="sp-item-label">{isAr ? 'حالة القيد' : 'Enrollment Status'}</span>
-                    <span className="sp-item-value sp-status-val">
-                      <span className="sp-status-dot" aria-hidden="true" />
-                      {courses[0]?.rawStatus
-                        ? translateEnrollmentStatus(courses[0].rawStatus, locale)
-                        : (isAr ? 'نشط ومسجل' : 'Active & Enrolled')}
-                    </span>
-                  </div>
-                  <div className="sp-enrollment-item">
-                    <span className="sp-item-label">{isAr ? 'مسار التخصص' : 'Specialization Track'}</span>
-                    <span className="sp-item-value">
-                      {trackTitle || courses[0]?.programTitle || courses[0]?.title || (isAr ? 'برنامج تكنولوجيا معتمد' : 'Accredited Technology Program')}
-                    </span>
-                  </div>
-                  <div className="sp-enrollment-item">
-                    <span className="sp-item-label">{isAr ? 'المجموعة والفصل' : 'Group & Level'}</span>
-                    <span className="sp-item-value">
-                      {groupCode ? `Tech Makers — ${groupCode}` : '—'}
-                      {levelName ? ` • ${isAr ? 'المستوى' : 'Level'}: ${levelName}` : ''}
-                    </span>
-                  </div>
-                  <div className="sp-enrollment-item">
-                    <span className="sp-item-label">{isAr ? 'تاريخ الالتحاق' : 'Enrollment Date'}</span>
-                    <span className="sp-item-value">{fmtDate(startedAt)}</span>
-                  </div>
-                  {user?.email && (
-                    <div className="sp-enrollment-item">
-                      <span className="sp-item-label">{isAr ? 'البريد الرسمي' : 'Official Email'}</span>
-                      <span className="sp-item-value sp-inline-mail">
-                        <IconMail width="14" height="14" />
-                        <span dir="ltr">{user.email}</span>
-                      </span>
-                    </div>
-                  )}
-                </div>
               </div>
             </div>
           </section>

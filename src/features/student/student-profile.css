@@ -48,13 +48,393 @@
 }
 
 .sp-masthead-hero-card {
-  margin-top: 24px;
-  margin-bottom: 0;
-  background: #ffffff;
-  color: var(--ink);
+  /* Removed white card — hero user data now rendered directly on blue background */
+  display: none;
+}
+
+/* ==========================================================================
+   HERO USER DATA (blue background, no white card)
+   Organizes user identity directly inside .page-banner.role-banner
+   RTL/LTR aware — works on desktop, tablet, mobile
+   ========================================================================== */
+
+.sp-hero-user-data {
+  margin-top: 28px;
+  padding: 22px 24px 20px;
   border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+}
+
+.sp-hero-user-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.sp-hero-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+  min-width: 260px;
+}
+
+.sp-hero-avatar {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.sp-hero-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sp-hero-avatar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.sp-hero-avatar-initials {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display, 'HostGrotesk', 'El Messiri', serif);
+  font-size: 28px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.sp-hero-avatar-state {
+  position: absolute;
+  bottom: 2px;
+  inset-inline-end: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #0e9f6e;
+  border: 2px solid rgba(8, 70, 237, 0.4);
+  z-index: 2;
+}
+
+.sp-hero-identity-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.sp-hero-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.sp-hero-student-name {
+  margin: 0;
+  font-family: var(--font-display, 'HostGrotesk', 'El Messiri', serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.sp-hero-role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sp-hero-enrollment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.sp-hero-enrollment-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sp-hero-item-label {
+  display: inline-block;
+  min-width: 110px;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sp-hero-item-value {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.sp-hero-doc-tag {
+  font-family: var(--font-ui, 'Parkinsans', 'Readex Pro', sans-serif);
+  direction: ltr;
+  unicode-bidi: isolate;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.sp-hero-status-val {
+  color: #0e9f6e;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sp-hero-status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+
+.sp-hero-inline-mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Utility bar on right */
+.sp-hero-utility {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 220px;
+}
+
+.sp-hero-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sp-hero-doc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.95);
+  letter-spacing: 0.02em;
+}
+
+.sp-hero-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(14, 159, 110, 0.15);
+  color: #a7f3d0;
+  border: 1px solid rgba(14, 159, 110, 0.35);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sp-hero-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-inline-end: 6px;
+}
+
+.sp-hero-util-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sp-hero-util-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.sp-hero-util-btn:hover {
+  border-color: #ffffff;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.sp-hero-util-btn-danger {
+  color: #fca5a5;
+}
+
+.sp-hero-util-btn-danger:hover {
+  border-color: #fca5a5;
+  color: #fca5a5;
+  background: rgba(250, 127, 127, 0.12);
+}
+
+.sp-hero-util-count {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ==========================================================================
+   RESPONSIVE — Hero user data
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .sp-hero-user-data {
+    margin-top: 20px;
+    padding: 18px 16px 16px;
+  }
+
+  .sp-hero-user-row {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sp-hero-identity {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    min-width: auto;
+  }
+
+  .sp-hero-name-row {
+    justify-content: center;
+  }
+
+  .sp-hero-enrollment-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .sp-hero-enrollment-item {
+    justify-content: center;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sp-hero-item-label {
+    min-width: 0;
+    text-align: left;
+  }
+
+  .sp-hero-item-value {
+    text-align: left;
+  }
+
+  .sp-hero-utility {
+    min-width: auto;
+    width: 100%;
+  }
+
+  .sp-hero-util-bar {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .sp-hero-user-data {
+    margin-top: 16px;
+    padding: 16px 14px 14px;
+    border-radius: 8px;
+  }
+
+  .sp-hero-avatar {
+    width: 72px;
+    height: 72px;
+  }
+
+  .sp-hero-avatar-initials {
+    font-size: 24px;
+  }
+
+  .sp-hero-student-name {
+    font-size: 20px;
+  }
+
+  .sp-hero-enrollment-grid {
+    font-size: 11px;
+  }
+
+  .sp-hero-item-label {
+    font-size: 10px;
+  }
+
+  .sp-hero-util-btn {
+    min-height: 40px;
+    min-width: 40px;
+    font-size: 11px;
+  }
+
+  .sp-hero-util-btn span {
+    font-size: 11px;
+  }
 }
 
 .sp-masthead-badge-row {

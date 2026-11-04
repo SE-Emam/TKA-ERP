@@ -165,65 +165,29 @@ export function SupervisorOperationsDesk() {
 
   return (
     <div className="supervisor-operations-desk">
-      {/* 1. Masthead & Authority Header */}
-      <header className="supervisor-masthead">
-        <div className="supervisor-masthead-top">
-          <div className="supervisor-identity-group">
-            <div className="supervisor-avatar-frame" style={{ background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <IconShieldCheck width={48} height={48} style={{ color: 'var(--blue)' }} />
-            </div>
-            <div className="supervisor-identity-info">
-              <div className="supervisor-status-chip">
-                <IconShieldCheck width={14} height={14} />
-                <span>{locale === 'ar' ? 'مشرف أكاديمي وتشغيلي معتمد' : 'Certified Academic Supervisor'}</span>
-              </div>
-              <h1 className="supervisor-student-name">
-                {user?.email || (locale === 'ar' ? 'مكتب المشرف الأكاديمي' : 'Supervisor Operations Desk')}
-              </h1>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-                <span className="supervisor-doc-tag">{locale === 'ar' ? 'وحدة الرقابة والتدقيق الأكاديمي' : 'Academic Audit Unit'}</span>
-                <span style={{ color: 'var(--muted)' }}>•</span>
-                <span style={{ fontSize: 13, color: 'var(--muted)' }}>{locale === 'ar' ? 'إدارة البرامج والمجموعات المعتمدة' : 'Accredited Programs Administration'}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="supervisor-utility-bar">
-            <button
-              type="button"
-              className="supervisor-btn-tool"
-              onClick={() => signOut()}
-              title={t('تسجيل الخروج')}
-            >
-              <IconUser width={16} height={16} />
-              <span>{t('خروج')}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Active Grants Strip */}
-        <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
-              {locale === 'ar' ? 'التفويضات التشغيلية النشطة (Grants):' : 'Active Operational Grants:'}
-            </span>
-            {grants.length > 0 ? (
-              grants.map((g) => (
-                <span key={g.id} className="supervisor-doc-tag" style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}>
-                  <code>{g.permission_key}</code> ({g.scope_type}: {g.scope_id ? g.scope_id.slice(0, 8) : 'All'})
-                </span>
-              ))
-            ) : (
-              <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-                {locale === 'ar' ? 'تفويض عام مراجع' : 'General Scoped'}
-              </span>
-            )}
-          </div>
-          <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-            {locale === 'ar' ? 'حساب خاضع لحوكمة الأمان وRLS الخادمية' : 'Governed by server RLS'}
+      {/* 1. Active Operational Grants Bar (lean, no white card) */}
+      <div className="supervisor-grants-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '12px 16px', background: 'var(--paper)', border: '1px solid var(--line)', borderRadius: 8, marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <IconShieldCheck width={18} height={18} style={{ color: 'var(--blue)' }} />
+          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
+            {locale === 'ar' ? 'التفويضات التشغيلية النشطة (Grants):' : 'Active Operational Grants:'}
           </span>
+          {grants.length > 0 ? (
+            grants.map((g) => (
+              <span key={g.id} className="supervisor-doc-tag" style={{ background: '#ffffff', border: '1px solid var(--line)' }}>
+                <code>{g.permission_key}</code> ({g.scope_type}: {g.scope_id ? g.scope_id.slice(0, 8) : 'All'})
+              </span>
+            ))
+          ) : (
+            <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+              {locale === 'ar' ? 'تفويض عام مراجع' : 'General Scoped'}
+            </span>
+          )}
         </div>
-      </header>
+        <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+          {locale === 'ar' ? 'حساب خاضع لحوكمة الأمان وRLS الخادمية' : 'Governed by server RLS'}
+        </span>
+      </div>
 
       {actionNotice && (
         <div style={{ marginTop: 20 }}>
