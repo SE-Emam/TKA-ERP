@@ -22,11 +22,25 @@ Three governing rules:
 
 ## 2. التسجيل حسب المهمة فقط (لا هوية دائمة ولا نطاق مفتوح)
 
-التسجيل ليس بطاقة عازمة للمساهم؛ التسجيل يحدث **لكل مهمة/حزمة** على حدة، ويحمل فقط ما تحتاجه المهمة:
+التسجيل يحدث **لكل مهمة/حزمة** على حدة، ويحمل فقط ما تحتاجه المهمة. هذا الجدول يمثّل **الحالة العملية الحالية** — متعة والكشف الفعلي لا من أذن أحد:
 
-| المهمة / الحزمة | النطاق الدقيق للملفات | الفرع / Worktree | من سجّل المهمة | الحالة |
+| المهمة / الحزمة | النطاق الدقيق للملفات (مسترجع من السجل) | الفرع / Worktree | من سجّل المهمة | الحالة عند آخر تعديل (السلطة العليا للتأكيد هي المالك) |
 |---|---|---|---|---|
-| `<PKG-id>` | `<paths>` | `<branch-or-worktree>` | `<contributor>` | `<active\|done\|blocked>` |
+| `[26-WP-HEADER-PANEL-COMPACT]` | `src/styles/workspace-header.css` (جديد) · `src/app/App.tsx` · `src/features/student/StudentProfileDashboard.tsx` · `src/features/workspaces/RoleWorkspace.tsx` · `17-visual-baseline.sha256` · `tests/verify-mobile-header-actions.ts` | `main` (شجرة موحدة — عمل قيد التنفيذ) | الوكيل المُنفّذ لسجل `[26-WP-HEADER-*]` | مفتوح حسب السجل · البوابات لم تُراجع من كاتب الجدول |
+| `[26-WP-HEADER-ALL-PAGES-HAMBURGER]` | نفس السلسلة السابقة (`App.tsx`, `workspace-header.css`) — يشترك بها | `main` | نفس الوكيل | مفتوح حسب السجل |
+| `[26-WP-HEADER-MOBILE-ACTIONS-TABLET-PHONE]` | `src/styles/workspace-header.css` · `src/app/App.tsx` · `src/features/student/StudentProfileDashboard.tsx` · `src/features/workspaces/RoleWorkspace.tsx` · `17-visual-baseline.sha256` · `tests/verify-mobile-header-actions.ts` | `main` | نفس الوكيل | مفتوح حسب السجل |
+| `[26-WP-UNIFIED-FOOTER-ALL-PAGES]` | `src/app/App.tsx` · `17-visual-baseline.sha256` · `.impeccable/evidence/unified-footer-2026-11-04/` | `main` | نفس الوكيل | مفتوح حسب السجل |
+| `[26-WP-WORKSPACE-COMPACT-FOOTER]` | ملفات تشمل الفوتر المدمج للمساحات العاملة (تُنتزع بالكامل من السجل عند التسليم النهائي — الملف لم يُفتح كاملًا لدقة السطور في هذا الجدول) | `main` | نفس الوكيل | مفتوح حسب السجل |
+| `[26-WP-TECH-MAKERS-PAGE]` | `src/app/publicPages.tsx` (وفق سجل التسليم: لا ملف آخر) | `main` | الوكيل المُنفّذ لـ`[26-WP-TECH-MAKERS-PAGE]` | مفتوح حسب السجل |
+| `[26-WP-TECH-MAKERS-STATIC-PAGE]` | `web/pages.js` + أي إعادة حساب بصمة مرتبطة | `main` | الوكيل المُنفّذ لذلك الصفحة | مفتوح حسب السجل (التوثيق يذكر «إذن المالك لملف واحد» — يتأكد المالك) |
+| `[26-WP-ABOUT-PAGE-REFINEMENTS]` | `src/pages/AboutPage.tsx` · `src/pages/about-page.css` · `.impeccable/evidence/about-page-2026-11-04-refined/` | `main` | الوكيل المُنفّذ لمجموعة صفحة من نحن | مفتوح حسب السجل |
+| `[29-ABOUT-PAGE-REMOVE-INDICATORS]` | `src/pages/AboutPage.tsx` · `src/pages/about-page.css` · `17-visual-baseline.sha256` | `main` | نفس المجموعة | مفتوح حسب السجل |
+| `[30-ABOUT-PAGE-REFINEMENTS-V2]` | `src/pages/AboutPage.tsx` · `src/pages/about-page.css` | `main` | نفس المجموعة | مفتوح حسب السجل |
+| `[31-ABOUT-PAGE-CENTER-STORY]` | `src/pages/about-page.css` | `main` | نفس المجموعة | مفتوح حسب السجل |
+| `[32-ABOUT-PAGE-MOBILE-CALLOUT-SCALING]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-page-2026-11-04-refined/50-53*.png`) | `main` | نفس المجموعة | مفتوح حسب السجل |
+| `[33-PROGRAMS-COMPACT-FOOTER-AND-TRANSPARENT-MOBILE-ICONS]` | `src/app/App.tsx` · `src/styles/workspace-header.css` · `17-visual-baseline.sha256` | `main` | الوكيل المُنفّذ لذلك الحزمة | مفتوح حسب السجل |
+| `[28-WP-5]` **مُنجز** | `src/hooks/useModalTrap.ts` · `src/features/admin/AdminWorkspace.tsx` · `src/features/admissions/AdmissionsActionManager.tsx` · `src/features/finance/*` (2 ملفات) · `src/features/trainer/*` (3 ملفات) · `src/features/workspaces/RoleWorkspace.tsx` · `src/app/App.tsx` · `17-visual-baseline.sha256` · `.impeccable/evidence/28-wp5/` · `20-agent-execution-ledger.md` | `main` (ملتزم: `34145d6`, `bb2722b`) | هذا الوكيل | **مغلق** — بواباته محققة ومسجلة |
+| `[28-PUBLIC-HERO-SIZING]` **مُنجز** | `web/styles.css` · `17-visual-baseline.sha256` · `.impeccable/evidence/public-hero-sizing-2026-11-04/` | `main` (ملتزم: `768cdd4`, `ae3a296`) | هذا الوكيل | **مغلق** — البصمة أعيد حسابها بالإذن الملزمة بالملف |
 
 القواعد:
 1. **لا تسجيل عام بالمستقبل**؛ كل حزمة لها صفها أو لا وجود لها.
@@ -35,6 +49,7 @@ Three governing rules:
 4. انتهاء المهمة = إقفال الصف وتسوية البصمة والالتزام — التسجيل يُغلق ولا يرحل معه.
 5. تغيير النطاق داخل المهمة = تحديث الصف (نفس آلية التسجيل)، لا نطاق مفتوح عام.
 6. لا نسمّي أحدًا خارج نطاقه ولا ننقل مسؤوليات من غير علم صاحبها.
+7. **التحرير الحالي للجدول**: السطور أعلاه مسترجعة من `20-agent-execution-ledger.md` (do not trust as verified births). **كُل سطر مفتوح يجب أن يُغلق عمَلاً فعلياً ببوابات خضراء مُلصقة قبل إقفاله هنا**؛ وأي سطر «مسترجع» من السجل بحاجة لتحديث حالة إن لزم.
 
 ## 3. العزل: `worktree` أو فرع مستقل (العزل أهم من سرعة التسليم)
 
