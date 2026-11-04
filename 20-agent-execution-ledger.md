@@ -1298,3 +1298,20 @@
 
 **BLOCKERS**  
 لا يوجد — هذه الحزمة إغلاق نهائي من هيرو صفحة «من نحن». للمكفوفين/التحكيم الجمالي لصفحات أخرى تحت هذه الحزمة، يطلب القسم المعني تفويضًا صريحًا من المالك.
+
+### [36-ABOUT-HERO-EYEBROW-CTA — COMMITTED 8ff57f9] — إزالة عنصر «عن TKA EGYPT» وتصغير زر الاستكشاف التفاعلي
+
+**RESULT**  
+- استجابةً لتوجيه المالك: حُذفت قطعة الوسام (Eyebrow) «عن TKA EGYPT / ABOUT TKA EGYPT» أعلى عنوان الهيرو في صفحة من نحن (RTL+LTR — عربي وإنجليزي)، يصبح الـH1 هو أول عنصر.
+- الزر «استكشف برامجنا / Explore our programs» مصغّر ويتجاوب عبر نقاط التوقف الثلاث المعتمدة:
+  - ديسكتوب >900px: `min-height 44px` · `font-size 12px` · `padding 0 16px` · ردّف (gap) 10px · نصف قطر `8px`.
+  - تابلت ≤900px: `min-height 40px` · `font-size 11.5px` · `padding 0 14px` · ردّف 8px.
+  - هاتف ≤700px: `min-height 36px` · `font-size 11px` · `padding 0 12px` · ردّف 7px.
+- دون أي تغيير بلون/خط/هوية — فقط مقاييس، في CSS الميزة (`src/pages/about-page.css`)، وليس عبر `web/styles.css` المحمي.
+
+**VALIDATION** (تشغيل حقيقي على الشجرة العاملة)  
+1. `npm run build` ➔ exit 0 (`✓ built in ~0.84s`).
+2. Chromium الحقيقي: h1 واحد في كل العروض · `.hero p.eyebrow` عددها 0 في /ar و /en · التابلت 800px (>900 clamp): `min-height 40px` محسوب · 390px: `min-height 36px` محسوب · 1440px: `min-height 44px` محسوب — أدلة في `.impeccable/evidence/about-hero-cta-2026-11-05/` (6 لقطات).
+
+**BLOCKERS**  
+لا يوجد. تحسينات مستقبلية على الهيرو تحتاج تصريحات أخرى لك بملفاتها.
