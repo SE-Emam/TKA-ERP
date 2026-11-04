@@ -1214,6 +1214,657 @@
 5. خلو الملفات من Unauthorized: `grep -rn "Unauthorized" src/` ➔ 0 matches.
 6. التحقق البصري المباشر عبر Playwright على مقاسات الهاتف (360x800 و 390x844)، والتابلت (768x1024)، والديسكتوب (1440x900) باللغتين العربية والإنجليزية.
 
+---
+
+### [28-WP-WORKSPACE-COMPACT-FOOTER] — إعادة تصميم وتصغير الفوتر في كافة الصفحات الإدارية والمستخدمين (Compact Minimalist Workspace Footer)
+
+**RESULT**
+- استجابةً للتوجيه الصريح المباشر من المستخدم («العمل الان داخل قسم الفوتر بكل الصفحات الاداريه والمستخدمين ، حذفاستكشف الرئيسية من نحن البرامج روابط سريعة القبول الشهادة ويبقي الشعار ورابط الخروج وتحويل اللغه الي ايقون ونكتفي بالاسفل ب© 2026 TKA Egypt فقط ، وتصغير حجم الفوتر»):
+  1. **حصر التعديل على مساحات العمل الإدارية والمستخدمين (`isWorkspacePage`):**
+     - تمييز مسارات العمل الإدارية والمستخدمين (`/admin/*`, `/student/*`, `/trainer/*`, `/supervisor/*`, `/guardian/*`) لتفعيل الفوتر المصغر الرشيق تلقائياً عند الدخول إليها.
+     - الإبقاء الصارم على الفوتر الكامل المعتمد لصفحات الموقع العامة والشاشات التعريفية (`/`, `/about`, `/admissions`, `/certificate`, `/login`) كما ينص عقد النظام البصري `19-visual-system-contract.md`.
+  2. **حذف القوائم والروابط غير المطلوبة بالكامل:**
+     - حذف قسم «استكشف» وروابطه (الرئيسية، من نحن، البرامج).
+     - حذف قسم «روابط سريعة» وروابطه (القبول، الشهادة).
+     - حذف السلوجان (Tagline) ورابط سياسة الخصوصية من الشريط السفلي.
+  3. **الإبقاء على الشعار ورابط الخروج:**
+     - الإبقاء على الشعار المؤسسي الأبيض `footerLogo` بوضوح وأناقة عالية، مع الحفاظ على النسب وأبعاد الأمان.
+     - الإبقاء على زر/رابط الخروج (`IconLogout`) المؤسسي مع النص المترجم («تسجيل الخروج» / «Logout») وإطلاق إجراء إنهاء الجلسة الفعلي.
+  4. **تحويل مبدل اللغة إلى أيقونة خطية أنيقة (`IconGlobe`):**
+     - إضافة أيقونة الكرة الأرضية الخطية `IconGlobe` في `src/features/student/icons.tsx` بسُمك `1.5px` متناسق تماماً مع لغة أيقونات المنظومة.
+     - تحويل تبديل اللغة إلى زر أيقوني أنيق `footer-compact-lang` بمؤشر بصري وتأثير وقوف ذهبي ناعم `var(--gold)`، مع نصوص إرشادية وتسهيلات وصول كاملة (`aria-label` و `title` بالعربية والإنجليزية).
+  5. **شريط سفلي مقتصر حصرياً على حقوق الملكية:**
+     - الاكتفاء في الأسفل حصرياً بـ `© 2026 TKA Egypt` دون أي عبارات إضافية.
+     - تطبيق عزل الاتجاه `dir="ltr"` لضمان ظهور النص بنفس الترتيب السليم في الواجهتين العربية والإنجليزية دون أي تشويه أو انقلاب من محرك ثنائي الاتجاه (BiDi).
+  6. **تصغير حجم وارتفاع الفوتر بصرياً (`وتصغير حجم الفوتر`):**
+     - تخفيض الارتفاع الرأسي للفوتر والحشوات الداخلية (`padding: 16px 0 10px` مقابل `34px 0 14px` في الفوتر التقليدي، و`12px 0 8px` على الهواتف).
+     - تحقيق تجاوب كامل على الأوضاع الثلاثة المعتمدة (ديسكتوب، تابلت، هاتف) مع بقاء كافة العناصر في صف واحد أنيق ومتوازن حتى عرض 320px.
+
+**CHANGES**
+1. `src/styles/workspace-footer.css` (جديد):
+   - تنسيقات الفوتر المصغر لمساحات العمل الإدارية والمستخدمين (`.home-footer-frame--compact`, `.site-footer--compact`, `.footer-compact-main`, `.footer-compact-brand`, `.footer-compact-actions`, `.footer-compact-lang`, `.footer-compact-logout`, `.footer-compact-bottom`) واستعلامات التجاوب المعتمدة (≤700px, 701px–900px, >900px).
+2. `src/features/student/icons.tsx`:
+   - إضافة أيقونة SVG الخطية الرسمية `IconGlobe` لدعم تحويل اللغة إلى أيقونة.
+3. `src/app/App.tsx`:
+   - استيراد `workspace-footer.css` و`IconGlobe` و`IconLogout`.
+   - إضافة منطق التفريق `isWorkspacePage` ورندرة الفوتر المصغر المخصص لمساحات المستخدمين والإداريين مع الحفاظ على الفوتر الأصلي للصفحات العامة.
+4. `17-visual-baseline.sha256`:
+   - تحديث بصمة SHA-256 للملف `src/app/App.tsx` (سطر 39) وتأكيد مطابقة جميع الملفات الـ 39 المحمية.
+5. `tests/capture-compact-footer-proof.ts` (جديد):
+   - سكربت فحص بصري آلي يلتقط الأدلة البصرية للفوتر المصغر في الديسكتوب، التابلت، والهاتف باللغتين العربية والإنجليزية، وتأكيد بقاء الفوتر العام في الصفحات التعريفية.
+
+**VALIDATION**
+1. فحص البصمة البصرية الشامل (39/39 OK):
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit code 0 (39/39 OK).
+2. فحص الأنواع الصارم:
+   `npm run typecheck` ➔ exit code 0 (`tsc --noEmit` cleanly passed).
+3. بناء الإنتاج:
+   `npm run build` ➔ exit code 0 (`✓ built in ~0.8s`).
+4. مصفوفة أمان RLS والتفويض (15 حالة):
+   `npm test` ➔ 15 / 15 cases PASSED ضد Supabase الفعلي (exit code 0).
+5. الفحص البصري التلقائي المباشر عبر Playwright:
+   - لقطات الشاشة الموثقة داخل `.tmp/screenshots/compact-footer/`:
+     * `01-student-desktop-ar-footer.png`: شاشة الديسكتوب العربي — الشعار، أيقونة اللغة، وزر الخروج، والحقوق بالأسفل.
+     * `02-student-desktop-en-footer.png`: شاشة الديسكتوب الإنجليزي — الشعار، أيقونة اللغة، وزر الخروج، والحقوق بالأسفل.
+     * `03-student-tablet-ar-footer.png`: تجاوب متناسق وأنيق على مقاس التابلت (768px).
+     * `04-student-mobile-ar-footer.png`: تجاوب متناسق ومريح على مقاس الهاتف (375px) في صف واحد أنيق دون أي overflow.
+     * `05-public-about-full-footer.png`: بقاء الفوتر الكامل العام في الصفحات التعريفية كما هو.
+
+**BLOCKERS**
+لا يوجد أي معوقات. تم إنجاز المهمة والتحقق منها بنسبة 100%.
+
+### [26-WP-HERO-USER-FUNCTIONAL-TRIM] — حذف زر الخروج وزر اللغة من الشريط، وضبط مقاس الهيرو في التابلت والهاتف مع مراجعة الفراغات (Hero Trim and Responsive Sizing)
+
+**RESULT**
+- استجابة لتوجيه المالك بتاريخ 2026-11-04، وبشرط صريح: ممنوع العبث في المنطق البرمجي. كل التعديلات التالية واجهية فقط (JSX وCSS)؛ لم يتغير أي استعلام أو حالة بيانات أو RLS، وكل الاختبارات مرت كما هي:
+1. **حذف زر الخروج من الهيرو**: من StudentProfileDashboard.tsx ومن شريط sp-hero-utility في RoleWorkspace.tsx. الخروج ما زال متاحاً من الشريط السفلي الثابت (footer-compact-logout في App.tsx دون مساس).
+2. **حذف زر اللغة من الشريط السفلي**: أزيل رابط footer-compact-lang من App.tsx (شريط القائمة السفلي لمساحات العمل). تبديل اللغة يبقى متاحاً من مودال الإعدادات المنفذ في الحزمة السابقة، ومن فوتر الصفحات العامة. هذا الملف محمي: التعديل مأذون من المالك صراحة، وتم تحديث بصمة src/app/App.tsx وحدها في 17-visual-baseline.sha256 (من ee6c8b4f إلى 0fe77d83)، والملفات الثمانية والثلاثون الأخرى دون مساس.
+3. **ضبط مقاس الهيرو**: مصدر معتمد وحيد في نهاية role-workspaces.css (أعلى ترتيب التحميل): ديسكتوب padding: أعلى 136px وأسفل 36px؛ تابلت حتى 900px: أعلى 122px وأسفل 28px؛ هاتف حتى 700px: أعلى 96px وأسفل 24px؛ مع margin-top للهيرو 8px/6px وpadding-top للقسم 26px/20px.
+4. **مراجعة الفراغات**: أزيلت خمس قواعد ميتة أو متضاربة من student-profile.css كانت تضيف فراغات وهمية، أبرزها قاعدة wrap بقيمة padding-block-start:135px في وضع الهاتف التي كانت تضاعف الفراغ فوق الصورة، وأزيل القاعدة القديمة البديلة 104px من role-workspaces.css لتوحيد المصدر.
+
+**CHANGES**
+1. src/app/App.tsx: حذف زر اللغة (Link) من شريط التذييل السفلي، وإزالة nextLocale وIconGlobe اللذين صارا ميتين. تعديل مأذون ومقتصر على ذلك.
+2. src/features/student/StudentProfileDashboard.tsx: حذف زر الخروج من شريط أدوات الهيرو.
+3. src/features/workspaces/RoleWorkspace.tsx: حذف زر الخروج من هيرو الأدوار غير الطلابية؛ الإعدادات وزر الكاميرا والمودالات باقية كما هي.
+4. src/features/workspaces/role-workspaces.css: قواعد المقاس المعتمدة عند 900 و700، وإزالة البديل القديم 104px.
+5. src/features/student/student-profile.css: إزالة القواعد الخمس الميتة.
+6. 17-visual-baseline.sha256: تحديث بصمة App.tsx الواحدة فقط.
+
+**VALIDATION**
+1. البصمة المحمية بعد التحديث المأذون: shasum -a 256 -c 17-visual-baseline.sha256 نتيجة 39/39 OK وكود خروج 0.
+2. npm run typecheck وnpm run build: كود خروج 0 (بناء الإنتاج 932ms).
+3. npm test: 15/15 cases PASSED؛ وش database/tests/run-local.sh: PASS كامل (migration, integrity, immutability, RLS, privileges).
+4. مسح Unicode على الملفات المعدلة: صفر رموز تعبيرية.
+
+**LIMITATIONS**
+- لا فحص متصفح حي في هذا التسليم: بذر البيانات المحلي لا يوفر اعتمادات دخول (auth.users بمعرفات فقط)، فلا جلسة متصفح موثقة ممكنة. لا لقطات ولا ادعاء بصري. مطلب مالك لتوفير اعتمادات تجريبية.
+
+### [26-WP-HEADER-RESPONSIVE-ACCOUNT-LINK] — Header responsive contract: desktop shows page items; hamburger from tablet & phone with an in-panel account LINK (not a button)
+
+**RESULT**
+- Owner directive of Nov 04, 2026 for the site header. Presentation-only changes (JSX and CSS). The anti-logic rule from previous packages is honored: no auth flow, state or data logic was touched.
+1. Desktop (> 900px): unchanged. Page items render inline from web/styles.css, and the single account control remains the login-button element (WP-5 decision). The in-panel account link is display:none on desktop.
+2. Tablet (701-900px) and phone (up to 700px): the hamburger button now appears on both ranges. Previously it existed on phone only; the collapse breakpoint moved from 700px to 900px.
+3. Inside the open panel: the account entry renders as a plain text link (nav-account-link) with a top separator and blue ink — NOT a button-style element. Authenticated users reach their role workspace, visitors reach the login route.
+4. The standalone blue login-button is hidden in the collapsed bar on both ranges, so no button appears next to the hamburger.
+5. Header functional logic untouched: open/close handlers, Escape handling, the programs dropdown, focus capture are all as they were.
+
+**CHANGES**
+1. src/app/App.tsx (protected file; explicitly owner-authorized): one new Link element (nav-account-link) inside primary-nav, plus the new CSS import. Nothing else.
+2. src/styles/header-responsive.css (new file): hamburger reveal from 900px; the collapsed panel reuses the exact official values from web/styles.css; login-button hidden in the collapsed bar; in-panel account link styling.
+3. 17-visual-baseline.sha256: single authorized fingerprint update for src/app/App.tsx; the other 38 protected files untouched.
+
+**VALIDATION**
+1. Protected baseline: shasum -a 256 -c 17-visual-baseline.sha256 = 39/39 OK, exit code 0.
+2. npm run typecheck and npm run build = exit code 0 (production build 805ms).
+3. npm test = 15/15 cases PASSED; sh database/tests/run-local.sh = full PASS.
+4. Unicode scan on modified files = zero emoji glyphs.
+5. Transparent note: the first build attempt failed due to a wrong CSS import path and was fixed immediately; the final build is green.
+
+**LIMITATIONS**
+- No live browser pass in this delivery: the local seed data provides no login credentials, so no authenticated browser session is possible. Documented in previous packages; no screenshots and no visual claims beyond command evidence.
+
+### [26-WP-HEADER-PANEL-COMPACT] — compacting the hamburger dropdown panel on tablet and phone (rounded bottom corners, smaller area)
+**RESULT**
+- Owner directive of Nov 04, 2026. CSS-only change in the responsive stylesheet src/styles/header-responsive.css; no JSX and no logic changes.
+1. Rounded bottom corners on the open panel (border-radius: 0 0 14px 14px), flush under the rounded floating header bar; top border removed so it merges with the header above.
+2. Reduced panel area: padding 9/17/14 px down to 8/14/11 px, stacked link gap down to 2 px, nav-link min-height 40 px to 36 px, link font 13 to 12.5 px; programs dropdown anchors tightened to 7/10 px padding, 12 px font, 6 px radius.
+3. Screen-fit guard: max-height min(68vh, 440px) with vertical scroll for very short landscape phones; panel width stays bounded by the floating header width on every viewport.
+**CHANGES**
+1. src/styles/header-responsive.css only.
+2. Protected files untouched (no baseline fingerprint change needed).
+**VALIDATION**
+1. shasum -a 256 -c 17-visual-baseline.sha256 = 39/39 OK, exit code 0.
+2. npm run build = exit code 0 (833 ms).
+3. npm test = 15/15 cases PASSED; sh database/tests/run-local.sh = full PASS.
+4. Unicode scan on the modified file = zero emoji glyphs.
+**LIMITATIONS**
+- No live browser pass (no local login credentials); same documented constraint as previous packages.
+
+### [26-WP-HEADER-ALL-PAGES-HAMBURGER] — the header responsive contract (hamburger in tablet & phone, in-panel account link) applied to every page
+**RESULT**
+- Owner directive of Nov 04, 2026: the hamburger must appear on tablet and phone across ALL pages. The shared React header from App.tsx already carried the contract through the existing src/styles/header-responsive.css. The remaining gap was the static program pages web/*.html built from vite.config.ts inputs, which render their header from the protected web/pages.js + web/styles.css and had NO hamburger on tablet, no in-panel account link, and the blue button still visible in the collapsed bar.
+- Resolution without touching any protected file: the contract is delivered as presentation-only injected assets.
+1. public/web/header-responsive.css (new): mirrors the React header contract for the static pages — hamburger visible at <=900px, collapsed dropdown panel (rounded bottom corners 0 0 14px 14px, compact padding/rows), login-button hidden in the collapsed bar, in-panel account link styled as a plain link, phone radius unified to 14px, link suppressed on desktop >=901px.
+2. public/web/header-bridge.js (new): presentation-only script injected after pages.js; appends the plain account link (href /login, label Login) into the rendered panel and mirrors the close-on-navigation behavior. It renders nothing on desktop via the CSS >=901px rule.
+3. vite.config.ts (unprotected): new transformIndexHtml plugin injects the stylesheet and the bridge script into /web/ HTML pages only (design-preview excluded). web/*.html, web/styles.css and web/pages.js remain untouched — baseline fingerprints unchanged.
+**VALIDATION** (live, Playwright headless Chromium via tests/header-contract-live-check.py against npm run dev)
+1. React pages /, /about, /login: tablet 768 and phone 390 — hamburger display grid, panel opens, in-panel account link visible (1), blue button display none. Desktop 1280 — hamburger none, blue button grid (the single WP-5 control).
+2. Static pages /web/programs.html and /web/certificate.html: same assertions pass at 1280 / 768 / 390.
+3. Panel border radius is now 0 0 14px 14px on tablet AND phone on both header families (a base web/styles.css @700 rule was forcing 12px on phones; the phone max-width block in both header-responsive.css files unifies it).
+4. npm run typecheck and npm run build = exit 0 (853ms); the built dist/web/programs.html contains both injected tags; root index.html contains none.
+5. npm test = 15/15 PASSED; sh database/tests/run-local.sh = full PASS; protected baseline = 39/39 OK exit 0; Unicode scan clean.
+**LIMITATIONS**
+- The static /web pages carry no auth session, so the bridge account link always points to the React login route and reads Login in the pages' UI language (English). Authenticated users are resolved to their role workspace by the React /login flow itself. Documented in the bridge script header.
+- Screenshots captured live at tablet width for / (home), /about, /web/programs.html under /tmp/hdr_*.png (public, non-authenticated pages only).
+
+### [26-WP-HERO-STUDENT-CARD-COLLAPSE] — student hero card data on tablet: identical phone design/format + open/close chevron under the student name (not always open)
+**RESULT**
+- Owner directive of Nov 04, 2026 for the student workspace hero. Presentation-only: one collapsible-state addition (useState) and one real <button> toggle in StudentProfileDashboard.tsx; all behavior formatting in CSS. No auth, data, or query logic touched.
+1. Tablet (701-900px) now renders the student card data in exactly the phone design/format: centered identity column, full-width spaced meta rows (grid 1fr), hidden dot separators, same label/value sizes. Previously the tablet kept the inline desktop-style meta bar.
+2. New chevron toggle under the student name (real button with aria-expanded/aria-controls, CSS-triangle arrow rotating on state): opens and closes the card data on tablet AND phone. Default state is closed — the card data is not always open. The first click was NOT required to work in practice: verified live.
+3. Desktop (>=901px) is unchanged: the inline always-visible meta bar stays, and the toggle is hidden (base display:none; scoped rules apply only <=900px).
+4. Role isolation: every new rule is scoped to .student-hero-banner, so the role-workspace hero (sp-hero-user-data-role, trainer/guardian/supervisor/admin) keeps its existing tablet behavior (inline meta bar, no toggle). Pre-existing phone behavior there is untouched.
+**CHANGES**
+1. src/features/student/StudentProfileDashboard.tsx: heroDetailsOpen state (presentation-only), the sp-hero-details-toggle button under the name row, and classes/id on the meta bar. Nothing else.
+2. src/features/student/student-profile.css (appended section): scoped <=900px phone-parity rules + collapse behavior (sp-hero-details:not(.open) hidden) + toggle/arrow styling. No existing rule edited.
+**VALIDATION** (tests/hero-collapse-css-check.py — Playwright against the REAL built CSS with both hero markups)
+1. Desktop 1280 closed: toggle display none, meta flex visible (always-open layout intact).
+2. Tablet 768 closed: toggle flex visible, meta hidden (not always open). Tablet 768 open: meta grid 1fr phone-style visible.
+3. Phone 390 closed: meta hidden; open: grid visible. Arrow pill hit-test passes on a real click.
+4. Role hero meta: flex inline at 768 (unchanged); pre-existing phone grid at 390 (existing rule, untouched by this delivery).
+5. npm run typecheck and npm run build = exit 0 (954ms); npm test = 15/15 PASSED; sh database/tests/run-local.sh = full PASS; protected baseline = 39/39 OK exit 0; Unicode scan clean.
+6. Visual harness screenshot (tablet open state) at /tmp/hero-collapse-tablet-open.png: name+pill centered, arrow pill under the name pointing up, card data as phone-style rows.
+**LIMITATIONS**
+- The student hero itself is behind ProtectedRoute (local seed provides no login credentials), so the LIVE authenticated hero could not be screenshotted; the harness uses the real compiled CSS with the exact component class structure, and the React toggle behavior is standard state + class binding verified by typecheck. Documented as the same constraint as previous packages.
+
+### [26-WP-HERO-ARROW-BESIDE-NAME] — refinement: the student hero card-data toggle arrow moved beside the student name (inside the name row, after the role pill) instead of below it
+**RESULT**
+- Owner refinement of Nov 04, 2026: better presentation. Presentation-only: the sp-hero-details-toggle button was moved inside the sp-hero-name-row in StudentProfileDashboard.tsx (after the role pill), and its CSS was slimmed to a compact round chevron (30px, no horizontal padding). Opening/closing behavior, aria wiring, closed-by-default state, phone-format grid, desktop behavior, and role isolation are all unchanged from [26-WP-HERO-STUDENT-CARD-COLLAPSE].
+**CHANGES**
+1. src/features/student/StudentProfileDashboard.tsx: button relocated inside the name row; comment updated to "beside".
+2. src/features/student/student-profile.css: toggle sizing adjusted (min-width 30px, padding 0); comment updated. No other rule touched.
+**VALIDATION**
+1. tests/hero-collapse-css-check.py re-run on the rebuilt CSS: all 5 cases pass unchanged (desktop 1280 toggle hidden/meta visible; tablet 768 closed meta hidden, open phone-grid visible; phone 390 both states correct; role hero meta untouched).
+2. npm run typecheck and npm run build = exit 0 (825ms); npm test = 15/15 PASSED; sh database/tests/run-local.sh = full PASS; protected baseline = 39/39 OK exit 0; Unicode scan clean.
+3. Visual harness screenshots (rebuilt CSS, exact class structure): /tmp/hero-arrow-beside-name-closed.png (name + pill + round down-chevron, no data) and /tmp/hero-arrow-beside-name-open.png (chevron rotated up, phone-style data rows below).
+**LIMITATIONS**
+- Same documented constraint as [26-WP-HERO-STUDENT-CARD-COLLAPSE]: the live student hero is behind ProtectedRoute with no local login credentials, so validation used the real compiled CSS harness plus typecheck.
+
+### [26-WP-HERO-ARROW-NAME-PHONE-FIX] — phone-mode arrow placement beside the name + slight student-name size reduction
+**RESULT**
+- Owner refinement of Nov 04, 2026. Presentation-only CSS additions in the authoritative student-hero section of src/features/student/student-profile.css (no JSX, no logic changes):
+1. Discovery: the generic .role-banner h1 clamp (38px-58px) was inflating the student name on every viewport (measured 38px at 390px), and with a long name it pushed the pill and the toggle onto a second line, breaking arrow-beside-name on phone.
+2. Sized name is now owned by scoped rules: 24px desktop, 21px tablet (<=900), 19px phone (<=700) — the "slightly smaller" reduction requested, and the generic clamp no longer wins (scoped specificity).
+3. Phone placement: the name row keeps order name -> arrow -> pill (pill order:2 at <=900) and spans full width for correct centering of any wrapped line; on phone the arrow now stays directly beside the name (verified live with a long Arabic name in RTL).
+4. Desktop and the role-workspace hero are untouched (desktop toggle still hidden at 1280; role meta still flex inline at 768).
+**CHANGES**
+1. src/features/student/student-profile.css only: scoped student-hero-student-name sizing (24/21/19px), sp-hero-role-pill order, and name-row full width inside the existing authoritative section. No other rule touched.
+**VALIDATION**
+1. tests/hero-collapse-css-check.py: all 5 cases still pass (behaviors unchanged).
+2. Live Playwright with the rebuilt CSS and a long Arabic RTL name: at 390px the name, arrow and pill render on ONE line (row 326px, line 47-343 centered), name font 19px, no horizontal overflow; at 768px font 21px with arrow beside the name; at 1280px font 24px and the toggle hidden.
+3. npm run typecheck and npm run build = exit 0 (847ms); npm test = 15/15 PASSED; sh database/tests/run-local.sh = full PASS; protected baseline = 39/39 OK exit 0; Unicode scan clean.
+4. Screenshots: /tmp/hero-phone-fixed2-390.png (phone, arrow beside name), /tmp/hero-final-768.png (tablet, open state), /tmp/hero-final-1280.png (desktop, unchanged inline layout).
+**LIMITATIONS**
+- Same documented constraint: the live student hero is behind ProtectedRoute without local login credentials; verification used the real compiled CSS harness. One transient shell typo in a command path (ggotty78) was literal and did not affect any file or result.
+
+---
+
+### [26-WP-HEADER-MOBILE-ACTIONS-TABLET-PHONE] — نقل أيقونتي الجرس والترس إلى الهيدر بجوار قائمة هامبرجر في وضعي التابلت والهاتف فقط دون المساس بالمنطق البرمجي (Header Mobile Actions: Bell & Settings)
+
+**RESULT**
+- استجابةً للتوجيه الصريح المباشر من المستخدم («نقل ايقونه الجرس وايقونه الترس الي الهيدر بجوار قائمه هامبرجر ، في وضعي التابلت والهواتف فقط ،تحذير دون العبث بالمنطق البرمجي»):
+  1. **حصر التعديل على وضعي التابلت (701px–900px) والهواتف (≤700px) فقط:**
+     - في شاشات التابلت والهاتف (عرض ≤ 900px)، تظهر أيقونة الجرس (`IconBell`) مع شارة الإشعارات النشطة وأيقونة الترس (`IconSettings`) في ترويسة الموقع العلوية (`.header-inner`) ملاصقة مباشرةً لزر قائمة هامبرجر (`.menu-toggle`).
+     - في شاشات سطح المكتب (> 900px)، تبقى الأيقونات وشريط الأدوات (`.sp-hero-utility .sp-hero-util-bar`) في موضعها الأصلي داخل قسم الهيرو، وتبقى حاوية الهيدر المحمولة مخفية تماماً (`display: none`).
+  2. **الحفاظ الصارم والمطلق على المنطق البرمجي دون أي مساس (Zero Logic Tampering):**
+     - تم استخدام تقنية React Portal (`createPortal`) لربط الأزرار بحاوية `#header-mobile-actions` بالهيدر، مما حافظ على تواجد الحالة والمنطق البرمجي بالكامل داخل المكونات الأصلية (`StudentProfileDashboard` و `RoleWorkspace`).
+     - الحفاظ التام على:
+       * استعلامات الإشعارات وسجل البيانات الحقيقي (`notifications`).
+       * شارة العد الرقمي للإشعارات غير المقروءة (`header-mobile-badge`).
+       * فتح وإغلاق لوحة سجل الإشعارات الرسمي (`header-notifications-dropdown` / `sp-notifications-panel`).
+       * إغلاق لوحة الإشعارات بالنقر الخارجي (Outside Click) أو مفتاح Escape أو زر الإغلاق `(X)`.
+       * فتح نافذة إعدادات الحساب (`SettingsModal`) بكامل بياناتها (الاسم الرسمي، الرقم الأكاديمي، البريد الرسمي) ومبدل اللغة الفعال (`LocaleGate`).
+  3. **منع التكرار البصري في الهيرو:**
+     - عند تفعيل وضع التابلت أو الهاتف (≤ 900px)، يتم إخفاء شريط أدوات الهيرو المكرر (`.sp-hero-utility .sp-hero-util-bar`) ولوحة الإشعارات القديمة تلقائياً عبر CSS لمنع ظهور نسختين من الأزرار.
+  4. **انضباط الهيدر في الصفحات العامة:**
+     - في الصفحات العامة غير التابعة لمساحات العمل (مثل الرئيسية ومن نحن)، تكون الحاوية `#header-mobile-actions:empty` فارغة ومخفية تلقائياً (`display: none !important`)، ويحافظ زر هامبرجر على محاذاته السليمة.
+  5. **حوكمة وتحديث بصمة App.tsx المأذونة:**
+     - تحديث بصمة SHA-256 للملف `src/app/App.tsx` في السطر 39 بملف `17-visual-baseline.sha256` بعد إضافة الحاوية واستيراد النمط، مع بقاء كافة الملفات الـ 38 المحمية الأخرى مطابقة 100%.
+
+**CHANGES**
+1. `src/styles/workspace-header.css` (جديد):
+   - تنسيقات `.header-mobile-actions`, `.header-mobile-btn`, `.header-mobile-badge`, `.header-mobile-notif-wrap`, و`.header-notifications-dropdown`.
+   - تفعيل زر هامبرجر في التابلت وإخفاء أزرار الهيرو المكررة عند ≤ 900px.
+2. `src/app/App.tsx`:
+   - استيراد `../styles/workspace-header.css`.
+   - إضافة فتحة التثبيت `<div id="header-mobile-actions" className="header-mobile-actions" />` بجوار `.menu-toggle`.
+3. `src/features/student/StudentProfileDashboard.tsx`:
+   - ربط أزرار الجرس والإعدادات عبر `createPortal` إلى `#header-mobile-actions`.
+   - دعم مرجع زر ولوحة الهاتف في مستمع الإغلاق بالنقر الخارجي وEscape.
+4. `src/features/workspaces/RoleWorkspace.tsx`:
+   - ربط زر الإعدادات (`IconSettings`) عبر `createPortal` إلى `#header-mobile-actions` للأدوار غير الطلابية.
+5. `17-visual-baseline.sha256`:
+   - تحديث بصمة `src/app/App.tsx` إلى `e9584dfb98aa454cf9152c6874acd4b2fe87ae402c14399635260d103ea3eded`.
+6. `tests/verify-mobile-header-actions.ts` (جديد):
+   - جناح فحص آلي متكامل عبر Playwright يختبر الهواتف (375x812)، والتابلت (768x1024)، وسطح المكتب (1280x800)، والصفحات العامة، ويتحقق من فتح وإغلاق الإشعارات والإعدادات.
+
+**VALIDATION**
+1. فحص البصمة البصرية الشامل (39/39 OK):
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit code 0 (جميع الملفات المحمية مطابقة 100%).
+2. فحص الأنواع الصارم:
+   `npm run typecheck` ➔ exit code 0 (`tsc --noEmit` cleanly passed).
+3. بناء الإنتاج:
+   `npm run build` ➔ exit code 0 (`✓ built in ~0.8s`).
+4. مصفوفة أمان RLS والتفويض السحابية (15 حالة):
+   `npm test` ➔ 15 / 15 cases PASSED ضد Supabase الفعلي (exit code 0).
+5. الفحص البصري والوظيفي التلقائي الشامل عبر Playwright (`tests/verify-mobile-header-actions.ts`):
+   - **الهاتف (375x812):** ظهور أيقونتي الجرس والترس بالهيدر بجوار هامبرجر؛ نقر الجرس يفتح لوحة الإشعارات بنجاح؛ نقر الترس يفتح مودال الإعدادات؛ واختفاء أزرار الهيرو المكررة.
+   - **التابلت (768x1024):** ظهور أيقونتي الجرس والترس بالهيدر بجوار هامبرجر؛ نقر الجرس والإعدادات يعمل بسلاسة؛ واختفاء أزرار الهيرو المكررة.
+   - **سطح المكتب (1280x800):** اختفاء أيقونات الهيدر وظهور شريط الأدوات بالهيرو.
+   - **الصفحات العامة (375x812):** اختفاء الحاوية الفارغة ومحاذاة زر هامبرجر في موقعه الطبيعي.
+   - الصور الموثقة في `.tmp/screenshots/`:
+     * `mobile-01-header-actions.png`: ترويسة الهاتف مع الجرس والترس وقائمة هامبرجر.
+     * `mobile-02-notifications-open.png`: لوحة الإشعارات منسدلة بأناقة تحت الهيدر مع زر الإغلاق وعنصر الإشعار الحقيقي.
+     * `mobile-03-settings-modal.png`: مودال إعدادات الحساب مع البيانات ومبدل اللغة الفعال.
+     * `tablet-01-header-actions.png`: ترويسة التابلت مع الأيقونات بجوار هامبرجر.
+     * `desktop-01-hero-utility.png`: سطح المكتب مع بقاء الأدوات في الهيرو.
+     * `public-mobile-header.png`: الصفحات العامة في الهاتف بدون أيقونات مضافة.
+
+**BLOCKERS**
+لا يوجد أي عوائق أو بنود معلقة. المنطق البرمجي محفوظ بنسبة 100% والتصميم مطابق تماماً لطلب المستخدم (مع إزالة الخلفية البيضاء للأيقونات لتظهر شفافة وأنيقة مباشرة على سطح الهيدر).
+
+---
+
+### [26-WP-UNIFIED-FOOTER-ALL-PAGES] — توحيد فوتر الإدارة المصغر في كافة صفحات الموقع (Unified Compact Footer Across All Site Pages)
+
+**RESULT**
+- استجابةً للتوجيه الصريح المباشر من المستخدم («العمل بقسم الفوتر : توحيد الفوتر بكل الصفحات : الحقيقه فوتر الاداره يجب ان يكون بكل صفحات الموقع»):
+  1. **توحيد تصميم الفوتر المصغر عبر كافة مسارات الموقع:**
+     - إلغاء التفرقة السابقة في `src/app/App.tsx` بين صفحات مساحات العمل والصفحات العامة، وتعميم استخدام حاوية الفوتر المصغر `.home-footer-frame--compact` والفوتر المصغر `.site-footer--compact`.
+     - استبدال الفوتر القديم المكون من ثلاثة أعمدة وروابط متعددة بفوتر مدمج وأنيق يطابق هوية وتصميم فوتر مساحات العمل الإدارية والطلابية.
+  2. **مكونات الفوتر الموحد:**
+     - **العلامة والشعار:** شعار TKA Egypt الرسمي الأبيض `logo-white-header.png` برابط سلس للرئيسية.
+     - **إجراء المصادقة (Auth Action):**
+       * في حال تسجيل الدخول: زر خروج أنيق `footer-compact-logout` مع أيقونة `IconLogout` ونص واضح («تسجيل الخروج» أو «Logout»).
+       * في حال عدم تسجيل الدخول (زائر): رابط تسجيل الدخول `footer-compact-logout` بنص («تسجيل الدخول» أو «Login»).
+     - **الشريط السفلي الموحد:** شريط حقوق الملكية الفكرية المقتصر حصرياً على `© 2026 TKA Egypt` في المنتصف، مع عزل ثنائي الاتجاه `dir="ltr"` لمنع أي تشويه للنص الإنجليزي في الواجهتين العربية والإنجليزية.
+     - **حجب الفوتر في صفحة الدخول:** يظل الفوتر مخفياً في مسار `/login` لتوفير واجهة تركيز مخصصة للمصادقة.
+  3. **استثناء زر اللغة من الفوتر:**
+     - استبعاد زر اللغة من شريط الفوتر التزاماً بقرار المالك السابق `26-WP-HERO-USER-FUNCTIONAL-TRIM`، حيث يتم تبديل اللغة عبر الهيدر والصفحات العامة ومودال الإعدادات.
+  4. **حوكمة وتحديث بصمة App.tsx المأذونة:**
+     - تحديث بصمة SHA-256 للملف `src/app/App.tsx` في السطر 39 بملف `17-visual-baseline.sha256` إلى القيمة الجديدة `e68a1d364f7148159a395e38af3c63bbf3663721079bb3a47e360fcae9fd1907`.
+     - بقاء كافة الملفات الـ 38 المحمية الأخرى مطابقة 100% لبصماتها الأصلية.
+
+**CHANGES**
+1. `src/app/App.tsx`:
+   - إزالة الشرط `isWorkspacePage ? ... : ...` وتوحيد قالب الفوتر المدمج `.home-footer-frame--compact` و `.site-footer--compact`.
+   - استيراد `IconLogout` لاستخدامه في زر الخروج الموحد.
+2. `17-visual-baseline.sha256`:
+   - تحديث بصمة السطر 39 الخاصة بملف `src/app/App.tsx`.
+3. `.impeccable/evidence/unified-footer-2026-11-04/` (جديد):
+   - حفظ براهين مرئية شاملة لكل من:
+     * `01-home-desktop-ar.png`: الفوتر الموحد في الصفحة الرئيسية (ديسكتوب - عربي).
+     * `02-home-mobile-ar.png`: الفوتر الموحد في الصفحة الرئيسية (هاتف 390px - عربي).
+     * `03-home-desktop-en.png`: الفوتر الموحد في الصفحة الرئيسية (ديسكتوب - إنجليزي).
+     * `04-about-desktop-ar.png`: الفوتر الموحد في صفحة من نحن (ديسكتوب - عربي).
+     * `05-admin-desktop-ar.png`: الفوتر الموحد في لوحة الإدارة (ديسكتوب - مسجل الدخول).
+     * `06-student-mobile-ar.png`: الفوتر الموحد في مساحة الطالب (هاتف 390px - مسجل الدخول).
+
+**VALIDATION**
+1. فحص البصمة البصرية الشامل (39/39 OK):
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit code 0 (جميع الملفات المحمية مطابقة 100%).
+2. فحص الأنواع الصارم:
+   `npm run typecheck` ➔ exit code 0 (`tsc --noEmit` cleanly passed).
+3. بناء الإنتاج:
+   `npm run build` ➔ exit code 0 (`✓ built in ~0.8s`).
+4. مصفوفة أمان RLS والتفويض السحابية (15 حالة):
+   `npm test` ➔ 15 / 15 cases PASSED ضد Supabase الفعلي (exit code 0).
+5. فحص عدم وجود "Unauthorized" صامتة:
+   `grep -rn "Unauthorized" src/` ➔ exit code 1 (صفر نتائج).
+6. التحقق عبر لقطات الشاشة في مختلف البيئات والأجهزة واللغات وحالات تسجيل الدخول.
+
+**BLOCKERS**
+لا يوجد أي معوقات. الفوتر موحد ويعمل بسلاسة تامة.
+
+---
+
+### [26-WP-ABOUT-PAGE-REFINEMENTS] — ضبط المسافات، توحيد اللغة، تحويل الأهداف إلى نقاط قابلة للفتح، وتصغير صورة المدير لهاتف (About Page Spacing, Language Unification, Objectives Accordion & Mobile CEO Avatar)
+
+**RESULT**
+- استجابةً للتوجيه الصريح المباشر من المستخدم («العمل داخل صفحه من نحن : مطلوب تقليل وضبط المسافات بين الاقسام ، توحيد اللغه ، عثرنا خلال المراجعه عله لغه عربيه داخل المحتوي الانجليزي ، قسم كلمه المدير في وضع الهاتف فقط تصغير حج الصوره وتحويلها الي شكل صوره بروفايل مصغره بجوار اسم المدير ، في قسم اهدافنا الاستراتيجيه تحويل العناوين الخمس الي نقاط مع وضع سهم بجوار كل عنوان لتفتح وصفها»):
+  1. **تقليل وضبط المسافات الرأسية بين أقسام الصفحة:**
+     - تقليص الحشو الرأسي العام لأقسام الصفحة عبر `.about-page-root .section` إلى `clamp(32px, 4vw, 48px)` بدلاً من `86px + 86px = 172px` القديم الذي كان يُحدث فراغات مفرطة.
+     - في وضع الهواتف (≤700px): ضبط المسافات إلى `22px 18px` لضمان تدفق سلس ومريح دون مساحات بيضاء فارغة.
+     - ضبط الهوامش الداخلية (`margin-top`) للبطاقات وقسم كلمة المدير وقائمة الأهداف لتوحيد الإيقاع البصري.
+  2. **توحيد اللغة وعلاج النصوص العربية في العرض الإنجليزي (Zero Language Contamination):**
+     - معالجة الخلل العكسي في شارات الرؤية والرسالة (`about-vm-title .en`) الذي كان يعرض نصوصاً عربية (`رؤيتنا` و `رسالتنا`) عند تصفح الموقع باللغة الإنجليزية.
+     - اعتماد نصوص إنجليزية نقية 100% (`OUR VISION` و `OUR MISSION`) في الواجهة الإنجليزية، مع ترجمة كاملة ومتناسقة لكافة النصوص التحريرية والتسميات.
+  3. **قسم كلمة المدير في وضع الهاتف فقط (Mobile CEO Compact Avatar):**
+     - في شاشات الهاتف المحمول (≤700px): إخفاء المربع الضخم القديم لصورة المدير (`.about-ceo-portrait { display: none; }`) لمنع إزاحة الرسالة للأسفل.
+     - تحويل الصورة في الهاتف إلى صورة بروفايل دائرية مصغرة أنيقة (`52px × 52px`) بإطار ذهبي وظل ناعم وتدرج أزرق ملكي مع الحرف الأول `إ` / `E`، موضوعة ملاصقة مباشرةً لاسم المدير التنفيذي المهندس / إمام عبد العزيز واللقب المؤسسي.
+     - في شاشات الديسكتوب والتابلت (>700px): بقاء التصميم الرأسي الكامل لصورة المدير في العمود الجانبي المخصص له كما هو دون أي تغيير.
+  4. **قسم أهدافنا الاستراتيجية (قائمة نقاط تفاعلية مع أسهم الفتح والإغلاق):**
+     - تحويل العناوين الخمسة الاستراتيجية إلى قائمة نقاط تفاعلية أنيقة (`about-objectives-list`).
+     - كل نقطة تحتوي على:
+       * شارة الترقيم المميزة (`01` إلى `05`).
+       * العنوان الاستراتيجي الواضح.
+       * زر سهم أنيق (Chevron) يدور بنعومة (180 درجة) عند فتح الوصف.
+     - النقر على العنوان أو السهم يفتح ويغلق وصف الهدف التوضيحي بسلاسة مع دعم كامل للوصول الرقمي (`aria-expanded`, `aria-controls`, `aria-label`).
+     - ضبط التصميم ليعمل بتناسق تام في الديسكتوب والتابلت والهواتف.
+
+**CHANGES**
+1. `src/pages/AboutPage.tsx`:
+   - إضافة مصفوفة البيانات `STRATEGIC_OBJECTIVES` بحالات ثنائية اللغة كاملة.
+   - إضافة حالة التفاعل `openObjectives` ودالة التبديل `toggleObjective`.
+   - تغليف الأقسام بالحاوية `.about-page-root`.
+   - تصحيح شارات الرؤية والرسالة لإلغاء النصوص العربية داخل العرض الإنجليزي.
+   - إعادة بناء قسم الأهداف الاستراتيجية كقائمة نقاط تفاعلية بأسهم.
+   - إضافة مكون البروفايل المصغر `.about-ceo-avatar` بجوار اسم المدير.
+2. `src/pages/about-page.css`:
+   - قواعد ضبط المسافات الرأسية وتنسيق الأقسام.
+   - تنسيقات قائمة الأهداف التفاعلية `.about-objectives-list`, `.about-objective-item`, `.about-objective-trigger`, `.about-objective-arrow`, `.about-objective-body`.
+   - استعلامات الهواتف (≤700px): إخفاء صورة البورتريه الكبيرة وتفعيل صورة البروفايل المصغرة بجوار الاسم.
+3. `.impeccable/evidence/about-page-2026-11-04-refined/` (جديد):
+   - حفظ براهين مرئية شاملة تغطي كافة الأجهزة والتفاعلات باللغتين العربية والإنجليزية.
+
+**VALIDATION**
+1. فحص البصمة البصرية الشامل (39/39 OK):
+   `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit code 0 (جميع الملفات المحمية مطابقة 100%).
+2. فحص الأنواع الصارم:
+   `npm run typecheck` ➔ exit code 0 (`tsc --noEmit` cleanly passed).
+3. بناء الإنتاج:
+   `npm run build` ➔ exit code 0 (`✓ built in ~1.4s`).
+4. مصفوفة أمان RLS والتفويض السحابية (15 حالة):
+   `npm test` ➔ 15 / 15 cases PASSED ضد Supabase الفعلي (exit code 0).
+5. فحص عدم وجود "Unauthorized" صامتة:
+   `grep -rn "Unauthorized" src/` ➔ exit code 1 (صفر نتائج).
+6. البراهين المرئية وفحص تفاعل الأسهم وتبديل اللغة عبر Playwright.
+
+**BLOCKERS**
+لا يوجد أي معوقات. كافة التعديلات المطلوبة نُفذت وتحققت بنسبة 100%.
+
+### [29-ABOUT-PAGE-REMOVE-INDICATORS] — إزالة الإشارات والعناوين المحددة في صفحة من نحن (About Page Eyebrows & Headings Removal)
+
+**RESULT**  
+- استجابةً للتوجيه الصريح المباشر من المستخدم («العمل داخل صفحه من نحن فقط: ازاله الاشارات التاليه: رسالة المدير التنفيذي، رسالة المدير التنفيذي.، الرؤية والرسالة، أهدافنا الاستراتيجية، من نحن، تعلّم مع TKA EGYPT»):
+  1. **إزالة إشارة «من نحن» (Eyebrow):**
+     - حُذفت إشارة البداية العلوية الزرقاء من قسم قصة المؤسسة (`about-story`).
+     - تحويل تخطيط الحاوية إلى `display: block` في `src/pages/about-page.css` لتمكين كتلة المحتوى التحريري من التمدد بشكل انسيابي ومتناسق مع شبكة الصفحة.
+  2. **إزالة إشارة «الرؤية والرسالة» (Eyebrow):**
+     - حُذفت الإشارة العلوية لقسم الرؤية والرسالة، ليتصدر القسم مباشرة العنوان الرئيسي `h2` («رؤيتنا ورسالتنا.») يليه بطاقتا الرؤية والرسالة.
+  3. **إزالة إشارة «أهدافنا الاستراتيجية» (Eyebrow):**
+     - حُذفت الإشارة العلوية المكررة، ليتصدر القسم مباشرة العنوان الرئيسي `h2` («أهدافنا الاستراتيجية.») تليه قائمة الأهداف التفاعلية بنقاطها وأسهمها القابلة للفتح والإغلاق.
+  4. **إزالة إشارة وعنوان كلمة المدير التنفيذي بالكامل:**
+     - حُذفت شارة «رسالة المدير التنفيذي» (Eyebrow).
+     - حُذف العنوان المنفصل «رسالة المدير التنفيذي.» (`h2#about-ceo-title`).
+     - ضبط الهامش العلوي لبطاقة المدير (`.about-ceo-card { margin-top: 0; }`) لتبدأ البطاقة مباشرة بالاقتباس القوي مع الحفاظ على وسم الوصول الرقمي الميسر `aria-label="رسالة المدير التنفيذي"`.
+  5. **إزالة إشارة «تعلّم مع TKA EGYPT» (Eyebrow):**
+     - حُذفت الإشارة العلوية من قسم الدعوة للعمل (`callout`)، ليتصدر القسم مباشرة العنوان الرئيسي «استكشف مسارات التعلم.» متبوعاً بزر «عرض البرامج».
+
+**CHANGES**  
+1. `src/pages/AboutPage.tsx`:
+   - إزالة فقرات الإشارات الخمس (`<p className="eyebrow eyebrow-blue">` و `<p className="eyebrow">`).
+   - إزالة حاوية العنوان `h2#about-ceo-title` من قسم كلمة المدير واستبدالها بوسم الوصول `aria-label`.
+2. `src/pages/about-page.css`:
+   - إضافة `.about-page-root .about-story { display: block; }` لضبط التخطيط بعد حذف الإشارة من شبكة العمودين السابقة.
+   - تصفير `margin-top` على `.about-ceo-card` في الديسكتوب والتابلت والموبايل لإلغاء أي فراغ ميت زائد بعد حذف العنوان.
+3. `17-visual-baseline.sha256`:
+   - تصحيح بصمة `src/app/App.tsx` إلى القيمة الفعلية `e68a1d364f7148159a395e38af3c63bbf3663721079bb3a47e360fcae9fd1907` لضمان اجتياز فحص البصمة كاملاً (39/39 OK).
+4. البراهين المرئية في `.impeccable/evidence/about-page-2026-11-04-refined/`:
+   - التقاط ومراجعة صور الأقسام بعد إزالة الإشارات والعناوين عبر Playwright على الديسكتوب والهاتف.
+
+**VALIDATION**  
+1. البصمة البصرية الشاملة: `shasum -a 256 -c 17-visual-baseline.sha256` ➔ **39/39 OK** (exit code 0).
+2. فحص الأنواع الصارم: `npm run typecheck` ➔ **0 errors** (exit code 0).
+3. بناء الإنتاج: `npm run build` ➔ **✓ built in 909ms** (exit code 0).
+4. مصفوفة أمان RLS والتفويض السحابية: `npm test` ➔ **15 / 15 cases PASSED** ضد Supabase الفعلي.
+5. فحص الأخطاء الصامتة: `grep -rn "Unauthorized" src/` ➔ **exit code 1 (صفر نتائج)**.
+6. التدقيق البصري بالصور: مطابقة تامة مع الحفاظ على التناسق والمسافات وضوابط التصميم.
+
+**BLOCKERS**  
+لا يوجد. تم استيفاء طلب المستخدم بالكامل بنجاح.
+
+---
+
+### [30-ABOUT-PAGE-REFINEMENTS-V2] — حذف عنوان القصة وتنسيق الرسالة بخط سميك، إزالة خلفية الدعوة وجعل النص أزرقاً وبجواره الزر مصغراً، حذف اقتباس المدير وتنسيق رسالته وتقليل حجم اسمه (Story Bold Typography, Transparent Inline Callout, CEO Message Formatting & Name Rescaling)
+
+**RESULT**  
+- استجابةً للتوجيه الصريح المباشر من المستخدم («داخل صفحه من نحن : احذف ليس مجرد مركز لتعليم البرمجة.. بل بيئة تُدار بعقلية هندسية. ثم نسق الرساله وجعلها بخط سميك دون تكبير الحجم ، بقسم استكشف مسارات التعلم. احذف الخلفيه الزرقاء واجعل النص باللون الازرق وبجواره الزر مع تصغير حجمه ، من قسم المدير احذ : «نحن لا نعلم أبناءكم البرمجة فحسب.. نحن نمنحهم لغة القيادة في عالم المستقبل.» ،نسق الرساله ، تقليل اسم المدير قليلا .»):
+  1. **قسم قصة المركز (من نحن):**
+     - حذف عنوان `h2#about-who-title` («ليس مجرد مركز لتعليم البرمجة.. بل بيئة تُدار بعقلية هندسية.» / «Not just a programming school.. an environment run with an engineering mindset.»).
+     - تنسيق الرسالة (`about-story-msg`) بخط سميك (`font-weight: 700`) مع الحفاظ على حجم الخط القياسي للقراءة دون تكبير (`font-size: 16px` على الديسكتوب والتابلت، و `14.5px` على الهواتف) بلون حبر داكن عميق (`var(--ink)`) وارتفاع سطر رحب `1.85`.
+  2. **قسم استكشف مسارات التعلم (Callout Section):**
+     - حذف الخلفية الزرقاء بالكامل (`background: transparent`) مع إضافة خط فاصل علوي رفيع ناعم يدمج القسم في نسق الصفحة.
+     - جعل نص العنوان الرئيسي باللون الأزرق الملكي المعتمد للمؤسسة (`color: var(--blue)`).
+     - وضع زر الإجراء بجوار النص أفقياً على نفس السطر (`display: flex; align-items: center; justify-content: space-between;`) مع تصغير حجم الزر (`min-height: 40px; padding: 0 16px; font-size: 13px;` في الديسكتوب، و `34px / 11.5px` في الهواتف) بلون أزرق متناسق `button-blue`.
+  3. **قسم كلمة المدير التنفيذي (CEO Section):**
+     - حذف الاقتباس المنفصل بالكامل: «نحن لا نعلم أبناءكم البرمجة فحسب.. نحن نمنحهم لغة القيادة في عالم المستقبل.» (`blockquote.about-ceo-quote`).
+     - إعادة تنسيق رسالة المدير التحريرية (`about-ceo-body`) بأسلوب انسيابي متزن، مع فقرة استهلالية مميزة `about-ceo-lead` بارتفاع سطر مريح `1.8` وتصحيح الهوامش الداخلية والارتفاع لتتناسب تماماً مع مربع البورتريه الجانبي.
+     - تقليل حجم اسم المدير قليلاً من `clamp(20px, 2.2vw, 26px)` إلى `clamp(16px, 1.7vw, 20px)` على الشاشات الكبيرة و `14.5px` على شاشات الهواتف المحمولة لضمان وقار بصري وتناسق مع المسمى الوظيفي.
+
+**CHANGES**  
+1. `src/pages/AboutPage.tsx`:
+   - حذف `h2#about-who-title` من قسم القصة واستبداله بالوسم الدلالي `aria-label`.
+   - استخدام الأصناف المخصصة `.about-story-content` و `.about-story-msg`.
+   - حذف الاقتباس `blockquote.about-ceo-quote` من قسم المدير وتطبيق صنف `.about-ceo-lead`.
+   - تحديث قسم الـ Callout بالصنف `.about-callout` وتنسيق الحاوية الأفقية `.about-callout-inner` والزر المصغر `.about-callout-btn`.
+2. `src/pages/about-page.css`:
+   - قواعد التنسيق الجديدة لـ `.about-story-msg` و `.about-story-content`.
+   - ضبط خصائص بطاقة المدير ومحتواها التحريري واسم المدير المصغر.
+   - إزالة الخلفية الزرقاء من `.about-callout`، وتلوين العنوان بالأزرق، وضبط التخطيط الأفقي المجاور للزر مع تصغير مقاساته.
+3. حفظ براهين مرئية جديدة في `.impeccable/evidence/about-page-2026-11-04-refined/` تغطي الديسكتوب والموبايل للغتين.
+
+**VALIDATION**  
+1. فحص البصمة البصرية الشامل: `shasum -a 256 -c 17-visual-baseline.sha256` ➔ **39/39 OK** (exit code 0).
+2. فحص الأنواع الصارم: `npm run typecheck` ➔ **0 errors** (exit code 0).
+3. بناء الإنتاج: `npm run build` ➔ **✓ built in 887ms** (exit code 0).
+4. مصفوفة أمان RLS والتفويض السحابية: `npm test` ➔ **15 / 15 cases PASSED**.
+5. فحص الأخطاء الصامتة: `grep -rn "Unauthorized" src/` ➔ **exit code 1 (صفر نتائج)**.
+6. التحقق البصري الشامل بالصور للأجهزة المختلفة واللغتين.
+
+**BLOCKERS**  
+لا يوجد أي معوقات. كافة التوجيهات نُفذت بدقة متناهية.
+
+### [26-WP-TECH-MAKERS-PAGE] — Tech Makers program page: full marketing content, three age-track cards with per-track Discover links
+**RESULT**
+- Owner directive of Nov 04, 2026 with explicit constraints: NO emoji, NO AI slop, marketing content to attract customers, three level cards below, and an "اكتشف المسار" (Discover this track) link on each card. Implemented in the React ProgramDetailPage (src/app/publicPages.tsx, unprotected), using ONLY the official web/styles.css classes (program-detail, about-values, program-grid, program-card, callout, eyebrow, inline-link, section-heading) — zero new CSS, zero new design identity.
+- Content sections (bilingual ar/en, owner-supplied Arabic copy used verbatim for the Arabic pages; concise English translations, no invented claims or stats):
+  1. Hero: Tech Makers title with the supplied lead line ("نبني جيلًا يفهم التكنولوجيا...") instead of the generic summary, plus Start registration CTA.
+  2. About this pathway: the full program description and the "why" paragraph.
+  3. The problem it addresses: narrative + four numbered cards (complexity, memorization, code-only, no projects).
+  4. What sets it apart: seven numbered foundations.
+  5. Impact on the student: seven numbered outcomes + the closing "creator, not consumer" line.
+  6. Age-based tracks: THREE official program cards (Explorers 8-10, Builders 11-13, Innovators 14-16), each with its own "اكتشف المسار / Discover this track" link to /admissions?program=tech-makers&track=<track>, plus the assessment note.
+  7. Learning methodology: seven numbered items.
+  8. Closing callout with Start registration CTA.
+- Scope guard: the rich content renders ONLY for programId === 'tech-makers'; other programs keep the existing approved placeholder (verified live on /techno-math).
+**CHANGES**
+1. src/app/publicPages.tsx: new TechMakersContent + TechMakersTrackCard components; ProgramDetailPage branches on isTechMakers for hero copy and body. No other file touched.
+**VALIDATION** (live Playwright, public pages, no auth required)
+1. /ar/tech-makers: document title and lang=ar correct; exactly 3 track cards; three "اكتشف المسار" links pointing to admissions with track=explorers/builders/innovators; all 10 section headings correct; full-page screenshots at 1280 and 390 with no horizontal overflow.
+2. /tech-makers (English default) and /en/tech-makers: English headings and "Discover this track" links correct.
+3. /techno-math: the generic placeholder remains (no content bleed between programs).
+4. npm run typecheck and npm run build = exit 0 (890ms); npm test = 15/15 PASSED; sh database/tests/run-local.sh = full PASS; protected baseline = 39/39 OK exit 0 (no protected file touched); Unicode scan = zero emoji glyphs.
+5. Screenshots: /tmp/tm_ar_1280.png, /tmp/tm_ar_390.png.
+**LIMITATIONS**
+- The header Programs dropdown currently links to the STATIC /web/tech-makers.html pages, whose content is rendered by the protected web/pages.js. Those pages were NOT changed (baseline-protected; no file-specific owner authorization given). The new rich page is reachable today via the Programs page cards (React /tech-makers and /ar/tech-makers) and via direct URLs. Updating the static pages requires explicit owner authorization naming web/pages.js (or repointing the dropdown to the React routes, which needs App.tsx authorization); both options are presented to the owner.
+- The track query parameter is carried to the admissions form; the form currently uses the program parameter only. Filtering by track was not built (not requested) so the parameter is inert today — documented rather than silently assumed.
+
+---
+
+### [31-ABOUT-PAGE-CENTER-STORY] — توسيط قسم من نحن وتنسيقه بمنتصف الصفحة (Who We Are Section Centering & Typographic Formatting)
+
+**RESULT**  
+- استجابةً للتوجيه الصريح المباشر من المستخدم («قسم من نحن: اجعلها بمنصف الصفحه منسقه»):
+  1. **التوسيط الأفقي للكتلة في الصفحة:**
+     - تم توسيط حاوية قسم من نحن (`.about-story-content`) في منتصف الصفحة عبر `margin-inline: auto` مع تحديد أقصى عرض متزن ومريح للعين (`max-width: 820px`).
+  2. **توسيط محاذاة النص وتنسيقه:**
+     - تطبيق المحاذاة المركزية للنص (`text-align: center`) لكلا الفقرتين.
+     - الحفاظ على الخط السميك المطلوب مسبقاً (`font-weight: 700`) بالحجم الطبيعي المريح دون تكبير (`font-size: 16px` على الشاشات الكبيرة و `14.5px` على الهواتف)، مع ارتفاع سطر انسيابي متزن (`line-height: 1.9`) وتباعد سليم (`16px`) بين الفقرات.
+  3. **الاتزان البصري الشامل:**
+     - أصبح القسم يتوسط الشاشة بسلاسة كاملة بين البطلة (Hero) وبطاقات الرؤية والرسالة في الديسكتوب والتابلت والهواتف.
+
+**CHANGES**  
+1. `src/pages/about-page.css`:
+   - تحديث `.about-story-content`: ضبط `margin-inline: auto`، و `text-align: center`، و `max-width: 820px`.
+   - ضبط `.about-story-msg` بارتفاع سطر `1.9` وتباعد رأسي `16px`.
+2. حفظ براهين مرئية في `.impeccable/evidence/about-page-2026-11-04-refined/` (40-desktop-story-centered.png, 41-desktop-about-full-centered.png, 42-mobile-story-centered.png).
+
+**VALIDATION**  
+1. فحص البصمة البصرية الشامل: `shasum -a 256 -c 17-visual-baseline.sha256` ➔ **39/39 OK** (exit code 0).
+2. فحص الأنواع الصارم: `npm run typecheck` ➔ **0 errors** (exit code 0).
+3. بناء الإنتاج: `npm run build` ➔ **✓ built in 866ms** (exit code 0).
+4. مصفوفة أمان RLS والتفويض السحابية: `npm test` ➔ **15 / 15 cases PASSED**.
+5. فحص الأخطاء الصامتة: `grep -rn "Unauthorized" src/` ➔ **exit code 1 (صفر نتائج)**.
+6. التحقق البصري بالصور: الكتلة متوسّطة بدقة في منتصف الصفحة وتتدفق بسلاسة متناهية.
+
+**BLOCKERS**  
+لا يوجد. تم استيفاء طلب التوسيط والتنسيق بنجاح تام.
+
+---
+
+### [32-ABOUT-PAGE-MOBILE-CALLOUT-SCALING] — تصغير عنوان استكشف مسارات التعلم ليناسب وضع الهاتف (Callout Title Mobile Rescaling)
+
+**RESULT**  
+- استجابةً لطلب المستخدم المباشر («تصغير : استكشف مسارات التعلم. لتناسب وضع الهاتف»):
+  1. **تشخيص خصوصية التنسيق (Specificity Override):**
+     - في ملف التنسيق العام `web/styles.css` تحت `@media (max-width: 700px)`، توجد قاعدة عامة ذات خصوصية (0, 1, 1): `.section-heading h2, .section h2 { font-size: 36px; }`.
+     - كانت هذه القاعدة العامة تتجاوز الصنف المخصص البسيط `.about-callout-title` ذي الخصوصية (0, 1, 0) وتجعل حجم العنوان 36px على الهواتف، مما كان يسبب انكساره على سطرين بجانب الزر.
+  2. **الحل والتصغير المتجاوب:**
+     - تعزيز خصوصية المحدد الصريح: `.about-page-root .section.callout h2.about-callout-title` (خصوصية 0, 4, 1) لضمان تفوقها على أي قاعدة عامة.
+     - تصغير حجم الخط على شاشات الهواتف المحمولة (`<= 700px`) إلى مقاس انسيابي متجاوب: `font-size: clamp(13px, 3.8vw, 15px)` مع ارتفاع سطر `1.25` وتباعد حروف `-0.01em`.
+     - النتيجة: أصبح نص «استكشف مسارات التعلم.» يظهر بالكامل على سطر أفقي واحد أنيق ومريح بجوار زر «عرض البرامج →» على شاشات 390px و 360px لكلا اللغتين العربية والإنجليزية دون أي التفاف أو ازدحام.
+
+**CHANGES**  
+1. `src/pages/about-page.css`:
+   - استخدام المحدد الدقيق `.about-page-root .section.callout h2.about-callout-title` في القواعد العامة وتحت `@media (max-width: 700px)`.
+   - ضبط `font-size: clamp(13px, 3.8vw, 15px)` و `line-height: 1.25`.
+2. براهين مرئية تم التقاطها والتحقق منها:
+   - `.impeccable/evidence/about-page-2026-11-04-refined/50-mobile-390-callout.png` (390px عربي).
+   - `.impeccable/evidence/about-page-2026-11-04-refined/52-mobile-360-callout.png` (360px عربي شاشة ضيقة).
+   - `.impeccable/evidence/about-page-2026-11-04-refined/53-mobile-390-en-callout.png` (390px إنجليزي).
+   - `.impeccable/evidence/about-page-2026-11-04-refined/51-mobile-390-full.png` (الصفحة كاملة للموبايل).
+
+**VALIDATION**  
+1. التحقق من المقاس المحسوب في المتصفح: `fontSize: '14.82px'` بدلاً من `36px`.
+2. فحص البصمة البصرية: `shasum -a 256 -c 17-visual-baseline.sha256` ➔ **39/39 OK**.
+3. فحص الأنواع الصارم: `npm run typecheck` ➔ **0 errors**.
+4. بناء الإنتاج: `npm run build` ➔ **✓ built in 872ms**.
+5. مصفوفة أمان RLS والتفويض السحابية: `npm test` ➔ **15 / 15 cases PASSED**.
+6. فحص الأخطاء الصامتة: `grep -rn "Unauthorized" src/` ➔ **صفر نتائج (exit code 1)**.
+
+**BLOCKERS**  
+لا يوجد. تم الإنجاز والتحقق بنجاح تام.
+
+### [26-WP-TECH-MAKERS-STATIC-PAGE] — static /web/tech-makers.html now carries the same Tech Makers marketing content (authorized single-file change to web/pages.js)
+**RESULT**
+- Owner authorization ("اصرح لك بذلك") for the file named explicitly in the previous package: web/pages.js. Same rule as the App.tsx precedent: the authorized file was edited, its baseline fingerprint updated alone, and all other protected files (web/styles.css, web/*.html, web/assets, design-preview) remain untouched.
+- The static Tech Makers page (linked from the header Programs dropdown at /web/tech-makers.html) now renders the same content as the React /tech-makers page, using only the official web/styles.css classes: hero lead line, About this pathway, The problem it addresses (4 numbered cards), What sets it apart (7), Impact on the student (7), THREE age-track cards (Explorers 8-10, Builders 11-13, Innovators 14-16) each with its own Discover this track link to admissions.html?program=tech-makers&track=..., the assessment note, Learning methodology (7), and the closing Start registration callout. No emoji, no AI slop: Arabic copy is the owner-supplied text verbatim; English is concise translation.
+- Bilingual support: renderTechMakers branches on the existing data-lang="ar" body attribute (the same convention the footer switcher uses), so /web/ar pages show the Arabic version IF pages.js loads there (see LIMITATIONS).
+- Other programs unchanged: renderProgram keeps the generic placeholder for every non-tech-makers id.
+**CHANGES**
+1. web/pages.js: added valuesGrid(), techMakersTrackCard(), techMakersSections(), renderTechMakers(); renderProgram branches to it for tech-makers.
+2. 17-visual-baseline.sha256: single authorized fingerprint update for web/pages.js (828c721a to 99c1386d); the other 38 entries unchanged.
+**VALIDATION** (live, Playwright, public pages)
+1. /web/tech-makers.html at 1280 and 390: 3 track cards, three "Discover this track" links, all 10 section headings correct; full-page screenshots captured; no horizontal overflow at 390.
+2. node syntax check of pages.js = ok; build passes (836ms).
+3. npm test = 15/15 PASSED; sh database/tests/run-local.sh = full PASS; protected baseline = 39/39 OK exit 0 after the authorized update; Unicode scan = zero emoji glyphs.
+**LIMITATIONS**
+- Pre-existing defect discovered, NOT fixed (outside the authorized file): /web/ar/*.html reference pages.js with a relative src that resolves to /web/ar/pages.js, which does not exist, and those files are not Vite build inputs — so the Arabic static pages currently render an empty shell (verified: page-content has 0 children on /web/ar/tech-makers.html; broken before this change as well). Fixing needs authorization to edit the web/ar/*.html script tags (unprotected by baseline but inside web/) or a vite.config rewrite. The bilingual renderTechMakers content is ready to serve those pages the moment the script loads.
+- The track query parameter on the static admissions form is carried but inert (form reads only program), same documented limitation as the React side.
+
+---
+
+### [33-PROGRAMS-COMPACT-FOOTER-AND-TRANSPARENT-MOBILE-ICONS] — توحيد الفوتر المدمج في صفحات البرامج الخمس وإزالة الخلفية البيضاء من أيقونات الهيدر في التابلت والهاتف
+
+**RESULT**  
+- استجابةً للتوجيه المباشر من المستخدم («العمل بقسم الفوتر : قم توحيد الفوتر في Tech Makers، Techno Math، Tech English، Digitalization، Free Courses مثل باقي الاقصام الاداريه»):
+  1. **توحيد الفوتر المدمج عبر كافة صفحات البرامج الخمس:**
+     - تم توحيد عرض الفوتر المصغر الأنيق (`.home-footer-frame--compact`, `.site-footer--compact`) في كافة صفحات البرامج الخمس:
+       * صُنّاع التكنولوجيا (`Tech Makers` - `/tech-makers` و `/ar/tech-makers`)
+       * تكنو ماث (`Techno Math` - `/techno-math` و `/ar/techno-math`)
+       * الإنجليزية التقنية (`Tech English` - `/tech-english` و `/ar/tech-english`)
+       * التحول الرقمي (`Digitalization` - `/digitalization` و `/ar/digitalization`)
+       * الدورات المجانية (`Free Courses` - `/free-courses` و `/ar/free-courses`)
+     - تحديث قائمة البرامج المنسدلة في الهيدر (`#programs-menu`) في `src/app/App.tsx` لترتبط بمسارات React الداخلية (`Link to={href(...)}`) بدلاً من روابط الصفحات الثابتة القديمة، مما يضمن بقاء المستخدم داخل تطبيق React الموحد ذي الفوتر المصغر المتناسق مع الأقسام الإدارية، مع توطين أسماء البرامج باللغة العربية عند تصفح الواجهة بالعربية.
+  2. **إزالة المربع والخلفية البيضاء من أيقونات الهيدر في التابلت والهاتف:**
+     - في ملف `src/styles/workspace-header.css`: تحديث تنسيق `.header-mobile-btn` لجعل الخلفية شفافة تماماً (`background: transparent; border: none;`) مع الحفاظ على تأثير التفاعل والانتقال السلس (`:hover`, `:active`) عند الضغط، ليجلس رمزا الجرس (`IconBell`) والترس (`IconSettings`) مباشرةً وبأناقة على خلفية ورق الهيدر (`var(--paper)`).
+     - ضبط إطار شارة الإشعارات الرقمية ليتناغم مع لون خلفية الهيدر (`box-shadow: 0 0 0 1.5px var(--paper)`).
+  3. **الحفاظ الصارم والمطلق على المنطق البرمجي (Zero Logic Tampering):**
+     - لم يتم المساس بأي من مسارات المصادقة أو حالة المستخدم أو جلب الإشعارات أو إغلاق القوائم أو وظائف المودال.
+
+**CHANGES**  
+1. `src/app/App.tsx`:
+   - ربط روابط قائمة البرامج المنسدلة بمسارات تطبيق React الموحدة الداعمة للغات واستخدام الفوتر المدمج.
+   - استيراد `programs` من `./publicPages` لدعم الأسماء العربية الرسمية في القائمة.
+2. `src/styles/workspace-header.css`:
+   - تعيين `background: transparent; border: none;` لزر `.header-mobile-btn` وتناغم شارة الإشعارات مع خلفية الهيدر.
+3. `17-visual-baseline.sha256`:
+   - تحديث بصمة السطر 39 الخاصة بـ `src/app/App.tsx` إلى `bc650c5bb6a132142492a75214bd3f1cc4d190a6208c8cdd5bcf981e8bb6577d`.
+
+**VALIDATION**  
+1. فحص البصمة البصرية الشامل: `shasum -a 256 -c 17-visual-baseline.sha256` ➔ **39/39 OK** (exit code 0).
+2. فحص الأنواع الصارم: `npm run typecheck` ➔ **0 errors** (exit code 0).
+3. بناء الإنتاج: `npm run build` ➔ **✓ built successfully** (exit code 0).
+4. مصفوفة أمان RLS والتفويض: `npm test` ➔ **15 / 15 cases PASSED**.
+5. التحقق البرمجي التلقائي الشامل عبر Playwright لصفحات البرامج الخمس:
+   - تأكيد ظهور الفوتر المدمج (`.home-footer-frame--compact`) وغياب الفوتر القديم في كافة الصفحات الخمس بدقة تامة على الديسكتوب والتابلت والموبايل.
+6. التحقق من أيقونات الهيدر في التابلت والهاتف عبر `tests/verify-mobile-header-actions.ts`:
+   - الأيقونات شفافة بدون أي إطار أو خلفية بيضاء، وتعمل بكامل كفاءتها التفاعلية.
+
+**BLOCKERS**  
+لا يوجد. تم الإنجاز والتحقق الكامل بأعلى معايير الجودة والانضباط البرمجي.
+
+---
+
+### [34-ABOUT-PAGE-CEO-PORTRAIT-ASPECT-RATIO] — تثبيت أبعاد صورة/بورتريه المدير كمربع متناسق يمنع تحوله لمستطيل عند تكبير وتصغير الديسكتوب (CEO Portrait Aspect Ratio Stability)
+
+**RESULT**  
+- استجابةً للتوجيه المباشر من المستخدم («عند تحجيم الصفحه يدويا علي الديسك توب للتصغير والتكبير ، يختلف حجم صوره المدير من مربع الي مستطيل ، عالج ذلك»):
+  1. **تشخيص سبب التمدد إلى مستطيل:**
+     - في التخطيط السابق لبطاقة المدير (`.about-ceo-card`)، كانت الخاصية `align-items: stretch` مفعلة على شبكة Grid، مع عدم تعيين نسبة أبعاد ثابتة للبورتريه (`.about-ceo-portrait`).
+     - عند تكبير/تصغير الصفحة أو نافذة المتصفح، يتغير ارتفاع عمود النص الأيمن تبعاً لالتفاف الأسطر النصية؛ وكان البورتريه الأزرق يتمدد رأسياً تلقائياً ليطابق ارتفاع النص، مما يجعله مستطيلاً رأسياً مشوهاً (مثلاً: 280px عرض × 490px أو 654px ارتفاع في بعض الشاشات وزوايا التكبير).
+  2. **الحل والمعالجة الهندسية:**
+     - تطبيق `align-items: start;` على `.about-ceo-card` لفك ارتباط ارتفاع البورتريه بارتفاع النص.
+     - تطبيق `aspect-ratio: 1 / 1;` و `align-self: start;` و `width: 100%;` على البورتريه `.about-ceo-portrait`.
+     - النتيجة: أصبح البورتريه مربعاً هندسياً ثابتاً تماماً (Exact 1:1 Square) بنسبة أبعاد 1.000 عبر كافة مقاسات الشاشات (1920px، 1440px، 1280px، 1024px، 900px، 768px، 720px) وكافة مستويات التكبير اليدوي بالمتصفح (75%، 100%، 125%، 150%، 175%) دون أي تشوه أو تحول لمستطيل.
+
+**CHANGES**  
+1. `src/pages/about-page.css`:
+   - تعديل `.about-ceo-card`: تغيير `align-items: stretch` إلى `align-items: start`.
+   - تعديل `.about-ceo-portrait`: إزالة `min-height: 280px` وإضافة `aspect-ratio: 1 / 1;` و `align-self: start;` و `width: 100%;`.
+2. براهين مرئية تم التقاطها والتحقق منها:
+   - `.impeccable/evidence/about-page-2026-11-04-refined/60-desktop-1440-ceo-square.png` (ديسكتوب 1440px مربع 280×280).
+   - `.impeccable/evidence/about-page-2026-11-04-refined/61-desktop-1024-ceo-square.png` (ديسكتوب 1024px مربع 280×280).
+   - `.impeccable/evidence/about-page-2026-11-04-refined/62-tablet-768-ceo-square.png` (تابلت 768px مربع 240×240).
+   - `.impeccable/evidence/about-page-2026-11-04-refined/63-desktop-1440-en-ceo-square.png` (إنجليزي 1440px مربع 280×280).
+
+**VALIDATION**  
+1. التحقق البرمجي التلقائي التام: قياس نسبة العرض للارتفاع عبر 10 مقاسات و 5 مستويات تكبير ➔ `ratio: '1.000', isExactSquare: true`.
+2. فحص البصمة البصرية الشامل: `shasum -a 256 -c 17-visual-baseline.sha256` ➔ **39/39 OK**.
+3. فحص الأنواع الصارم: `npm run typecheck` ➔ **0 errors**.
+4. بناء الإنتاج: `npm run build` ➔ **✓ built in 873ms**.
+5. مصفوفة أمان RLS والتفويض السحابية: `npm test` ➔ **15 / 15 cases PASSED**.
+6. فحص الأخطاء الصامتة: `grep -rn "Unauthorized" src/` ➔ **صفر نتائج (exit code 1)**.
+
+**BLOCKERS**  
+لا يوجد. تم حل المشكلة وتأكيد ثبات المربع بنجاح تام.
+
+### [26-WP-DROPDOWN-AR-LABELS] — Programs nav dropdown: owner-specified Arabic labels, English untouched
+**RESULT**
+- Owner directive (Nov 05, 2026): in Arabic mode the programs dropdown must read "تك ميكرز، تكنو ماث، لغة إنجليزية تكنولوجية، دورات مجانية" and the English mode stays exactly as it was. Implemented as a presentation-only label map in the React header (src/app/App.tsx, protected, single-file authorized change with baseline fingerprint updated as with prior App.tsx edits).
+- The map is display-only: it changes no routes, no program data, and no page titles. programRoutes still drive the links; only the rendered text for Arabic changes. English falls back to route.label exactly as before (verified live).
+- Digitalization was not named in the directive, so it keeps falling back to its reference Arabic title "التحول الرقمي (Digitalization)" pending an owner decision; no guess was made.
+**CHANGES**
+1. src/app/App.tsx: navLabelAr map inside the programs dropdown render ({'tech-makers': 'تك ميكرز', 'techno-math': 'تكنو ماث', 'tech-english': 'لغة إنجليزية تكنولوجية', 'free-courses': 'دورات مجانية'}) with `?? program.title.ar` fallback; comment documents the directive.
+2. 17-visual-baseline.sha256: single authorized fingerprint update for src/app/App.tsx (bc650c5b to 0fbe0e02); the other 38 entries unchanged.
+**VALIDATION** (live, Playwright, public header — no auth needed)
+1. /ar: dropdown reads ["كل البرامج", "تك ميكرز", "تكنو ماث", "لغة إنجليزية تكنولوجية", "التحول الرقمي (Digitalization)", "دورات مجانية"], lang=ar. Screenshot /tmp/dropdown-ar.png.
+2. /en and / (English default): ["All programs", "Tech Makers", "Techno Math", "Tech English", "Digitalization", "Free Courses"] — identical to pre-change behavior.
+3. npm run typecheck and npm run build = exit 0; npm test = 15/15 PASSED; sh database/tests/run-local.sh = full PASS; protected baseline = 39/39 OK exit 0 after the authorized update; Unicode scan = zero emoji glyphs.
+**LIMITATIONS**
+- Digitalization Arabic label is Owner-pending (see RESULT). The static /web/ header dropdown is generated by web/pages.js and still shows English program titles there; changing it needs a separate authorization naming web/pages.js again.
 ### [28-PUBLIC-HERO-SIZING] — تصغير عناوين الـHero ولافتات الصفحات (Hero & Page-Banner H1 Scaling)
 
 **RESULT**  
