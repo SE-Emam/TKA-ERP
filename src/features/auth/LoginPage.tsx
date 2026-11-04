@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { ui } from '../../i18n/ui';
+import { IconAlertTriangle, IconCheckCircle } from '../student/icons';
 
 export function LoginPage() {
   const { t, tr, href, locale } = useLocale();
@@ -122,9 +123,13 @@ export function LoginPage() {
                 color: '#8f6100',
                 fontSize: 13,
                 fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
               }}
             >
-              ⚠️ {routeAlert}
+              <IconAlertTriangle width={16} height={16} />
+              <span>{routeAlert}</span>
             </div>
           )}
           <form className="panel-form" onSubmit={onSubmit}>
@@ -147,9 +152,13 @@ export function LoginPage() {
                   color: '#9b1c1c',
                   fontSize: 13,
                   fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
                 }}
               >
-                ⚠️ {error}
+                <IconAlertTriangle width={16} height={16} />
+                <span>{error}</span>
               </div>
             )}
             {successMessage && (
@@ -163,9 +172,13 @@ export function LoginPage() {
                   color: '#0e9f6e',
                   fontSize: 13,
                   fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
                 }}
               >
-                ✓ {successMessage}
+                <IconCheckCircle width={16} height={16} />
+                <span>{successMessage}</span>
               </div>
             )}
             <button className="button button-blue" type="submit" disabled={submitting || Boolean(successMessage)}>

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
 import { useLocale } from '../../i18n/locale';
+import { IconShieldCheck } from '../student/icons';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -46,7 +47,9 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
       return (
         <section className="section">
           <div className="wrap" style={{ maxWidth: 600, textAlign: 'center', padding: '40px 20px' }}>
-            <div style={{ fontSize: '3rem', marginBottom: 16 }}>🔒</div>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+              <IconShieldCheck width={48} height={48} style={{ color: 'var(--blue)' }} />
+            </div>
             <h2>{locale === 'ar' ? 'غير مصرح بالوصول' : 'Access Restricted'}</h2>
             <p style={{ marginTop: 12, color: 'var(--muted)' }}>
               {locale === 'ar'

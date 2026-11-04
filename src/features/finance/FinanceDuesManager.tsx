@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
+import { IconCreditCard } from '../student/icons';
 
 interface EnrollmentOption {
   id: string;
@@ -160,8 +161,8 @@ export function FinanceDuesManager() {
       setToastNotice({
         kind: 'success',
         message: locale === 'ar'
-          ? `✓ تم إنشاء الاستحقاق اليدوي بنجاح بقيمة (${parsedUnits} ${currency}).`
-          : `✓ Manual due created successfully (${parsedUnits} ${currency}).`,
+          ? `تم إنشاء الاستحقاق اليدوي بنجاح بقيمة (${parsedUnits} ${currency}).`
+          : `Manual due created successfully (${parsedUnits} ${currency}).`,
       });
 
       await loadData();
@@ -208,8 +209,8 @@ export function FinanceDuesManager() {
       setToastNotice({
         kind: 'success',
         message: locale === 'ar'
-          ? `✓ تم تسجيل السداد الكامل بنجاح بموجب إيصال (${receiptNumber}) ومفتاح فريد.`
-          : `✓ Full payment recorded successfully.`,
+          ? `تم تسجيل السداد الكامل بنجاح بموجب إيصال (${receiptNumber}) ومفتاح فريد.`
+          : `Full payment recorded successfully.`,
       });
 
       setPaymentDue(null);
@@ -431,7 +432,9 @@ export function FinanceDuesManager() {
               ) : dues.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="table-empty-cell">
-                    <span className="table-empty-icon" aria-hidden="true">💳</span>
+                    <span className="table-empty-icon" aria-hidden="true">
+                      <IconCreditCard width={36} height={36} style={{ color: 'var(--muted)' }} />
+                    </span>
                     <p className="table-empty-title">{t('لا توجد استحقاقات مسجلة حالياً')}</p>
                   </td>
                 </tr>
@@ -456,7 +459,7 @@ export function FinanceDuesManager() {
                       </td>
                       <td>
                         <span className={isPaid ? 'badge-success' : 'badge-warn'}>
-                          {isPaid ? (locale === 'ar' ? 'مدفوع بالكامل ✓' : 'Paid in Full') : (locale === 'ar' ? 'مستحق غير مسدد ⏳' : 'Unpaid')}
+                          {isPaid ? (locale === 'ar' ? 'مدفوع بالكامل' : 'Paid in Full') : (locale === 'ar' ? 'مستحق غير مسدد' : 'Unpaid')}
                         </span>
                       </td>
                       <td style={{ fontSize: 12 }}>
@@ -474,7 +477,7 @@ export function FinanceDuesManager() {
                       <td style={{ textAlign: 'center' }}>
                         {isPaid ? (
                           <span style={{ fontSize: 11, color: '#0e9f6e', fontWeight: 700 }}>
-                            🔒 {t('مقفل')}
+                            {t('مقفل')}
                           </span>
                         ) : (
                           <button

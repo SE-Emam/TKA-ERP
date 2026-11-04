@@ -8,6 +8,7 @@ import { AdmissionsActionManager } from '../admissions/AdmissionsActionManager';
 import { FinanceOperationsManager } from '../finance/FinanceOperationsManager';
 import { supabase } from '../../lib/supabase/client';
 import { useModalTrap } from '../../hooks/useModalTrap';
+import { IconCheckCircle, IconShieldCheck, IconUser, IconX } from '../student/icons';
 import './admin.css';
 
 type AdminPage =
@@ -137,10 +138,12 @@ function Overview({ counts, error }: { counts: Record<string, number> | null; er
   const { t } = useLocale();
 
   const metrics = [
-    [String(counts?.admissions ?? 0), t('طلبات القبول'), t('طلبات واردة')],
-    [String(counts?.enrollments ?? 0), t('تسجيلات الطلاب'), t('سجلات مسجلة')],
-    [String(counts?.courses ?? 0), t('المقررات والبرامج'), t('كتالوج الكورسات')],
-    [String(counts?.profiles ?? 0), t('حسابات المستخدمين'), t('حسابات موثقة')],
+    [String(counts?.admissions ?? 0), t('طلبات القبول'), t('طلبات واردة للتسكين')],
+    [String(counts?.enrollments ?? 0), t('تسجيلات الطلاب'), t('سجلات أكاديمية معتمدة')],
+    [String(counts?.courses ?? 0), t('المقررات والبرامج'), t('كتالوج البرامج المعتمد')],
+    [String(counts?.profiles ?? 0), t('حسابات المستخدمين'), t('حسابات موثقة بالمنصة')],
+    [String(counts?.groups ?? 0), t('المجموعات الصفية'), t('مجموعات دراسية نشطة')],
+    [String(counts?.payments ?? 0), t('العمليات المالية'), t('مدفوعات وإيصالات مسجلة')],
   ];
 
   return (
@@ -567,7 +570,7 @@ function UsersPage() {
                 onClick={() => setSelectedUser(null)}
                 aria-label={t('إغلاق')}
               >
-                ✕
+                <IconX width={16} height={16} />
               </button>
             </div>
 
@@ -673,7 +676,7 @@ function UsersPage() {
                       <div>
                         {isActive && activeGrant ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span className="badge badge-success">✓ {t('مفعل')}</span>
+                            <span className="badge badge-success">{t('مفعل')}</span>
                             <button
                               type="button"
                               disabled={processing}
@@ -1020,7 +1023,7 @@ function CoursesPage() {
                 onClick={() => setShowCreateModal(false)}
                 aria-label={t('إغلاق')}
               >
-                ✕
+                <IconX width={16} height={16} />
               </button>
             </div>
 
@@ -1525,7 +1528,7 @@ function GroupsPage() {
                 onClick={() => setShowCreateModal(false)}
                 aria-label={t('إغلاق')}
               >
-                ✕
+                <IconX width={16} height={16} />
               </button>
             </div>
 
@@ -1655,7 +1658,7 @@ function GroupsPage() {
                 onClick={() => setAssignModalGroup(null)}
                 aria-label={t('إغلاق')}
               >
-                ✕
+                <IconX width={16} height={16} />
               </button>
             </div>
 
@@ -1738,7 +1741,7 @@ function GroupsPage() {
                 onClick={() => setScheduleModalGroup(null)}
                 aria-label={t('إغلاق')}
               >
-                ✕
+                <IconX width={16} height={16} />
               </button>
             </div>
 
@@ -1882,7 +1885,7 @@ function CertificatesPage() {
                     <td>{a.enrollment?.course?.title || t('كورس معتمد')}</td>
                     <td><strong>{a.score} / 100</strong></td>
                     <td>{a.approved_at ? new Date(a.approved_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—'}</td>
-                    <td><span style={{ color: '#0e9f6e', fontWeight: 700 }}>✓ {t('مؤهل للإصدار')}</span></td>
+                    <td><span style={{ color: '#0e9f6e', fontWeight: 700 }}>{t('مؤهل للإصدار')}</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -1930,19 +1933,74 @@ function FinancePage() {
 }
 
 function OperationsPage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const [audits, setAudits] = useState<(string | number)[][]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+
+    async function loadAudits() {
+      if (!supabase) return;
+      try {
+        setLoading(true);
+        setError(null);
+        const { data, error: aErr } = await supabase
+          .from('audit_events')
+          .select('id, actor_id, action_key, subject_type, subject_id, occurred_at')
+          .order('occurred_at', { ascending: false })
+          .limit(50);
+
+        if (cancelled) return;
+        if (aErr) throw aErr;
+
+        const formatted = (data ?? []).map((ev: any) => [
+          ev.id.slice(0, 8),
+          ev.action_key,
+          ev.subject_type,
+          ev.subject_id ? String(ev.subject_id).slice(0, 8) : '—',
+          ev.occurred_at ? new Date(ev.occurred_at).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—',
+          ev.actor_id ? String(ev.actor_id).slice(0, 8) : '—',
+        ]);
+        setAudits(formatted);
+      } catch (err: any) {
+        if (!cancelled) setError(err.message || String(err));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadAudits();
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+
   return (
-    <div className="admin-content-grid">
-      <article className="program-card admin-info-card">
-        <p className="eyebrow eyebrow-blue">{t('سجل الأعمال والتدقيق')}</p>
-        <h3>{t('جدول audit_events')}</h3>
-        <p>{t('الإجراءات الإدارية الحساسة تُسجل آلياً عبر triggers قاعدة البيانات لحفظ النزاهة وسلسلة التدقيق.')}</p>
-      </article>
-      <article className="program-card admin-info-card">
-        <p className="eyebrow eyebrow-blue">{t('الأرشيف والاحتفاظ')}</p>
-        <h3>{t('وصول مقيد')}</h3>
-        <p>{t('الأرشفة أو الحذف النهائي لا ينفذان إلا عبر صلاحيات المدير العام وسياسة الاحتفاظ المعتمدة.')}</p>
-      </article>
+    <div style={{ display: 'grid', gap: 24 }}>
+      <LiveAdminTable
+        caption={t('سجل التدقيق المؤسسي والرقابة (audit_events)')}
+        columns={[t('معرف الحدث'), t('نوع الإجراء'), t('نوع الكائن'), t('معرف الكائن'), t('تاريخ الحدوث'), t('المسؤول')]}
+        rows={audits}
+        loading={loading}
+        error={error}
+        emptyMessage={t('لا توجد أحداث تدقيق مسجلة حالياً في جدول audit_events — يتم تسجيل الأحداث الحساسة آلياً عبر triggers قاعدة البيانات.')}
+      />
+
+      <div className="admin-content-grid">
+        <article className="program-card admin-info-card">
+          <p className="eyebrow eyebrow-blue">{t('نزاهة سلسلة التدقيق')}</p>
+          <h3>{t('تجميد وتوثيق غير قابل للتعديل')}</h3>
+          <p>{t('جميع العمليات الحساسة (تغيير الأدوار، منح التفويضات، اعتماد الحضور، السداد المالي) ترتبط بسجل تدقيق محمي بسياسات RLS.')}</p>
+        </article>
+        <article className="program-card admin-info-card">
+          <p className="eyebrow eyebrow-blue">{t('الأرشيف والاحتفاظ')}</p>
+          <h3>{t('جدول audit_archive')}</h3>
+          <p>{t('الأرشفة أو الحفظ طويل الأمد يتم حصرياً بصلاحيات المدير العام وضمن سياسة الاحتفاظ المعتمدة.')}</p>
+        </article>
+      </div>
     </div>
   );
 }
@@ -2010,7 +2068,9 @@ export function AdminWorkspace() {
       supabase.from('enrollments').select('id', { count: 'exact', head: true }),
       supabase.from('admissions').select('id', { count: 'exact', head: true }),
       supabase.from('courses').select('id', { count: 'exact', head: true }),
-    ]).then(([p, e, a, c]) => {
+      supabase.from('groups').select('id', { count: 'exact', head: true }),
+      supabase.from('payments').select('id', { count: 'exact', head: true }),
+    ]).then(([p, e, a, c, g, pay]) => {
       if (cancelled) return;
       if (p.error || e.error || a.error || c.error) {
         setLiveError((p.error || e.error || a.error || c.error)!.message);
@@ -2021,6 +2081,8 @@ export function AdminWorkspace() {
         enrollments: e.count ?? 0,
         admissions: a.count ?? 0,
         courses: c.count ?? 0,
+        groups: g?.count ?? 0,
+        payments: pay?.count ?? 0,
       });
     });
     return () => {
@@ -2125,8 +2187,9 @@ export function AdminWorkspace() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.95)' }}>
-                  👤 {user.email}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.95)' }}>
+                  <IconUser width={16} height={16} />
+                  <span>{user.email}</span>
                 </span>
                 <span
                   className="badge"

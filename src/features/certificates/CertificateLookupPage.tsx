@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { useLocale } from '../../i18n/locale';
+import { IconAlertTriangle, IconCheck } from '../student/icons';
 
 interface CertificateResult {
   certificate_number: string;
@@ -114,9 +115,13 @@ export function CertificateLookupPage() {
                   color: 'var(--danger)',
                   fontSize: 13,
                   fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
                 }}
               >
-                ⚠️ {error}
+                <IconAlertTriangle width={16} height={16} />
+                <span>{error}</span>
               </div>
             )}
 
@@ -147,11 +152,9 @@ export function CertificateLookupPage() {
                     borderRadius: '50%',
                     background: 'var(--success-bg)',
                     color: 'var(--success)',
-                    fontSize: 18,
-                    fontWeight: 800,
                   }}
                 >
-                  ✓
+                  <IconCheck width={16} height={16} strokeWidth={2.5} />
                 </span>
                 <span style={{ color: 'var(--success)', fontWeight: 800, fontSize: 15 }}>
                   {locale === 'ar' ? 'شهادة معتمدة وموثقة' : 'Verified & Accredited Certificate'}

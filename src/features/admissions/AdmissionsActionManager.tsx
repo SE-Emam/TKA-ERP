@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase/client';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
+import { IconFileText } from '../student/icons';
 
 interface AdmissionRecord {
   id: string;
@@ -125,8 +126,8 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
         kind: 'success',
         message:
           locale === 'ar'
-            ? `✓ تم اعتماد طلب القبول (${enrollModalAdm.id.slice(0, 8)}) وتسكين الطالب بنجاح.`
-            : `✓ Admission (${enrollModalAdm.id.slice(0, 8)}) approved and student enrolled successfully.`,
+            ? `تم اعتماد طلب القبول (${enrollModalAdm.id.slice(0, 8)}) وتسكين الطالب بنجاح.`
+            : `Admission (${enrollModalAdm.id.slice(0, 8)}) approved and student enrolled successfully.`,
       });
       setEnrollModalAdm(null);
       await loadData();
@@ -206,8 +207,8 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
         kind: 'success',
         message:
           locale === 'ar'
-            ? `✓ تم تسجيل طلب التصحيح وإشعار مقدم الطلب (${correctionModalAdm.id.slice(0, 8)}) مع تمديد 7 أيام.`
-            : `✓ Correction requested for applicant (${correctionModalAdm.id.slice(0, 8)}) with 7 days extension.`,
+            ? `تم تسجيل طلب التصحيح وإشعار مقدم الطلب (${correctionModalAdm.id.slice(0, 8)}) مع تمديد 7 أيام.`
+            : `Correction requested for applicant (${correctionModalAdm.id.slice(0, 8)}) with 7 days extension.`,
       });
       setCorrectionModalAdm(null);
       await loadData();
@@ -296,7 +297,9 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
               ) : admissions.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="table-empty-cell">
-                    <span className="table-empty-icon" aria-hidden="true">📭</span>
+                    <span className="table-empty-icon" aria-hidden="true">
+                      <IconFileText width={36} height={36} style={{ color: 'var(--muted)' }} />
+                    </span>
                     <p className="table-empty-title">{t('لا توجد طلبات قبول معلقة حالياً')}</p>
                   </td>
                 </tr>
@@ -325,10 +328,10 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
                           }
                         >
                           {adm.status === 'approved'
-                            ? (locale === 'ar' ? 'مقبول ومسكن ✓' : 'Approved')
+                            ? (locale === 'ar' ? 'مقبول ومسكن' : 'Approved')
                             : adm.status === 'rejected'
-                              ? (locale === 'ar' ? 'مرفوض ✕' : 'Rejected')
-                              : (locale === 'ar' ? 'بانتظار المراجعة ⏳' : 'Pending')}
+                              ? (locale === 'ar' ? 'مرفوض' : 'Rejected')
+                              : (locale === 'ar' ? 'بانتظار المراجعة' : 'Pending')}
                         </span>
                         {adm.rejection_reason_code && (
                           <div style={{ fontSize: 10, color: 'var(--danger)', marginTop: 2 }}>

@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
+import { IconCreditCard } from '../student/icons';
 
 const ALLOWED_CURRENCIES = ['EGP', 'SAR', 'AED'] as const;
 type AllowedCurrency = (typeof ALLOWED_CURRENCIES)[number];
@@ -181,8 +182,8 @@ export function FinanceOperationsManager() {
         kind: 'success',
         message:
           locale === 'ar'
-            ? `✓ تم إنشاء الاستحقاق المالي بنجاح بمبلغ ${amountMajor} ${currency} وتاريخ استحقاق ${dueOn}.`
-            : `✓ Manual due created successfully (${amountMajor} ${currency}) for ${dueOn}.`,
+            ? `تم إنشاء الاستحقاق المالي بنجاح بمبلغ ${amountMajor} ${currency} وتاريخ استحقاق ${dueOn}.`
+            : `Manual due created successfully (${amountMajor} ${currency}) for ${dueOn}.`,
       });
 
       await loadData();
@@ -242,8 +243,8 @@ export function FinanceOperationsManager() {
         kind: 'success',
         message:
           locale === 'ar'
-            ? `✓ تم تسجيل السداد الكامل بنجاح بموجب إيصال (${receiptNumber}) ومفتاح منع التكرار: ${idempotencyKey}`
-            : `✓ Payment recorded atomically with idempotency key: ${idempotencyKey}`,
+            ? `تم تسجيل السداد الكامل بنجاح بموجب إيصال (${receiptNumber}) ومفتاح منع التكرار: ${idempotencyKey}`
+            : `Payment recorded atomically with idempotency key: ${idempotencyKey}`,
       });
 
       setPayingDue(null);
@@ -511,7 +512,9 @@ export function FinanceOperationsManager() {
               ) : dues.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="table-empty-cell">
-                    <span className="table-empty-icon" aria-hidden="true">💳</span>
+                    <span className="table-empty-icon" aria-hidden="true">
+                      <IconCreditCard width={36} height={36} style={{ color: 'var(--muted)' }} />
+                    </span>
                     <p className="table-empty-title">{t('لا توجد استحقاقات مالية مسجلة')}</p>
                   </td>
                 </tr>
@@ -546,7 +549,7 @@ export function FinanceOperationsManager() {
                                 color: '#0e9f6e',
                               }}
                             >
-                              {locale === 'ar' ? 'تم السداد بالكامل ✓' : 'Paid in Full'}
+                              {locale === 'ar' ? 'تم السداد بالكامل' : 'Paid in Full'}
                             </span>
                             <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 2 }}>
                               {due.payment?.method} • {new Date(due.payment!.paid_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US')}
@@ -564,14 +567,14 @@ export function FinanceOperationsManager() {
                               color: '#854d0e',
                             }}
                           >
-                            {locale === 'ar' ? 'مستحق غير مسدد ⏳' : 'Unpaid Due'}
+                            {locale === 'ar' ? 'مستحق غير مسدد' : 'Unpaid Due'}
                           </span>
                         )}
                       </td>
                       <td style={{ textAlign: 'center' }}>
                         {isPaid ? (
                           <span style={{ fontSize: 11, color: '#0e9f6e', fontWeight: 700 }}>
-                            🔒 {t('مقفل')}
+                            {t('مقفل')}
                           </span>
                         ) : (
                           <button

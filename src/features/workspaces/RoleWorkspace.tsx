@@ -16,6 +16,9 @@ import { TrainerAttendanceManager } from '../trainer/TrainerAttendanceManager';
 import { TrainerAssessmentManager } from '../trainer/TrainerAssessmentManager';
 import { TrainerLessonsManager } from '../trainer/TrainerLessonsManager';
 import { StudentProfileDashboard } from '../student/StudentProfileDashboard';
+import { GuardianWorkspaceView } from '../guardian/GuardianWorkspaceView';
+import { SupervisorOperationsDesk } from '../supervisor/SupervisorOperationsDesk';
+import { IconUser } from '../student/icons';
 import './role-workspaces.css';
 
 type WorkspaceRole = 'student' | 'trainer' | 'guardian' | 'supervisor';
@@ -802,8 +805,9 @@ export function RoleWorkspace() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.95)' }}>
-                  👤 {user.email}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.95)' }}>
+                  <IconUser width={16} height={16} />
+                  <span>{user.email}</span>
                 </span>
                 <span
                   className="badge"
@@ -846,7 +850,7 @@ export function RoleWorkspace() {
           <strong>{page.isLiveBacked ? t('بيانات حية موصولة') : t('معاينة توضيحية')}</strong>
           <span>{t(page.notice)}</span>
         </div>
-        {page.path !== '/student' && (
+        {page.path !== '/student' && page.role !== 'guardian' && page.role !== 'supervisor' && (
           <nav className="role-nav" aria-label={t('صفحات {role}', { role: t(role.title) })}>
             {rolePages.map((item) => (
               <Link
@@ -864,7 +868,7 @@ export function RoleWorkspace() {
 
       <section className="section role-section" aria-labelledby="role-section-title">
         <div className="wrap">
-          {page.path !== '/student' && (
+          {page.path !== '/student' && page.role !== 'guardian' && page.role !== 'supervisor' && (
             <div className="section-heading role-section-heading">
               <div>
                 <p className="eyebrow eyebrow-blue"><span /> {t('مساحة العمل')}</p>
@@ -875,6 +879,10 @@ export function RoleWorkspace() {
 
           {page.path === '/student' ? (
             <StudentProfileDashboard />
+          ) : page.role === 'guardian' ? (
+            <GuardianWorkspaceView />
+          ) : page.role === 'supervisor' ? (
+            <SupervisorOperationsDesk />
           ) : (
             <>
               {summaryStats.length > 0 && (
@@ -905,8 +913,6 @@ export function RoleWorkspace() {
                 <TrainerAttendanceManager />
               ) : page.path === '/trainer/assessments' ? (
                 <TrainerAssessmentManager />
-              ) : page.path === '/supervisor/admissions' ? (
-                <AdmissionsActionManager />
               ) : (
                 tableColumns.length > 0 && (
                   <LiveDataTable

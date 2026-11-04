@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react';
  * 1. Escape key closes the open modal immediately.
  * 2. Tab / Shift+Tab focus cycles exclusively between focusable elements
  *    inside the dialog while it is open (focus trap).
- * 3. When the modal closes (Escape, Cancel, or ✕), document.activeElement
+ * 3. When the modal closes (Escape, Cancel, or close button), document.activeElement
  *    is restored deterministically to the button that opened it.
  *
  * Usage:

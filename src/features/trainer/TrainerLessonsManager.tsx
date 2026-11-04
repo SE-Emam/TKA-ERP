@@ -4,6 +4,17 @@ import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
+import {
+  IconCalendarClock,
+  IconCheckCircle,
+  IconEdit,
+  IconFileText,
+  IconLiveVideo,
+  IconPlay,
+  IconPlus,
+  IconSquare,
+  IconX,
+} from '../student/icons';
 
 interface GroupOption {
   id: string;
@@ -163,7 +174,7 @@ export function TrainerLessonsManager() {
       setScheduleStartsAt('');
       setToastNotice({
         kind: 'success',
-        message: locale === 'ar' ? '✓ تم جدولة المحاضرة بنجاح وإنشاء رابط الغرفة التفاعلية.' : '✓ Lecture scheduled successfully with interactive Jitsi meeting room.',
+        message: locale === 'ar' ? 'تمت جدولة المحاضرة بنجاح وإنشاء رابط الغرفة التفاعلية.' : 'Lecture scheduled successfully with interactive meeting room.',
       });
     } catch (err: any) {
       setToastNotice({
@@ -214,7 +225,7 @@ export function TrainerLessonsManager() {
       setShowEditModal(false);
       setToastNotice({
         kind: 'success',
-        message: locale === 'ar' ? '✓ تم تحديث رابط وبيانات المحاضرة بنجاح.' : '✓ Meeting URL and status updated successfully.',
+        message: locale === 'ar' ? 'تم تحديث رابط وبيانات المحاضرة بنجاح.' : 'Meeting URL and status updated successfully.',
       });
     } catch (err: any) {
       setToastNotice({
@@ -226,7 +237,7 @@ export function TrainerLessonsManager() {
     }
   }
 
-  // Quick-action: Start and activate lecture for students (🔴 بدء وتفعيل للطلاب)
+  // Quick-action: Start and activate lecture for students
   async function handleQuickStartLecture(lesson: LessonItem) {
     const meetingUrl =
       lesson.meeting_url?.trim() ||
@@ -248,8 +259,8 @@ export function TrainerLessonsManager() {
         kind: 'success',
         message:
           locale === 'ar'
-            ? '🔴 تم بدء المحاضرة وتفعيل زر الدخول لجميع طلاب المجموعة!'
-            : '🔴 Lecture is now LIVE! Student entry button activated.',
+            ? 'تم بدء المحاضرة وتفعيل زر الدخول لجميع طلاب المجموعة بنجاح.'
+            : 'Lecture is now LIVE! Student entry button activated.',
       });
     } catch (err: any) {
       setToastNotice({
@@ -259,7 +270,7 @@ export function TrainerLessonsManager() {
     }
   }
 
-  // Quick-action: End and close lecture room (⏹ إنهاء وإغلاق القاعة)
+  // Quick-action: End and close lecture room
   async function handleQuickEndLecture(lesson: LessonItem) {
     try {
       if (supabase) {
@@ -277,8 +288,8 @@ export function TrainerLessonsManager() {
         kind: 'success',
         message:
           locale === 'ar'
-            ? '⏹ تم إنهاء المحاضرة وإغلاق القاعة للطلاب.'
-            : '⏹ Lecture ended and room closed for students.',
+            ? 'تم إنهاء المحاضرة وإغلاق القاعة لجميع الطلاب بنجاح.'
+            : 'Lecture ended and room closed for students.',
       });
     } catch (err: any) {
       setToastNotice({
@@ -477,7 +488,7 @@ export function TrainerLessonsManager() {
                               }}
                               title={locale === 'ar' ? 'نسخ الرابط' : 'Copy link'}
                             >
-                              📋
+                              <IconFileText width={12} height={12} />
                             </button>
                           </div>
                         ) : (
@@ -510,8 +521,8 @@ export function TrainerLessonsManager() {
                               }}
                               title={locale === 'ar' ? 'بدء المحاضرة وتفعيل زر الدخول لطلاب المجموعة فورا' : 'Start lecture and enable student entry now'}
                             >
-                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#fff' }} />
-                              <span>{locale === 'ar' ? '🔴 بدء وتفعيل للطلاب' : 'Start & Activate'}</span>
+                              <IconPlay width={13} height={13} />
+                              <span>{locale === 'ar' ? 'بدء وتفعيل للطلاب' : 'Start & Activate'}</span>
                             </button>
                           )}
 
@@ -537,7 +548,7 @@ export function TrainerLessonsManager() {
                               }}
                               title={locale === 'ar' ? 'إنهاء المحاضرة وإغلاق القاعة لجميع الطلاب' : 'End lecture and close virtual room for all students'}
                             >
-                              <span>⏹</span>
+                              <IconSquare width={13} height={13} />
                               <span>{locale === 'ar' ? 'إنهاء وإغلاق القاعة' : 'End & Close'}</span>
                             </button>
                           )}
@@ -618,9 +629,9 @@ export function TrainerLessonsManager() {
               <button
                 type="button"
                 onClick={() => setShowScheduleModal(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, color: 'var(--muted)' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', color: 'var(--muted)' }}
               >
-                ✕
+                <IconX width={18} height={18} />
               </button>
             </div>
 
@@ -750,9 +761,9 @@ export function TrainerLessonsManager() {
               <button
                 type="button"
                 onClick={() => setShowEditModal(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, color: 'var(--muted)' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', color: 'var(--muted)' }}
               >
-                ✕
+                <IconX width={18} height={18} />
               </button>
             </div>
 

@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
+import { IconAcademicBadge } from '../student/icons';
 
 interface EnrolledStudentItem {
   enrollment_id: string;
@@ -158,11 +159,11 @@ export function TrainerAssessmentManager() {
         kind: 'success',
         message: approve
           ? locale === 'ar'
-            ? `✓ تم اعتماد وقفل التقييم النهائي بنجاح بمجموع (${totalScore}/100). السجل مقفل الآن وغير قابل للتعديل.`
-            : `✓ Final assessment approved and locked (${totalScore}/100). Immutable record.`
+            ? `تم اعتماد وقفل التقييم النهائي بنجاح بمجموع (${totalScore}/100). السجل مقفل الآن ومحمي من التعديل.`
+            : `Final assessment approved and locked (${totalScore}/100). Immutable record.`
           : locale === 'ar'
-            ? `✓ تم حفظ مسودة التقييم بنجاح بمجموع (${totalScore}/100).`
-            : `✓ Draft assessment saved (${totalScore}/100).`,
+            ? `تم حفظ مسودة التقييم بنجاح بمجموع (${totalScore}/100).`
+            : `Draft assessment saved (${totalScore}/100).`,
       });
 
       setShowConfirmModal(false);
@@ -305,8 +306,8 @@ export function TrainerAssessmentManager() {
             </div>
             <div style={{ fontSize: 13, fontWeight: 700, color: qualifiesForCert ? 'var(--success)' : 'var(--warn)' }}>
               {qualifiesForCert
-                ? `✓ ${t('مؤهل للشهادة الأكاديمية (الدرجة ≥ 75%)')}`
-                : `⚠ ${t('أقل من عتبة الاجتياز للشهادة (75%)')}`}
+                ? t('مستوفٍ لمعايير الشهادة الأكاديمية (الدرجة ≥ 75%)')
+                : t('أقل من عتبة الاجتياز للشهادة (75%)')}
             </div>
           </div>
 
@@ -382,7 +383,9 @@ export function TrainerAssessmentManager() {
               {assessments.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="table-empty-cell">
-                    <span className="table-empty-icon" aria-hidden="true">📊</span>
+                    <span className="table-empty-icon" aria-hidden="true">
+                      <IconAcademicBadge width={36} height={36} style={{ color: 'var(--muted)' }} />
+                    </span>
                     <p className="table-empty-title">{t('لم تقم برصد أي تقييمات حتى الآن')}</p>
                   </td>
                 </tr>
@@ -404,11 +407,11 @@ export function TrainerAssessmentManager() {
                       <td>
                         {isApproved ? (
                           <span style={{ color: '#0e9f6e', fontWeight: 700, fontSize: 12 }}>
-                            🔒 {t('معتمد ومقفل')}
+                            {t('معتمد ومقفل')}
                           </span>
                         ) : (
                           <span style={{ color: 'var(--muted)', fontSize: 12 }}>
-                            ⏳ {t('مسودة قيد المراجعة')}
+                            {t('مسودة قيد المراجعة')}
                           </span>
                         )}
                       </td>
@@ -474,8 +477,8 @@ export function TrainerAssessmentManager() {
               {t('الدرجة الإجمالية التي سيتم اعتمادها:')} <strong>{totalScore} / 100</strong>
               <br />
               {qualifiesForCert
-                ? `✓ ${t('هذه الدرجة تؤهل الطالب للحصول على الشهادة المعتمدة.')}`
-                : `⚠ ${t('هذه الدرجة لا تستوفي عتبة الاجتياز (75%).')}`}
+                ? t('هذه الدرجة تؤهل الطالب للحصول على الشهادة المعتمدة.')
+                : t('هذه الدرجة لا تستوفي عتبة الاجتياز (75%).')}
             </p>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>

@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
+import { IconUsers } from '../student/icons';
 
 interface LessonItem {
   id: string;
@@ -234,8 +235,8 @@ export function TrainerAttendanceManager() {
       setToastNotice({
         kind: 'success',
         message: locale === 'ar'
-          ? `✓ تم حفظ حضور الطالب (${student.display_name}) بنجاح.`
-          : `✓ Attendance saved for (${student.display_name}).`,
+          ? `تم حفظ حضور الطالب (${student.display_name}) بنجاح.`
+          : `Attendance saved for (${student.display_name}).`,
       });
     } catch (e: any) {
       setToastNotice({
@@ -287,8 +288,8 @@ export function TrainerAttendanceManager() {
       setToastNotice({
         kind: 'success',
         message: locale === 'ar'
-          ? `✓ تم حفظ حضور جميع الطلاب بنجاح (${successCount} طالب).`
-          : `✓ Attendance saved for all students (${successCount}).`,
+          ? `تم حفظ حضور جميع الطلاب بنجاح (${successCount} طالب).`
+          : `Attendance saved for all students (${successCount}).`,
       });
     }
   }
@@ -319,8 +320,8 @@ export function TrainerAttendanceManager() {
       setToastNotice({
         kind: 'success',
         message: locale === 'ar'
-          ? '✓ تم اعتماد وقفل الحضور نهائياً لهذه المحاضرة (غير قابل للتعديل بعد الآن).'
-          : '✓ Lesson attendance approved and permanently frozen.',
+          ? 'تم اعتماد وقفل الحضور نهائياً لهذه المحاضرة (غير قابل للتعديل بعد الآن).'
+          : 'Lesson attendance approved and permanently frozen.',
       });
 
       const nowStr = new Date().toISOString();
@@ -450,7 +451,7 @@ export function TrainerAttendanceManager() {
                   gap: 6,
                 }}
               >
-                <span>🔒</span> {t('معتمد ومقفل')}
+                {t('معتمد ومقفل')}
               </span>
             )}
           </div>
@@ -480,7 +481,9 @@ export function TrainerAttendanceManager() {
               ) : students.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="table-empty-cell">
-                    <span className="table-empty-icon" aria-hidden="true">👥</span>
+                    <span className="table-empty-icon" aria-hidden="true">
+                      <IconUsers width={36} height={36} style={{ color: 'var(--muted)' }} />
+                    </span>
                     <p className="table-empty-title">{t('لا يوجد طلاب مسجلون في هذه المجموعة')}</p>
                   </td>
                 </tr>
@@ -517,10 +520,10 @@ export function TrainerAttendanceManager() {
                             }}
                           >
                             {student.status === 'present'
-                              ? (locale === 'ar' ? 'حاضر ✓' : 'Present')
+                              ? (locale === 'ar' ? 'حاضر (معتمد)' : 'Present')
                               : student.status === 'absent'
-                                ? (locale === 'ar' ? 'غائب ✕' : 'Absent')
-                                : (locale === 'ar' ? 'معتذر ℹ' : 'Excused')}
+                                ? (locale === 'ar' ? 'غائب' : 'Absent')
+                                : (locale === 'ar' ? 'معتذر' : 'Excused')}
                           </span>
                         ) : (
                           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -598,7 +601,7 @@ export function TrainerAttendanceManager() {
                       <td style={{ textAlign: 'center' }}>
                         {isLocked ? (
                           <span style={{ fontSize: 11, color: '#0e9f6e', fontWeight: 700 }}>
-                            🔒 {t('معتمد')}
+                            {t('معتمد')}
                           </span>
                         ) : (
                           <button
