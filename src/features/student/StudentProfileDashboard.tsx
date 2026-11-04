@@ -1,34 +1,62 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { supabase } from '../../lib/supabase/client';
-import { translateEnrollmentStatus, translateAttendanceStatus } from '../../i18n/status';
+import {
+  translateEnrollmentStatus,
+  translateAttendanceStatus,
+  translateLessonStatus,
+  translateCertificateStatus,
+} from '../../i18n/status';
+import type { CertificateLiveStatus } from '../../i18n/status';
 import {
   IconLiveVideo,
-  IconWhatsApp,
   IconAssignment,
   IconCourse,
   IconCalendarClock,
   IconAcademicBadge,
   IconCheckCircle,
-  IconUploadCloud,
   IconBell,
-  IconChevron,
-  IconUser,
+  IconBan,
+  IconHourglass,
+  IconMail,
+  IconAlertTriangle,
+  IconSettings,
+  IconCamera,
+  IconX,
+  IconLogout,
 } from './icons';
 import './student-profile.css';
 
 interface EnrolledCourse {
   id: string;
   title: string;
+  programTitle: string | null;
   mode: string;
-  status: string;
   rawStatus: string;
-  progress: number;
+  startedAt: string | null;
 }
 
-export type CertificateLiveStatus = 'issued' | 'ready' | 'in_progress';
+interface ScheduledLecture {
+  id: string;
+  num: number;
+  title: string;
+  groupCode: string;
+  dateStr: string;
+  timeStr: string;
+  attendanceStatus: 'present' | 'absent' | 'excused' | 'upcoming';
+  lessonStatus: 'scheduled' | 'live' | 'ended' | 'cancelled';
+  meetingUrl: string | null;
+}
+
+interface StudentNotification {
+  id: string;
+  notificationType: string;
+  payload: Record<string, unknown>;
+  deliveryStatus: string;
+  createdAt: string;
+}
 
 export interface StudentCertificateLiveState {
   status: CertificateLiveStatus;
@@ -41,24 +69,29 @@ export interface StudentCertificateLiveState {
   missingRequirements: string[];
 }
 
-interface ScheduledLecture {
-  id: string;
-  num: number;
-  title: string;
-  dateStr: string;
-  timeStr: string;
-  status: 'present' | 'absent' | 'upcoming';
-  lectureStatus?: 'scheduled' | 'live' | 'ended' | 'cancelled';
-  meetingUrl: string | null;
+const NOTIFICATION_TYPE_LABELS: Record<string, { ar: string; en: string }> = {
+  lesson_live: { ar: 'انطلاق محاضرة مباشرة', en: 'Live lecture started' },
+  lesson_scheduled: { ar: 'جدولة محاضرة جديدة', en: 'New lecture scheduled' },
+  assessment_approved: { ar: 'اعتماد تقييم / درجة', en: 'Assessment approved' },
+  attendance_approved: { ar: 'اعتماد كشف حضور', en: 'Attendance sheet approved' },
+  financial_hold: { ar: 'تعليق مالي على الحساب', en: 'Financial hold placed' },
+  certificate_issued: { ar: 'إصدار شهادة أكاديمية', en: 'Certificate issued' },
+  admin_alert: { ar: 'تنبيه إداري من الأكاديمية', en: 'Administrative alert' },
+};
+
+function translateNotificationType(type: string, locale: string): string {
+  const item = NOTIFICATION_TYPE_LABELS[type?.toLowerCase()];
+  if (item) return locale === 'en' ? item.en : item.ar;
+  return type || (locale === 'en' ? 'System notification' : 'إشعار من المنظومة');
 }
 
-interface AssignmentItem {
-  id: string;
-  title: string;
-  courseTitle: string;
-  dueDate: string;
-  status: 'pending' | 'graded';
-  grade?: string;
+function readNotificationMessage(payload: Record<string, unknown>, locale: string): string | null {
+  const candidates = ['message', 'title', 'text', 'note'];
+  for (const key of candidates) {
+    const value = payload?.[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return null;
 }
 
 export function StudentProfileDashboard() {
@@ -66,18 +99,31 @@ export function StudentProfileDashboard() {
   const { locale, href } = useLocale();
   const isAr = locale === 'ar';
 
-  const [activeTab, setActiveTab] = useState<'lectures' | 'courses' | 'assignments' | 'assessments'>('lectures');
-  const [profileName, setProfileName] = useState<string>('أحمد محمد محمود');
-  const [groupCode, setGroupCode] = useState<string>('Tech Makers - TM-G01');
-  const [levelName, setLevelName] = useState<string>('المستوى 01: الأساسيات والتفكير البرمجي');
+  const [activeTab, setActiveTab] = useState<'lectures' | 'courses' | 'assignments' | 'achievements' | 'certificates'>('lectures');
+
+  // Enrollment masthead data (real columns only)
+  const [profileName, setProfileName] = useState<string>('');
+  const [groupCode, setGroupCode] = useState<string>('');
+  const [levelName, setLevelName] = useState<string>('');
+  const [trackTitle, setTrackTitle] = useState<string>('');
+  const [startedAt, setStartedAt] = useState<string | null>(null);
   const [financialHold, setFinancialHold] = useState<{ active: boolean; reasonCode?: string }>({ active: false });
 
+  // Real academic ledger records
+  const [courses, setCourses] = useState<EnrolledCourse[]>([]);
+  const [lectures, setLectures] = useState<ScheduledLecture[]>([]);
+  const [notifications, setNotifications] = useState<StudentNotification[]>([]);
+  const [dataLoading, setDataLoading] = useState<boolean>(true);
+
+  // Real counts (position strip)
   const [stats, setStats] = useState({
-    coursesCount: 1,
-    assessmentsCount: 1,
-    passingThreshold: '75%',
+    coursesCount: 0 as number,
+    assessmentsCount: 0 as number,
+    attendancePresent: 0 as number,
+    labHours: 0 as number | null,
   });
 
+  // Certificate state machine (issued / ready / in progress — real DB states)
   const [certificateState, setCertificateState] = useState<StudentCertificateLiveState>({
     status: 'in_progress',
     passingThreshold: 75,
@@ -85,93 +131,16 @@ export function StudentProfileDashboard() {
     missingRequirements: [],
   });
 
-  const [courses, setCourses] = useState<EnrolledCourse[]>([
-    {
-      id: 'c1',
-      title: 'برمجة الروبوتات والذكاء الاصطناعي للأطفال (RoboAI)',
-      mode: 'حضوري / هجين',
-      status: 'منتظم / نشط',
-      rawStatus: 'active',
-      progress: 65,
-    },
-    {
-      id: 'c2',
-      title: 'مبادئ التفكير المنطقي والخوارزميات (Logic & Scratch)',
-      mode: 'أونلاين تفاعلي',
-      status: 'مكتمل',
-      rawStatus: 'completed',
-      progress: 100,
-    },
-  ]);
+  // UI surfaces
+  const [notifOpen, setNotifOpen] = useState<boolean>(false);
+  const [avatarOpen, setAvatarOpen] = useState<boolean>(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarFileName, setAvatarFileName] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const notifPanelRef = useRef<HTMLDivElement | null>(null);
+  const notifButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  const [lectures, setLectures] = useState<ScheduledLecture[]>([
-    {
-      id: 'lec-1',
-      num: 1,
-      title: 'مقدمة في المتحكمات ومستشعرات الروبوت',
-      dateStr: '2026-10-20',
-      timeStr: '06:00 م',
-      status: 'present',
-      lectureStatus: 'ended',
-      meetingUrl: null,
-    },
-    {
-      id: 'lec-2',
-      num: 2,
-      title: 'برمجة محركات الحركة وتفادي العوائق',
-      dateStr: '2026-10-27',
-      timeStr: '06:00 م',
-      status: 'present',
-      lectureStatus: 'ended',
-      meetingUrl: null,
-    },
-    {
-      id: 'lec-3',
-      num: 3,
-      title: 'خوارزمية تتبع المسار الأسود (Line Follower)',
-      dateStr: '2026-11-07',
-      timeStr: '06:00 م',
-      status: 'upcoming',
-      lectureStatus: 'scheduled',
-      meetingUrl: null,
-    },
-    {
-      id: 'lec-4',
-      num: 4,
-      title: 'تطبيقات الذكاء الاصطناعي والتعرف على الأشكال',
-      dateStr: '2026-11-14',
-      timeStr: '06:00 م',
-      status: 'upcoming',
-      lectureStatus: 'scheduled',
-      meetingUrl: null,
-    },
-  ]);
-
-  const [assignments, setAssignments] = useState<AssignmentItem[]>([
-    {
-      id: 'asg-1',
-      title: 'تطبيق عملي: برمجة كود تتبع المسار باستخدام مستشعر الأشعة تحت الحمراء',
-      courseTitle: 'برمجة الروبوتات والذكاء الاصطناعي',
-      dueDate: '2026-11-10',
-      status: 'pending',
-    },
-    {
-      id: 'asg-2',
-      title: 'تحدي بايثون: كتابة دالة فرز وتصنيف قراءات الحساسات',
-      courseTitle: 'مبادئ التفكير المنطقي',
-      dueDate: '2026-10-25',
-      status: 'graded',
-      grade: '95 / 100',
-    },
-  ]);
-
-  // Submission Form State
-  const [submissionAssignmentId, setSubmissionAssignmentId] = useState<string>('asg-1');
-  const [submissionUrl, setSubmissionUrl] = useState<string>('');
-  const [submissionNotes, setSubmissionNotes] = useState<string>('');
-  const [submissionSuccessMsg, setSubmissionSuccessMsg] = useState<string | null>(null);
-
-  // Live lecture quick modal / banner state
+  // Live-join confirmation toast (kept: opening a real Jitsi room is outward action)
   const [liveJoinedMessage, setLiveJoinedMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -181,7 +150,7 @@ export function StudentProfileDashboard() {
       if (!supabase || !user) return;
 
       try {
-        // 1. Profile query
+        // 1. Profile masthead (display_name only — the only editable-safe column)
         const { data: profData } = await supabase
           .from('profiles')
           .select('display_name')
@@ -192,111 +161,165 @@ export function StudentProfileDashboard() {
           setProfileName(profData.display_name);
         }
 
-        // 2. Enrollments query
+        // 2. Enrollments with real program/course joins
         const { data: enrollData } = await supabase
           .from('enrollments')
-          .select('id, status, started_at, course:courses(id, title, mode)')
+          .select(
+            'id, status, started_at, course:courses(id, title, mode, program:programs(title))',
+          )
           .eq('student_id', user.id);
 
+        let enrollIds: string[] = [];
         if (!cancelled && enrollData && enrollData.length > 0) {
-          const mappedCourses: EnrolledCourse[] = enrollData.map((e: any, index: number) => ({
-            id: e.id || `c-${index}`,
-            title: e.course?.title || (isAr ? 'كورس معتمد في التكنولوجيا' : 'Accredited Tech Course'),
-            mode: e.course?.mode === 'free' ? (isAr ? 'مفتوح' : 'Free') : (isAr ? 'حضور معتمد' : 'Accredited'),
-            status: translateEnrollmentStatus(e.status, locale),
-            rawStatus: e.status,
-            progress: e.status === 'completed' ? 100 : (index === 0 ? 65 : 40),
-          }));
-          setCourses(mappedCourses);
+          enrollIds = enrollData.map((e: any) => e.id).filter(Boolean);
+          setCourses(
+            enrollData.map((e: any) => {
+              const course = Array.isArray(e.course) ? e.course[0] : e.course;
+              const program = Array.isArray(course?.program) ? course.program[0] : course?.program;
+              return {
+                id: e.id,
+                title: course?.title ?? (isAr ? 'مقرر غير مسمى' : 'Unnamed Course'),
+                programTitle: program?.title ?? null,
+                mode: course?.mode ?? '—',
+                rawStatus: e.status ?? '—',
+                startedAt: e.started_at ?? null,
+              };
+            }),
+          );
           setStats((prev) => ({ ...prev, coursesCount: enrollData.length }));
+          if (!startedAt && !cancelled) {
+            const first = [...enrollData].find((e: any) => e.started_at);
+            if (first?.started_at) setStartedAt(first.started_at);
+          }
+        }
 
-          // 2b. Financial holds query
-          const enrollIds = enrollData.map((e: any) => e.id);
+        // 3. Financial holds (real records only)
+        if (enrollIds.length > 0) {
           const { data: holdsData } = await supabase
             .from('financial_holds')
-            .select('id, enrollment_id, reason_code, set_at, lifted_at')
+            .select('id, enrollment_id, reason_code, lifted_at')
             .in('enrollment_id', enrollIds)
             .is('lifted_at', null);
 
           if (!cancelled) {
-            if (holdsData && holdsData.length > 0) {
-              setFinancialHold({
-                active: true,
-                reasonCode: holdsData[0].reason_code || 'D-30',
-              });
-            } else {
-              setFinancialHold({ active: false });
-            }
+            setFinancialHold(
+              holdsData && holdsData.length > 0
+                ? { active: true, reasonCode: holdsData[0]?.reason_code || undefined }
+                : { active: false },
+            );
           }
         }
 
-        // 3. Groups & Memberships query (avoid ambiguous embed by 2-step lookup)
+        // 4. Group memberships → groups (real level/minutes data)
         const { data: memberRows } = await supabase
           .from('group_memberships')
           .select('id, group_id')
           .eq('student_id', user.id);
 
-        let groupIds: string[] = [];
-        if (!cancelled && memberRows && memberRows.length > 0) {
-          groupIds = memberRows.map((m: any) => m.group_id).filter(Boolean);
-          if (groupIds.length > 0) {
-            const { data: groupList } = await supabase
-              .from('groups')
-              .select('id, code, level_name, planned_lessons, status')
-              .in('id', groupIds);
+        const groupIds: string[] = memberRows?.map((m: any) => m.group_id).filter(Boolean) ?? [];
+        let groupMinutesMap: Record<string, number> = {};
+        if (!cancelled && groupIds.length > 0) {
+          const { data: groupList } = await supabase
+            .from('groups')
+            .select('id, code, level_name, lesson_minutes, status')
+            .in('id', groupIds);
 
-            if (!cancelled && groupList && groupList.length > 0) {
-              const g = groupList[0];
-              if (g.code) setGroupCode(`Tech Makers - ${g.code}`);
-              if (g.level_name) setLevelName(isAr ? `المستوى: ${g.level_name}` : `Level: ${g.level_name}`);
-            }
+          if (groupList && groupList.length > 0) {
+            groupMinutesMap = Object.fromEntries(
+              groupList.map((g: any) => [g.id, Number(g.lesson_minutes) || 0]),
+            );
+            if (!groupCode && groupList[0]?.code) setGroupCode(String(groupList[0].code));
+            if (!levelName && groupList[0]?.level_name) setLevelName(String(groupList[0].level_name));
           }
         }
 
-        // 4. Lessons query for student's groups
+        // 5. Lessons for the student's groups (real schedule; title derived from
+        //    group code + ordinal — lessons table exposes no subject column yet)
         if (groupIds.length > 0) {
           const { data: lessonRows } = await supabase
             .from('lessons')
-            .select('id, group_id, starts_at, ended_at, meeting_url, status')
+            .select('id, group_id, starts_at, meeting_url, status')
             .in('group_id', groupIds)
             .order('starts_at', { ascending: true });
 
+          // 5b. Real attendance ledger
+          const { data: attendanceRows } = await supabase
+            .from('attendance_records')
+            .select('id, lesson_id, group_id, status')
+            .eq('student_id', user.id);
+
+          const attendanceByLesson = new Map<string, string>();
+          let presentCount = 0;
+          let minutesSum = 0;
+          (attendanceRows ?? []).forEach((a: any) => {
+            if (a.lesson_id) attendanceByLesson.set(String(a.lesson_id), String(a.status ?? ''));
+            if (a.group_id && String(a.status) === 'present') {
+              presentCount += 1;
+              minutesSum += groupMinutesMap[String(a.group_id)] || 0;
+            }
+          });
+
+          if (!cancelled) {
+            setStats((prev) => ({
+              ...prev,
+              attendancePresent: presentCount,
+              labHours: presentCount > 0 ? Math.round((minutesSum / 60) * 10) / 10 : 0,
+            }));
+          }
+
           if (!cancelled && lessonRows && lessonRows.length > 0) {
-            const mappedLessons: ScheduledLecture[] = lessonRows.map((l: any, idx: number) => {
-              const d = l.starts_at ? new Date(l.starts_at) : null;
-              return {
-                id: l.id,
-                num: idx + 1,
-                title: isAr ? `محاضرة رقم ${idx + 1}: تطبيقات الذكاء الاصطناعي` : `Lecture ${idx + 1}: AI & Tech Practice`,
-                dateStr: d ? d.toISOString().split('T')[0] : '2026-11-10',
-                timeStr: d ? d.toLocaleTimeString(isAr ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '06:00 PM',
-                status: (l.status === 'ended' ? 'present' : 'upcoming') as 'present' | 'absent' | 'upcoming',
-                lectureStatus: (l.status || 'scheduled') as 'scheduled' | 'live' | 'ended' | 'cancelled',
-                meetingUrl: l.meeting_url?.trim() || null,
-              };
-            });
-            setLectures(mappedLessons);
+            const groupCodeMap = new Map<string, string>();
+            (memberRows ?? []).forEach((m: any) => groupCodeMap.set(String(m.group_id), '?'));
+            const { data: codeList } = await supabase
+              .from('groups')
+              .select('id, code')
+              .in('id', groupIds);
+            (codeList ?? []).forEach((g: any) => groupCodeMap.set(String(g.id), String(g.code)));
+
+            setLectures(
+              lessonRows.map((l: any, idx: number) => {
+                const d = l.starts_at ? new Date(l.starts_at) : null;
+                const attStatus = attendanceByLesson.get(String(l.id));
+                const mappedStatus: ScheduledLecture['attendanceStatus'] =
+                  attStatus === 'present'
+                    ? 'present'
+                    : attStatus === 'absent'
+                      ? 'absent'
+                      : attStatus === 'excused'
+                        ? 'excused'
+                        : 'upcoming';
+                const resolvedCode = groupCodeMap.get(String(l.group_id)) || groupCode;
+                return {
+                  id: l.id,
+                  num: idx + 1,
+                  title: isAr ? `محاضرة رقم ${idx + 1} — ${resolvedCode}` : `Lecture ${idx + 1} — ${resolvedCode}`,
+                  groupCode: resolvedCode,
+                  dateStr: d ? d.toISOString().split('T')[0] : '—',
+                  timeStr: d ? d.toLocaleTimeString(isAr ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '—',
+                  attendanceStatus: mappedStatus,
+                  lessonStatus: (l.status || 'scheduled') as ScheduledLecture['lessonStatus'],
+                  meetingUrl: l.meeting_url?.trim() || null,
+                };
+              }),
+            );
           }
         }
 
-        // 5. Assessments query with course details
+        // 6. Assessment ledger (real rows; RLS-scoped to the student)
         const { data: assessData } = await supabase
           .from('assessments')
-          .select('id, score, is_final, approved_at, component_scores, enrollment:enrollments!assessments_enrollment_id_fkey(id, course:courses(id, title))')
+          .select('id, score, is_final, approved_at, enrollment:enrollments!assessments_enrollment_id_fkey(id, course:courses(id, title))')
           .eq('student_id', user.id);
 
-        // 6. Certificates query
+        // 7. Certificates ledger (RLS: rows visible only for issued documents)
         const { data: certData } = await supabase
           .from('certificates')
-          .select('id, certificate_number, issued_at, course_id, qualifying_assessment_score, course:courses(title)')
+          .select('id, certificate_number, issued_at, qualifying_assessment_score, course:courses(title)')
           .eq('student_id', user.id);
 
         if (!cancelled) {
-          const approvedAssessments = (assessData || []).filter((a: any) => a.approved_at !== null);
-          setStats((prev) => ({
-            ...prev,
-            assessmentsCount: approvedAssessments.length,
-          }));
+          const approvedAssessments = (assessData ?? []).filter((a: any) => a.approved_at !== null);
+          setStats((prev) => ({ ...prev, assessmentsCount: approvedAssessments.length }));
 
           if (certData && certData.length > 0) {
             // State 1: Issued certificate
@@ -306,66 +329,51 @@ export function StudentProfileDashboard() {
               status: 'issued',
               certificateNumber: c.certificate_number,
               issuedAt: c.issued_at,
-              courseTitle: certCourse?.title || (isAr ? 'كورس معتمد في التكنولوجيا' : 'Accredited Tech Course'),
+              courseTitle: certCourse?.title || undefined,
               score: c.qualifying_assessment_score ? Number(c.qualifying_assessment_score) : undefined,
               passingThreshold: 75,
               approvedFinalAssessment: true,
               missingRequirements: [],
             });
           } else {
-            // Check if student has a qualifying final assessment (ready)
-            const qualifying = (assessData || []).find(
-              (a: any) => a.is_final === true && a.approved_at !== null && Number(a.score) >= 75
+            // State 2/3: ready vs in progress, derived from real assessment records
+            const qualifying = (assessData ?? []).find(
+              (a: any) => a.is_final === true && a.approved_at !== null && Number(a.score) >= 75,
             ) as any;
 
             if (qualifying) {
-              // State 2: Ready for issuance
               const qEnroll = Array.isArray(qualifying.enrollment) ? qualifying.enrollment[0] : qualifying.enrollment;
               const qCourse = Array.isArray(qEnroll?.course) ? qEnroll.course[0] : qEnroll?.course;
               setCertificateState({
                 status: 'ready',
-                courseTitle: qCourse?.title || (isAr ? 'كورس معتمد في التكنولوجيا' : 'Accredited Tech Course'),
+                courseTitle: qCourse?.title || undefined,
                 score: Number(qualifying.score),
                 passingThreshold: 75,
                 approvedFinalAssessment: true,
                 missingRequirements: [],
               });
             } else {
-              // State 3: In progress
-              const highestAssess = ((assessData || []) as any[]).sort((a: any, b: any) => Number(b.score) - Number(a.score))[0];
+              const highest = ((assessData ?? []) as any[]).sort((a, b) => Number(b.score) - Number(a.score))[0];
               const missing: string[] = [];
 
               if (!assessData || assessData.length === 0) {
-                missing.push(isAr ? 'حضور محاضرات المقرر والتفاعل مع المحتوى الأكاديمي' : 'Attend scheduled lectures and coursework');
-                missing.push(isAr ? 'أداء التقييم العملي والنهائي للمقرر' : 'Complete final course practical assessment');
-                missing.push(isAr ? 'تحقيق عتبة الاجتياز (75% فأعلى) واعتماد النتيجة' : 'Achieve passing grade (75%+) and instructor approval');
+                missing.push(isAr ? 'رصد تقييم مرحلي أو نهائي من المدرب' : 'Have a midterm or final assessment recorded by the trainer');
               } else {
                 const hasFinal = assessData.some((a: any) => a.is_final === true);
                 const hasApproved = assessData.some((a: any) => a.approved_at !== null);
                 const highestScore = Math.max(...assessData.map((a: any) => Number(a.score) || 0));
-
-                if (!hasFinal) {
-                  missing.push(isAr ? 'التقدم للتقييم النهائي للمقرر (التقييمات الحالية مرحلية)' : 'Complete final course assessment (current are midterm)');
-                }
-                if (!hasApproved) {
-                  missing.push(isAr ? 'اعتماد الدرجات رسمياً من المدرب المشرف' : 'Official instructor approval on assessment scores');
-                }
-                if (highestScore < 75) {
-                  missing.push(
-                    isAr
-                      ? `تحقيق نسبة الاجتياز المعتمدة (75% فأعلى) — أعلى درجة مسجلة حالياً ${highestScore}%`
-                      : `Achieve passing threshold (75%+) — current top score is ${highestScore}%`
-                  );
-                }
+                if (!hasFinal) missing.push(isAr ? 'التقدم للتقييم النهائي للمقرر' : 'Complete the final course assessment');
+                if (!hasApproved) missing.push(isAr ? 'اعتماد الدرجات رسمياً من المدرب' : 'Official trainer approval of scores');
+                if (highestScore < 75) missing.push(isAr ? `تحقيق عتبة 75% — أعلى درجة مسجلة ${highestScore}%` : `Reach the 75% threshold — top recorded score is ${highestScore}%`);
               }
 
-              const hEnroll = Array.isArray(highestAssess?.enrollment) ? highestAssess.enrollment[0] : highestAssess?.enrollment;
+              const hEnroll = Array.isArray(highest?.enrollment) ? highest.enrollment[0] : highest?.enrollment;
               const hCourse = Array.isArray(hEnroll?.course) ? hEnroll.course[0] : hEnroll?.course;
 
               setCertificateState({
                 status: 'in_progress',
-                courseTitle: hCourse?.title || (isAr ? 'كورس معتمد في التكنولوجيا' : 'Accredited Tech Course'),
-                score: highestAssess ? Number(highestAssess.score) : undefined,
+                courseTitle: hCourse?.title || undefined,
+                score: highest ? Number(highest.score) : undefined,
                 passingThreshold: 75,
                 approvedFinalAssessment: false,
                 missingRequirements: missing,
@@ -373,8 +381,30 @@ export function StudentProfileDashboard() {
             }
           }
         }
+
+        // 8. Notifications ledger (real rows for the signed-in student)
+        const { data: notifRows } = await supabase
+          .from('notifications')
+          .select('id, notification_type, payload, delivery_status, created_at')
+          .eq('recipient_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(20);
+
+        if (!cancelled) {
+          setNotifications(
+            (notifRows ?? []).map((n: any) => ({
+              id: n.id,
+              notificationType: n.notification_type ?? '',
+              payload: (n.payload ?? {}) as Record<string, unknown>,
+              deliveryStatus: String(n.delivery_status ?? 'queued'),
+              createdAt: n.created_at,
+            })),
+          );
+        }
       } catch (err) {
-        console.warn('Live student data fetch handled gracefully:', err);
+        console.warn('Student profile live data fetch handled gracefully:', err);
+      } finally {
+        if (!cancelled) setDataLoading(false);
       }
     }
 
@@ -382,43 +412,66 @@ export function StudentProfileDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [supabase, user, isAr, locale]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supabase, user, isAr]);
 
-  const handleAssignmentSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!submissionUrl.trim()) return;
+  // Close the notifications drawer on outside click / Escape
+  useEffect(() => {
+    if (!notifOpen) return;
 
-    // WP-1 GUARD (order 28): there is no server target for task submissions
-    // (no submissions table/RPC; migrations are forbidden in this order), so no
-    // fake "submitted" state is written locally. The panel below states the
-    // honest local-preview scope and routes official delivery to WhatsApp (D-45).
-    setSubmissionSuccessMsg(
-      isAr
-        ? 'تم حفظ الرابط في المعاينة المحلية. للتسليم الرسمي المعتمد، يرجى إرسال الرابط إلى مجموعة WhatsApp الخاصة بالمجموعة وفق سياسة الأكاديمية (D-45).'
-        : 'Link saved locally in preview mode. For official submission, please send the link to your group WhatsApp channel per Academy policy (D-45).',
-    );
-    setSubmissionUrl('');
-    setSubmissionNotes('');
-  };
+    function onDocClick(e: MouseEvent) {
+      const target = e.target as Node;
+      if (notifPanelRef.current && !notifPanelRef.current.contains(target) &&
+          notifButtonRef.current && !notifButtonRef.current.contains(target)) {
+        setNotifOpen(false);
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setNotifOpen(false);
+    }
 
-  const activeLiveLecture = lectures.find((l) => l.lectureStatus === 'live' && Boolean(l.meetingUrl));
-  const hasLiveLecture = Boolean(activeLiveLecture);
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [notifOpen]);
 
-  const handleJoinLive = (lectureTitle?: string, meetingUrl?: string | null) => {
+  const activeLiveLecture = lectures.find((l) => l.lessonStatus === 'live' && Boolean(l.meetingUrl));
+
+  const handleJoinLive = (lecture?: ScheduledLecture) => {
     if (financialHold.active) return;
-    const targetUrl = meetingUrl || activeLiveLecture?.meetingUrl;
+    const targetUrl = lecture?.meetingUrl || activeLiveLecture?.meetingUrl;
     if (!targetUrl) return;
-
-    const title = lectureTitle || activeLiveLecture?.title || (isAr ? 'محاضرة البرمجة والذكاء الاصطناعي' : 'Robotics & AI Live Class');
     setLiveJoinedMessage(
       isAr
-        ? `جاري فتح قاعة البث المباشر: "${title}" عبر منصة Jitsi Meet المعتمدة...`
-        : `Opening live virtual classroom for "${title}" via Jitsi Meet...`,
+        ? `جاري فتح القاعة الافتراضية المعتمدة للمحاضرة: ${lecture?.title ?? activeLiveLecture?.title} (مؤسسة: Jitsi Meet).`
+        : `Opening the approved virtual classroom for: ${lecture?.title ?? activeLiveLecture?.title} (Jitsi Meet).`,
     );
     window.open(targetUrl, '_blank', 'noopener,noreferrer');
   };
 
-  // Avatar Initials
+  const handleAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => setAvatarPreview(typeof reader.result === 'string' ? reader.result : null);
+    reader.readAsDataURL(file);
+  };
+
+  const resetAvatarPreview = () => {
+    setAvatarPreview(null);
+    setAvatarFileName(null);
+  };
+
+  // Deterministic enrollment code derived from the profile UUID (display only;
+  // documented in 20-agent-execution-ledger.md — no dedicated column exists yet)
+  const academicCode = user
+    ? `TKA-${new Date().getFullYear()}-STU-${user.id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
+    : '—';
+
   const avatarInitials = profileName
     .split(' ')
     .filter(Boolean)
@@ -426,331 +479,272 @@ export function StudentProfileDashboard() {
     .map((s) => s[0])
     .join('');
 
+  const fmtDate = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleDateString(isAr ? 'ar-EG' : 'en-US') : '—';
+
   return (
     <div className="student-profile-dashboard">
       {/* ------------------------------------------------------------------
-          0. FINANCIAL HOLD BANNER (If Active)
+          0. FINANCIAL HOLD BANNER (real financial_holds records)
           ------------------------------------------------------------------ */}
       {financialHold.active && (
-        <section className="sp-financial-hold-banner" role="alert">
-          <div className="sp-fhb-icon">⛔</div>
+        <section className="sp-financial-hold-banner" role="alert" style={{ marginBottom: 24 }}>
+          <span className="sp-fhb-icon">
+            <IconAlertTriangle width="22" height="22" />
+          </span>
           <div className="sp-fhb-content">
             <h4>{isAr ? 'تنبيه إداري ومالي: يوجد تعليق مالي نشط على الحساب' : 'Administrative & Financial Hold Notice'}</h4>
             <p>
               {isAr
-                ? `تم تقييد الوصول لقاعات البث التفاعلي والمحاضرات لوجود مستحقات مالية معلقة (كود اللائحة: ${financialHold.reasonCode || 'D-30'}). يرجى مراجعة إدارة الشؤون المالية لتسوية الحساب واستئناف الدخول.`
-                : `Access to live interactive lectures is temporarily restricted due to an active financial hold (Regulation Code: ${financialHold.reasonCode || 'D-30'}). Please contact the finance department to settle dues.`}
+                ? `تم تقييد الوصول لقاعات البث التفاعلي في هذا الإصدار لوجود مستحقات معلقة (كود اللائحة: ${financialHold.reasonCode || 'غير محدد'}). راجع إدارة الشؤون المالية لتسوية الحساب واستئناف الوصول — لا يوجد قناة دفع رقمية منشورة حالياً في التطبيق.`
+                : `Live classroom access is restricted due to suspended dues (Regulation code: ${financialHold.reasonCode || 'unspecified'}). Contact the finance department to settle the account; no digital payment channel is provisioned in-app.`}
             </p>
-          </div>
-          <div className="sp-fhb-action">
-            <a
-              href="https://wa.me/201000000000"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-secondary btn-sm"
-            >
-              {isAr ? 'التواصل مع الشؤون المالية' : 'Contact Finance'}
-            </a>
           </div>
         </section>
       )}
 
       {/* ------------------------------------------------------------------
-          1. PROFILE COVER & IDENTITY HEADER
+          1. STUDENT MASTHEAD + UTILITY BAR (notifications / settings / sign out)
           ------------------------------------------------------------------ */}
-      <section className="sp-profile-card" aria-label={isAr ? 'بروفايل الطالب الأكاديمي' : 'Student Academic Profile'}>
-        <div className="sp-cover-banner">
-          <div className="sp-cover-watermark">
-            <span>TKA EGYPT ACADEMY</span>
+      <section className="sp-masthead" aria-label={isAr ? 'الملف الأكاديمي للطالب' : 'Student Academic Record'}>
+        <div className="sp-masthead-top">
+          <div aria-hidden="true" />
+          <div className="sp-utility-bar">
+            {/* Notifications: real ledger rows from public.notifications */}
+            <button
+              type="button"
+              className="sp-util-btn"
+              onClick={() => setNotifOpen((open) => !open)}
+              aria-expanded={notifOpen}
+              aria-haspopup="dialog"
+              aria-label={isAr ? 'سجل الإشعارات' : 'Notifications Log'}
+              ref={notifButtonRef}
+            >
+              <IconBell width="18" height="18" />
+              <span>{isAr ? 'الإشعارات' : 'Alerts'}</span>
+              {notifications.length > 0 && (
+                <span className="sp-util-count">{notifications.length}</span>
+              )}
+            </button>
+
+            {/* Account settings modal trigger */}
+            <button
+              type="button"
+              className="sp-util-btn"
+              onClick={() => { setSettingsOpen(true); setNotifOpen(false); }}
+              aria-haspopup="dialog"
+              aria-label={isAr ? 'إعدادات الحساب النشط' : 'Account Settings'}
+            >
+              <IconSettings width="18" height="18" />
+              <span>{isAr ? 'الإعدادات' : 'Settings'}</span>
+            </button>
+
+            {/* Sign out */}
+            <button
+              type="button"
+              className="sp-util-btn sp-util-btn-danger"
+              onClick={() => signOut()}
+              aria-label={isAr ? 'تسجيل الخروج من الحساب' : 'Sign Out'}
+            >
+              <IconLogout width="18" height="18" />
+              <span>{isAr ? 'خروج' : 'Sign Out'}</span>
+            </button>
+
+            {notifOpen && (
+              <div
+                className="sp-notifications-panel"
+                role="dialog"
+                aria-label={isAr ? 'سجل الإشعارات' : 'Notifications Log'}
+                ref={notifPanelRef}
+              >
+                <div className="sp-notifications-head">
+                  <h4>{isAr ? 'سجل الإشعارات الرسمي' : 'Official Notifications Log'}</h4>
+                  <button
+                    type="button"
+                    className="sp-modal-close"
+                    onClick={() => setNotifOpen(false)}
+                    aria-label={isAr ? 'إغلاق سجل الإشعارات' : 'Close notifications'}
+                  >
+                    <IconX width="16" height="16" />
+                  </button>
+                </div>
+                <div className="sp-notifications-list">
+                  {notifications.length === 0 ? (
+                    <p className="sp-records-empty">
+                      {isAr
+                        ? 'لا توجد إشعارات مسجلة لحسابك حتى الآن. ستظهر هنا جدولة المحاضرات واعتماد التقييمات وتنبيهات الإدارة عند وصولها.'
+                        : 'No notifications logged yet. Lecture scheduling, assessment approvals and administrative alerts will appear here.'}
+                    </p>
+                  ) : (
+                    notifications.map((n) => {
+                      const message = readNotificationMessage(n.payload, locale);
+                      return (
+                        <article className="sp-notification-item" key={n.id}>
+                          <span className="sp-notification-type">
+                            {translateNotificationType(n.notificationType, locale)}
+                          </span>
+                          {message && <span className="sp-notification-msg">{message}</span>}
+                          <span className="sp-notification-date">
+                            {fmtDate(n.createdAt)}
+                            {' • '}
+                            {n.deliveryStatus === 'sent'
+                              ? (isAr ? 'تم التسليم' : 'Delivered')
+                              : n.deliveryStatus === 'failed'
+                                ? (isAr ? 'فشل التسليم' : 'Delivery failed')
+                                : (isAr ? 'بانتظار التسليم' : 'Queued')}
+                          </span>
+                        </article>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="sp-identity-bar">
-          <div className="sp-identity-main">
-            {/* 110px Protruding Avatar */}
-            <div className="sp-avatar-wrapper" aria-hidden="true">
-              <span className="sp-avatar-initials">{avatarInitials || 'ط'}</span>
-              <span
-                className="sp-online-indicator"
-                title={isAr ? 'طالب متصل ونشط حالياً' : 'Active Student Online'}
-              />
-            </div>
+        <div className="sp-masthead-body">
+          {/* Official 96px identity frame with inline camera editing */}
+          <div className="sp-avatar-wrapper">
+            {avatarPreview ? (
+              <img className="sp-avatar-image" src={avatarPreview} alt={profileName || (isAr ? 'الصورة الشخصية' : 'Profile photo')} />
+            ) : (
+              <span className="sp-avatar-fill" aria-hidden="true" />
+            )}
+            <span className="sp-avatar-initials" style={avatarPreview ? { display: 'none' } : undefined}>
+              {avatarInitials || (isAr ? 'ط' : 'S')}
+            </span>
+            <span className="sp-avatar-state" title={isAr ? 'حساب منتظم مفعّل' : 'Regular active account'} />
+            <button
+              type="button"
+              className="sp-avatar-edit"
+              onClick={() => { setAvatarOpen(true); setNotifOpen(false); }}
+              aria-haspopup="dialog"
+              aria-label={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
+              title={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}
+            >
+              <IconCamera width="15" height="15" />
+            </button>
+          </div>
 
-            {/* Student Info Details */}
-            <div className="sp-info-block">
-              <h2 className="sp-student-name">{profileName}</h2>
-              <div className="sp-student-meta">
-                <span>
-                  <strong>{isAr ? 'المجموعة:' : 'Group:'}</strong> {groupCode}
-                </span>
-                <span>•</span>
-                <span>
-                  <strong>{isAr ? 'المستوى الأكاديمي:' : 'Level:'}</strong> {levelName}
-                </span>
-                {user?.email && (
-                  <>
-                    <span>•</span>
-                    <span className="sp-student-email" title={user.email}>
-                      ✉️ {user.email}
-                    </span>
-                  </>
-                )}
+          {/* Official enrollment record */}
+          <div className="sp-info-block">
+            <h2 className="sp-student-name">{profileName || (isAr ? 'طالب:TKA مصر' : 'TKA Student')}</h2>
+            <div className="sp-enrollment-rows">
+              <div className="sp-enrollment-row">
+                <span className="sp-row-label">{isAr ? 'الرقم الأكاديمي' : 'Academic No.'}</span>
+                <span className="sp-row-value sp-doc-tag">{academicCode}</span>
               </div>
-              <div className="sp-badges-row">
-                <span className="sp-badge sp-badge-active">
-                  <IconCheckCircle width="14" height="14" />
-                  {isAr ? 'طالب نشط ومنتظم' : 'Active Regular Student'}
-                </span>
-                <span className="sp-badge sp-badge-program">
-                  <IconAcademicBadge width="14" height="14" />
-                  {isAr ? 'مسار هندسة الروبوت والبرمجة' : 'Robotics & Coding Track'}
-                </span>
-                <span className="sp-badge sp-badge-level">
-                  <IconCourse width="14" height="14" />
-                  {isAr ? 'برنامج الدفعة المعتمدة 2026' : 'Certified 2026 Cohort'}
+              <div className="sp-enrollment-row">
+                <span className="sp-row-label">{isAr ? 'مسار التخصص' : 'Specialization Track'}</span>
+                <span className="sp-row-value">
+                  {trackTitle || courses[0]?.programTitle || courses[0]?.title || (isAr ? 'برنامج تكنولوجيا معتمد' : 'Accredited Technology Program')}
                 </span>
               </div>
-            </div>
-
-            {/* Action Bar */}
-            <div className="sp-action-bar">
-              {financialHold.active ? (
-                <button
-                  type="button"
-                  className="sp-btn-live sp-btn-hold"
-                  disabled
-                  title={isAr ? 'تم تقييد الوصول لقاعات المحاضرات لوجود تعليق مالي نشط.' : 'Lecture room entry restricted due to active financial hold.'}
-                >
-                  <span>⛔</span>
-                  <span>{isAr ? 'الدخول مقيد (تعليق مالي)' : 'Access Restricted'}</span>
-                </button>
-              ) : hasLiveLecture ? (
-                <button
-                  type="button"
-                  className="sp-btn-live"
-                  onClick={() => handleJoinLive(activeLiveLecture?.title, activeLiveLecture?.meetingUrl)}
-                  aria-label={isAr ? 'الدخول للمحاضرة الحية الآن' : 'Join Live Lecture Now'}
-                >
-                  <span className="sp-live-pulse" />
-                  <IconLiveVideo width="18" height="18" />
-                  <span>{isAr ? 'الدخول للمحاضرة الآن' : 'Join Live Class'}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="sp-btn-live"
-                  disabled
-                  title={
-                    isAr
-                      ? 'لا يمكن للطلاب الدخول قبل أن يقوم المدرب ببدء المحاضرة وتفعيل زر الدخول للمجموعة.'
-                      : 'Students cannot enter until the trainer starts and activates the lecture room.'
-                  }
-                  aria-label={isAr ? 'في انتظار تفعيل المدرب' : 'Awaiting Trainer Activation'}
-                >
-                  <span>⏳</span>
-                  <span>{isAr ? 'في انتظار تفعيل المدرب' : 'Awaiting Trainer'}</span>
-                </button>
+              <div className="sp-enrollment-row">
+                <span className="sp-row-label">{isAr ? 'المجموعة والفصل' : 'Group & Level'}</span>
+                <span className="sp-row-value">
+                  {groupCode ? (isAr ? `Tech Makers — ${groupCode}` : `Tech Makers — ${groupCode}`) : '—'}
+                  {levelName ? ` • ${isAr ? 'المستوى' : 'Level'}: ${levelName}` : ''}
+                </span>
+              </div>
+              <div className="sp-enrollment-row">
+                <span className="sp-row-label">{isAr ? 'الالتحاق' : 'Enrollment Season'}</span>
+                <span className="sp-row-value">{fmtDate(startedAt)}</span>
+              </div>
+              {user?.email && (
+                <div className="sp-enrollment-row">
+                  <span className="sp-row-label">{isAr ? 'البريد الرسمي' : 'Official Email'}</span>
+                  <span className="sp-row-value sp-inline-mail">
+                    <IconMail width="14" height="14" />
+                    <span dir="ltr">{user.email}</span>
+                  </span>
+                </div>
               )}
-
-              <a
-                href="https://chat.whatsapp.com/demo-tka-group"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="sp-btn-whatsapp"
-                aria-label={isAr ? 'واتساب مجموعة الصف' : 'Class WhatsApp Group'}
-              >
-                <IconWhatsApp width="18" height="18" />
-                <span>{isAr ? 'واتساب المجموعة' : 'Class Group'}</span>
-              </a>
-
-              <a
-                href="https://wa.me/201000000000"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="sp-btn-support"
-                aria-label={isAr ? 'واتساب الدعم الفني والأكاديمي' : 'WhatsApp Support'}
-              >
-                <IconWhatsApp width="18" height="18" />
-                <span>{isAr ? 'الدعم الفني' : 'Support'}</span>
-              </a>
-
-              <button
-                type="button"
-                className="sp-btn-logout"
-                onClick={() => signOut()}
-                title={isAr ? 'تسجيل الخروج من الحساب الأكاديمي' : 'Sign out from academic account'}
-                aria-label={isAr ? 'تسجيل الخروج' : 'Sign Out'}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <polyline points="16 17 21 12 16 7" />
-                  <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
-                <span>{isAr ? 'تسجيل الخروج' : 'Sign Out'}</span>
-              </button>
             </div>
           </div>
         </div>
       </section>
 
       {/* ------------------------------------------------------------------
-          2. NEXT LECTURE COUNTDOWN ALERT BANNER
+          2. LIVE CLASSROOM DOCK — rendered only when a lesson is truly live
           ------------------------------------------------------------------ */}
-      <section className="sp-lecture-banner" aria-label={isAr ? 'تنبيه المحاضرة القادمة' : 'Next Lecture Alert'}>
-        <div className="sp-lecture-banner-left">
-          <div className="sp-bell-badge" aria-hidden="true">
-            <IconBell width="22" height="22" />
-          </div>
-          <div>
-            <h3 className="sp-lecture-title">
-              {isAr
-                ? 'محاضرتك القادمة: خوارزمية تتبع المسار والروبوت الذكي'
-                : 'Next Lecture: Line Tracking & Intelligent Robotics'}
-            </h3>
-            <p className="sp-lecture-sub">
-              {isAr
-                ? 'السبت القادم في تمام الساعة 06:00 مساءً بتوقيت القاهرة (القاعة الافتراضية 1)'
-                : 'Next Saturday at 06:00 PM (Cairo Time) — Virtual Room 1'}
-            </p>
-          </div>
-        </div>
-
-        <div className="sp-lecture-banner-right">
-          <div className="sp-countdown-chip">
-            <IconCalendarClock width="16" height="16" />
-            <span>{isAr ? 'متبقي: 3 أيام و4 ساعات' : 'In 3 days, 4 hours'}</span>
+      {activeLiveLecture && (
+        <section
+          className="sp-live-dock"
+          role="status"
+          aria-label={isAr ? 'محاضرة جارية الآن' : 'Live lecture in progress'}
+          style={{ marginTop: 20 }}
+        >
+          <div className="sp-live-dock-main">
+            <span className="sp-live-dot" aria-hidden="true" />
+            <div>
+              <h3 className="sp-live-dock-title">
+                {isAr ? 'المحاضرة الحالية جارية الآن: ' : 'Current lecture is live: '}
+                {activeLiveLecture.title}
+              </h3>
+              <p className="sp-live-dock-sub">
+                {isAr ? 'القاعة الافتراضية مُفعّلة من المدرب المشرف — الدخول متاح فورياً لطلاب المجموعة.' : 'The virtual room is active by the supervising trainer — group students may join immediately.'}
+              </p>
+            </div>
           </div>
           {financialHold.active ? (
-            <button
-              type="button"
-              className="sp-btn-join sp-btn-hold"
-              disabled
-              title={isAr ? 'الدخول مقيد لوجود تعليق مالي نشط.' : 'Entry restricted due to financial hold.'}
-            >
-              <span>⛔ {isAr ? 'مقيد مالياً' : 'Restricted'}</span>
-            </button>
-          ) : hasLiveLecture ? (
-            <button
-              type="button"
-              className="sp-btn-join"
-              onClick={() => handleJoinLive(activeLiveLecture?.title, activeLiveLecture?.meetingUrl)}
-            >
-              <span>{isAr ? 'انضمام الآن' : 'Join Now'}</span>
-              <IconChevron width="14" height="14" />
+            <button type="button" className="sp-btn-join sp-btn-hold" disabled>
+              <IconBan width="14" height="14" />
+              <span>{isAr ? 'الدخول مقيد (تعليق مالي)' : 'Access Restricted'}</span>
             </button>
           ) : (
             <button
               type="button"
-              className="sp-btn-join"
-              disabled
-              title={
-                isAr
-                  ? 'لا يمكن للطلاب الدخول قبل أن يقوم المدرب ببدء المحاضرة وتفعيل زر الدخول للمجموعة.'
-                  : 'Students cannot enter until the trainer starts and activates the lecture room.'
-              }
+              className="sp-btn-join is-success"
+              onClick={() => handleJoinLive(activeLiveLecture)}
             >
-              <span>⏳ {isAr ? 'في انتظار تفعيل المدرب' : 'Awaiting Trainer'}</span>
+              <IconLiveVideo width="14" height="14" />
+              <span>{isAr ? 'دخول القاعة الافتراضية' : 'Enter Virtual Classroom'}</span>
             </button>
           )}
-        </div>
-      </section>
-
-      {/* Live joined toast feedback */}
-      {liveJoinedMessage && (
-        <div
-          role="status"
-          style={{
-            padding: '12px 18px',
-            background: 'rgba(8, 70, 237, 0.08)',
-            border: '1px solid rgba(8, 70, 237, 0.2)',
-            borderRadius: 8,
-            fontSize: 13,
-            color: 'var(--blue)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <span>{liveJoinedMessage}</span>
-          <button
-            type="button"
-            onClick={() => setLiveJoinedMessage(null)}
-            aria-label={isAr ? 'إغلاق الإشعار' : 'Close Notification'}
-            style={{
-              background: 'transparent',
-              border: 0,
-              cursor: 'pointer',
-              color: 'var(--blue)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 4,
-            }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
+        </section>
       )}
 
       {/* ------------------------------------------------------------------
-          3. METRIC STATS RIBBON (Modern White Capsules)
+          3. ACADEMIC POSITION STRIP (divider-structured, real DB counts)
           ------------------------------------------------------------------ */}
-      <section className="sp-metrics-ribbon" aria-label={isAr ? 'مؤشرات الأداء الأكاديمي' : 'Academic Performance Stats'}>
-        <article className="sp-metric-capsule">
-          <div className="sp-metric-icon">
-            <IconCourse width="24" height="24" />
-          </div>
-          <div>
-            <span className="sp-metric-value">{stats.coursesCount}</span>
-            <h4 className="sp-metric-label">{isAr ? 'الكورسات المسجلة' : 'Registered Courses'}</h4>
-            <p className="sp-metric-note">{isAr ? 'سجلات دراسية معتمدة' : 'Official Enrolled Records'}</p>
-          </div>
-        </article>
-
-        <article className="sp-metric-capsule">
-          <div className="sp-metric-icon">
-            <IconCheckCircle width="24" height="24" />
-          </div>
-          <div>
-            <span className="sp-metric-value">{stats.assessmentsCount}</span>
-            <h4 className="sp-metric-label">{isAr ? 'التقييمات المعتمدة' : 'Approved Assessments'}</h4>
-            <p className="sp-metric-note">{isAr ? 'تقييمات نهائية ومرحلية' : 'Midterm & Final Evaluations'}</p>
-          </div>
-        </article>
-
-        <article className="sp-metric-capsule">
-          <div className="sp-metric-icon">
-            <IconAcademicBadge width="24" height="24" />
-          </div>
-          <div>
-            <span className="sp-metric-value">
-              {certificateState.status === 'issued'
-                ? (isAr ? 'صادرة' : 'Issued')
-                : certificateState.status === 'ready'
-                ? (isAr ? 'مؤهل' : 'Ready')
-                : (isAr ? 'قيد الدراسة' : 'In Progress')}
-            </span>
-            <h4 className="sp-metric-label">{isAr ? 'حالة الشهادة الأكاديمية' : 'Certificate Status'}</h4>
-            <p className="sp-metric-note">
-              {certificateState.status === 'issued'
-                ? (isAr ? 'رقم الشهادة معتمد' : 'Verified Number')
-                : certificateState.status === 'ready'
-                ? (isAr ? 'بانتظار الاعتماد الإداري' : 'Pending Admin Issuance')
-                : (isAr ? 'عتبة الاجتياز 75%' : '75% Pass Standard')}
-            </p>
-          </div>
-        </article>
+      <section
+        className="sp-position-strip"
+        aria-label={isAr ? 'ملخص الموقف الأكاديمي' : 'Academic Summary'}
+        style={{ marginTop: 20 }}
+      >
+        <div className="sp-position-item">
+          <p className="sp-position-label">{isAr ? 'المقررات المسجلة' : 'Enrolled Courses'}</p>
+          <span className="sp-position-value is-accent">{stats.coursesCount}</span>
+          <p className="sp-position-note">{isAr ? 'تسجيلات معتمدة (enrollments)' : 'Approved enrollments'}</p>
+        </div>
+        <div className="sp-position-item">
+          <p className="sp-position-label">{isAr ? 'التقييمات المعتمدة' : 'Approved Assessments'}</p>
+          <span className="sp-position-value is-accent">{stats.assessmentsCount}</span>
+          <p className="sp-position-note">{isAr ? 'نتائج اعتمدها المدرب' : 'Trainer-approved results'}</p>
+        </div>
+        <div className="sp-position-item">
+          <p className="sp-position-label">{isAr ? 'الحضور الموثق' : 'Documented Attendance'}</p>
+          <span className="sp-position-value is-accent">{stats.attendancePresent}</span>
+          <p className="sp-position-note">
+            {stats.labHours ? (isAr ? `${stats.labHours} ساعة تدريب معملي` : `${stats.labHours} lab hours`) : (isAr ? 'سجل سجلات الحضور المكتملة' : 'From official attendance records')}
+          </p>
+        </div>
+        <div className="sp-position-item">
+          <p className="sp-position-label">{isAr ? 'حالة الشهادة الأكاديمية' : 'Certificate Status'}</p>
+          <span className={`sp-position-value ${certificateState.status === 'issued' ? 'is-accent' : ''}`}>
+            {translateCertificateStatus(certificateState.status, locale)}
+          </span>
+          <p className="sp-position-note">{isAr ? 'عتبة الاستحقاق: 75%' : 'Eligibility threshold: 75%'}</p>
+        </div>
       </section>
 
       {/* ------------------------------------------------------------------
-          4. ACADEMIC TABS SYSTEM
+          4. ACADEMIC RECORDS (editorial tab system)
           ------------------------------------------------------------------ */}
-      <div className="sp-tabs-container">
-        {/* Navigation Tabs Bar */}
-        <div className="sp-tabs-nav" role="tablist" aria-label={isAr ? 'أقسام دراسة الطالب' : 'Student Study Sections'}>
+      <section className="sp-records" style={{ marginTop: 20 }} aria-label={isAr ? 'مركز السجلات الأكاديمية' : 'Academic Records Center'}>
+        <div className="sp-tabs-nav" role="tablist" aria-label={isAr ? 'سجلات الطالب' : 'Student Records'}>
           <button
             type="button"
             role="tab"
@@ -760,10 +754,9 @@ export function StudentProfileDashboard() {
             className={`sp-tab-button ${activeTab === 'lectures' ? 'active' : ''}`}
             onClick={() => setActiveTab('lectures')}
           >
-            <IconCalendarClock width="18" height="18" />
-            <span>{isAr ? 'المحاضرات والبث' : 'Lectures & Schedule'}</span>
+            <IconCalendarClock width="16" height="16" />
+            <span>{isAr ? 'جدول المحاضرات' : 'Lectures'}</span>
           </button>
-
           <button
             type="button"
             role="tab"
@@ -773,10 +766,9 @@ export function StudentProfileDashboard() {
             className={`sp-tab-button ${activeTab === 'courses' ? 'active' : ''}`}
             onClick={() => setActiveTab('courses')}
           >
-            <IconCourse width="18" height="18" />
-            <span>{isAr ? 'المقررات والمسار' : 'Courses & Path'}</span>
+            <IconCourse width="16" height="16" />
+            <span>{isAr ? 'المقررات' : 'Courses'}</span>
           </button>
-
           <button
             type="button"
             role="tab"
@@ -786,38 +778,44 @@ export function StudentProfileDashboard() {
             className={`sp-tab-button ${activeTab === 'assignments' ? 'active' : ''}`}
             onClick={() => setActiveTab('assignments')}
           >
-            <IconAssignment width="18" height="18" />
-            <span>{isAr ? 'المهام والواجبات' : 'Assignments & Tasks'}</span>
+            <IconAssignment width="16" height="16" />
+            <span>{isAr ? 'سجل المهام' : 'Assignments'}</span>
           </button>
-
           <button
             type="button"
             role="tab"
-            id="tab-assessments"
-            aria-selected={activeTab === 'assessments'}
-            aria-controls="panel-assessments"
-            className={`sp-tab-button ${activeTab === 'assessments' ? 'active' : ''}`}
-            onClick={() => setActiveTab('assessments')}
+            id="tab-achievements"
+            aria-selected={activeTab === 'achievements'}
+            aria-controls="panel-achievements"
+            className={`sp-tab-button ${activeTab === 'achievements' ? 'active' : ''}`}
+            onClick={() => setActiveTab('achievements')}
           >
-            <IconAcademicBadge width="18" height="18" />
-            <span>{isAr ? 'التقييمات والنتائج' : 'Assessments & Results'}</span>
+            <IconCourse width="16" height="16" />
+            <span>{isAr ? 'سجل الإنجازات' : 'Achievements'}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-certificates"
+            aria-selected={activeTab === 'certificates'}
+            aria-controls="panel-certificates"
+            className={`sp-tab-button ${activeTab === 'certificates' ? 'active' : ''}`}
+            onClick={() => setActiveTab('certificates')}
+          >
+            <IconAcademicBadge width="16" height="16" />
+            <span>{isAr ? 'سجل الشهادات' : 'Certificates'}</span>
           </button>
         </div>
 
-        {/* Tab 1: Lectures & Schedule */}
+        {/* Tab 1: Lectures ledger */}
         {activeTab === 'lectures' && (
-          <section
-            id="panel-lectures"
-            role="tabpanel"
-            aria-labelledby="tab-lectures"
-            className="sp-tab-content-card"
-          >
+          <section id="panel-lectures" role="tabpanel" aria-labelledby="tab-lectures" className="sp-tab-content-card">
             <div className="sp-tab-header">
-              <h3 className="sp-tab-title">{isAr ? 'جدول المحاضرات والحضور الأكاديمي' : 'Lectures & Attendance Schedule'}</h3>
+              <h3 className="sp-tab-title">{isAr ? 'جدول المحاضرات وسجل الحضور' : 'Lecture Schedule & Attendance Ledger'}</h3>
               <p className="sp-tab-desc">
                 {isAr
-                  ? 'سجل مواعيد الدروس الأسبوعية وحالة الحضور المعتمدة ورابط البث المباشر لكل محاضرة.'
-                  : 'Weekly lessons, attendance records, and direct virtual classroom links.'}
+                  ? 'مواعيد الجلسات الموصلة من قاعدة البيانات وحالة الحضور الرسمية المعتمدة من المدرب.'
+                  : 'Session times and official attendance statuses recorded by the trainer.'}
               </p>
             </div>
 
@@ -826,67 +824,82 @@ export function StudentProfileDashboard() {
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>{isAr ? 'عنوان المحاضرة' : 'Lecture Title'}</th>
-                    <th>{isAr ? 'التاريخ والوقت' : 'Date & Time'}</th>
-                    <th>{isAr ? 'حالة الحضور' : 'Attendance Status'}</th>
+                    <th>{isAr ? 'المحاضرة' : 'Lecture'}</th>
+                    <th>{isAr ? 'المجموعة' : 'Group'}</th>
+                    <th>{isAr ? 'الموعد' : 'Date & Time'}</th>
+                    <th>{isAr ? 'حالة الجلسة' : 'Session Status'}</th>
+                    <th>{isAr ? 'الحضور' : 'Attendance'}</th>
                     <th>{isAr ? 'القاعة الافتراضية' : 'Virtual Room'}</th>
                   </tr>
                 </thead>
                 <tbody>
+                  {lectures.length === 0 && (
+                    <tr>
+                      <td colSpan={7}>
+                        {isAr ? 'لا توجد محاضرات مجدولة لمجموعاتك المسجلة في قاعدة البيانات حتى الآن.' : 'No lectures are scheduled for your groups in the database yet.'}
+                      </td>
+                    </tr>
+                  )}
                   {lectures.map((lec) => (
                     <tr key={lec.id}>
                       <td><strong>{lec.num}</strong></td>
                       <td>{lec.title}</td>
+                      <td><span className="sp-doc-tag">{lec.groupCode}</span></td>
                       <td>{lec.dateStr} — {lec.timeStr}</td>
                       <td>
-                        {lec.status === 'present' ? (
+                        <span className={`sp-status-chip ${lec.lessonStatus === 'live' ? 'sp-status-upcoming' : 'sp-status-neutral'}`}>
+                          {translateLessonStatus(lec.lessonStatus, locale)}
+                        </span>
+                      </td>
+                      <td>
+                        {lec.attendanceStatus === 'present' ? (
                           <span className="sp-status-chip sp-status-present">
-                            <IconCheckCircle width="14" height="14" />
-                            {isAr ? 'حاضر (معتمد)' : 'Present'}
+                            <IconCheckCircle width="13" height="13" />
+                            {translateAttendanceStatus('present', locale)}
                           </span>
-                        ) : lec.status === 'absent' ? (
+                        ) : lec.attendanceStatus === 'absent' ? (
                           <span className="sp-status-chip sp-status-absent">
-                            {isAr ? 'غائب' : 'Absent'}
+                            {translateAttendanceStatus('absent', locale)}
+                          </span>
+                        ) : lec.attendanceStatus === 'excused' ? (
+                          <span className="sp-status-chip sp-status-neutral">
+                            {translateAttendanceStatus('excused', locale)}
                           </span>
                         ) : (
                           <span className="sp-status-chip sp-status-upcoming">
-                            <IconCalendarClock width="14" height="14" />
-                            {isAr ? 'محاضرة قادمة' : 'Upcoming'}
+                            {isAr ? 'قادمة' : 'Upcoming'}
                           </span>
                         )}
                       </td>
                       <td>
                         {financialHold.active ? (
-                          <button
-                            type="button"
-                            className="sp-btn-join sp-btn-hold"
-                            disabled
-                            title={isAr ? 'الدخول مقيد لوجود تعليق مالي' : 'Entry restricted due to financial hold'}
-                          >
-                            <span>⛔ {isAr ? 'مقيد مالياً' : 'Restricted'}</span>
+                          <button type="button" className="sp-btn-join sp-btn-hold" disabled>
+                            <IconBan width="13" height="13" />
+                            <span>{isAr ? 'مقيد مالياً' : 'Restricted'}</span>
                           </button>
-                        ) : lec.lectureStatus === 'live' && lec.meetingUrl ? (
+                        ) : lec.lessonStatus === 'live' && lec.meetingUrl ? (
+                          <button type="button" className="sp-btn-join is-success" onClick={() => handleJoinLive(lec)}>
+                            <IconLiveVideo width="13" height="13" />
+                            <span>{isAr ? 'دخول الغرفة' : 'Join Room'}</span>
+                          </button>
+                        ) : lec.lessonStatus === 'scheduled' && lec.meetingUrl ? (
                           <button
                             type="button"
                             className="sp-btn-join"
-                            style={{ background: 'var(--success)' }}
-                            onClick={() => handleJoinLive(lec.title, lec.meetingUrl)}
+                            disabled
+                            title={isAr ? 'لا يمكن للطالب الدخول قبل تفعيل القاعة من المدرب المشرف.' : 'Student entry unlocks once the supervising trainer activates the room.'}
                           >
-                            <IconLiveVideo width="14" height="14" />
-                            <span>{isAr ? 'دخول الغرفة' : 'Join Room'}</span>
+                            <IconHourglass width="13" height="13" />
+                            <span>{isAr ? 'بانتظار التفعيل' : 'Awaiting Activation'}</span>
                           </button>
                         ) : (
                           <button
                             type="button"
                             className="sp-btn-join"
                             disabled
-                            title={
-                              isAr
-                                ? 'لا يمكن للطلاب الدخول قبل أن يقوم المدرب ببدء المحاضرة وتفعيل زر الدخول للمجموعة.'
-                                : 'Students cannot enter until the trainer starts and activates the lecture room.'
-                            }
+                            title={isAr ? 'لا توجد قاعة مؤهلة لهذا التسجيل الزمني.' : 'No virtual room is provisioned for this record.'}
                           >
-                            <span>⏳ {isAr ? 'في انتظار تفعيل المدرب' : 'Awaiting Trainer'}</span>
+                            <span>{isAr ? 'غير متاح' : 'N/A'}</span>
                           </button>
                         )}
                       </td>
@@ -896,450 +909,325 @@ export function StudentProfileDashboard() {
               </table>
             </div>
 
-            {/* Mobile Responsive Cards (Screens <= 700px) */}
+            {/* Mobile responsive cards (<= 700px) */}
             <div className="sp-lecture-mobile-cards">
+              {lectures.length === 0 && (
+                <div className="sp-empty-ledger">
+                  {isAr
+                    ? 'لا توجد محاضرات مجدولة لمجموعاتك المسجلة في قاعدة البيانات حتى الآن.'
+                    : 'No lectures are scheduled for your groups in the database yet.'}
+                </div>
+              )}
               {lectures.map((lec) => (
-                <article className="sp-lecture-mobile-card" key={`mobile-${lec.id}`}>
-                  <div className="sp-lmc-header">
-                    <span className="sp-lmc-number">#{lec.num}</span>
-                    <h4 className="sp-lmc-title">{lec.title}</h4>
-                  </div>
-                  <div className="sp-lmc-meta">
-                    <span className="sp-lmc-time">
-                      <IconCalendarClock width="14" height="14" />
-                      <span>{lec.dateStr} — {lec.timeStr}</span>
-                    </span>
-                    {lec.status === 'present' ? (
-                      <span className="sp-status-chip sp-status-present">
-                        <IconCheckCircle width="14" height="14" />
-                        {isAr ? 'حاضر (معتمد)' : 'Present'}
-                      </span>
-                    ) : lec.status === 'absent' ? (
-                      <span className="sp-status-chip sp-status-absent">
-                        {isAr ? 'غائب' : 'Absent'}
-                      </span>
+                <article className="sp-lecture-mobile-row" key={`m-${lec.id}`}>
+                  <div className="sp-data-table" style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13 }}>
+                    <div>
+                      <strong className="sp-doc-tag">#{lec.num}</strong> — {lec.title}
+                    </div>
+                    <div style={{ color: 'var(--muted)', fontSize: 12 }}>
+                      {isAr ? 'المجموعة' : 'Group'}: <span className="sp-doc-tag">{lec.groupCode}</span>
+                    </div>
+                    <div style={{ fontSize: 12 }}>{lec.dateStr} — {lec.timeStr}</div>
+                    <div style={{ fontSize: 12 }}>{translateLessonStatus(lec.lessonStatus, locale)}</div>
+                    <div>
+                      {lec.attendanceStatus === 'present' ? (
+                        <span className="sp-status-chip sp-status-present">{translateAttendanceStatus('present', locale)}</span>
+                      ) : lec.attendanceStatus === 'absent' ? (
+                        <span className="sp-status-chip sp-status-absent">{translateAttendanceStatus('absent', locale)}</span>
+                      ) : lec.attendanceStatus === 'excused' ? (
+                        <span className="sp-status-chip sp-status-neutral">{translateAttendanceStatus('excused', locale)}</span>
+                      ) : (
+                        <span className="sp-status-chip sp-status-upcoming">{isAr ? 'قادمة' : 'Upcoming'}</span>
+                      )}
+                    </div>
+                    {financialHold.active ? (
+                      <button type="button" className="sp-btn-join sp-btn-hold" disabled style={{ width: '100%', justifyContent: 'center' }}>
+                        <IconBan width="14" height="14" />
+                        <span>{isAr ? 'الدخول مقيد (تعليق مالي)' : 'Access Restricted'}</span>
+                      </button>
+                    ) : lec.lessonStatus === 'live' && lec.meetingUrl ? (
+                      <button type="button" className="sp-btn-join is-success" style={{ width: '100%', justifyContent: 'center' }} onClick={() => handleJoinLive(lec)}>
+                        <IconLiveVideo width="14" height="14" />
+                        <span>{isAr ? 'دخول الغرفة الافتراضية' : 'Join Virtual Room'}</span>
+                      </button>
                     ) : (
-                      <span className="sp-status-chip sp-status-upcoming">
-                        <IconCalendarClock width="14" height="14" />
-                        {isAr ? 'محاضرة قادمة' : 'Upcoming'}
-                      </span>
+                      <button
+                        type="button"
+                        className="sp-btn-join"
+                        disabled
+                        style={{ width: '100%', justifyContent: 'center' }}
+                        title={isAr ? 'لا يمكن للطالب الدخول قبل تفعيل القاعة من المدرب المشرف.' : 'Student entry unlocks once the supervising trainer activates the room.'}
+                      >
+                        <IconHourglass width="14" height="14" />
+                        <span>{isAr ? 'بانتظار التفعيل' : 'Awaiting Activation'}</span>
+                      </button>
                     )}
                   </div>
-                  {financialHold.active ? (
-                    <button
-                      type="button"
-                      className="sp-btn-join sp-btn-join-mobile sp-btn-hold"
-                      disabled
-                      title={isAr ? 'الدخول مقيد لوجود تعليق مالي' : 'Entry restricted due to financial hold'}
-                    >
-                      <span>⛔ {isAr ? 'الدخول مقيد (تعليق مالي)' : 'Access Restricted (Financial Hold)'}</span>
-                    </button>
-                  ) : lec.lectureStatus === 'live' && lec.meetingUrl ? (
-                    <button
-                      type="button"
-                      className="sp-btn-join sp-btn-join-mobile"
-                      style={{ background: 'var(--success)' }}
-                      onClick={() => handleJoinLive(lec.title, lec.meetingUrl)}
-                    >
-                      <IconLiveVideo width="16" height="16" />
-                      <span>{isAr ? 'دخول الغرفة الافتراضية' : 'Join Virtual Room'}</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="sp-btn-join sp-btn-join-mobile"
-                      disabled
-                      title={
-                        isAr
-                          ? 'لا يمكن للطلاب الدخول قبل أن يقوم المدرب ببدء المحاضرة وتفعيل زر الدخول للمجموعة.'
-                          : 'Students cannot enter until the trainer starts and activates the lecture room.'
-                      }
-                    >
-                      <span>⏳ {isAr ? 'في انتظار تفعيل المدرب' : 'Awaiting Trainer Activation'}</span>
-                    </button>
-                  )}
                 </article>
               ))}
             </div>
           </section>
         )}
 
-        {/* Tab 2: Courses & Academic Path */}
+        {/* Tab 2: Courses ledger */}
         {activeTab === 'courses' && (
-          <section
-            id="panel-courses"
-            role="tabpanel"
-            aria-labelledby="tab-courses"
-            className="sp-tab-content-card"
-          >
+          <section id="panel-courses" role="tabpanel" aria-labelledby="tab-courses" className="sp-tab-content-card">
             <div className="sp-tab-header">
-              <h3 className="sp-tab-title">{isAr ? 'المقررات والمسار الأكاديمي' : 'Enrolled Courses & Academic Track'}</h3>
+              <h3 className="sp-tab-title">{isAr ? 'سجل المقررات والمسار الأكاديمي' : 'Courses & Academic Path Ledger'}</h3>
               <p className="sp-tab-desc">
                 {isAr
-                  ? 'المقررات التي تدرسها حالياً ونسبة إنجاز المنهاج مع المستويات التي أتممتها بنجاح.'
-                  : 'Current coursework, curriculum progress, and completed prerequisite tracks.'}
+                  ? 'تسجيلاتك المعتمدة مباشرة من جدول enrollments وبرامجها الأصلية دون مؤشرات تقديرية.'
+                  : 'Your official enrollments and their source programs — no fabricated metrics.'}
               </p>
             </div>
 
-            <div className="sp-courses-grid">
-              {courses.map((course) => (
-                <div key={course.id} className="sp-course-card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                    <h4 style={{ margin: '0 0 6px', fontSize: 16, color: 'var(--ink)' }}>{course.title}</h4>
-                    <span className={`badge ${course.rawStatus === 'active' ? 'badge-success' : course.rawStatus === 'completed' ? 'badge-blue' : 'badge-warn'}`}>
-                      {course.status}
-                    </span>
-                  </div>
-                  <p style={{ margin: '4px 0 12px', fontSize: 12, color: 'var(--muted)' }}>
-                    <strong>{isAr ? 'نمط الدراسة:' : 'Study Mode:'}</strong> {course.mode}
-                  </p>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700 }}>
-                    <span>{isAr ? 'نسبة التقدم الأكاديمي' : 'Course Progress'}</span>
-                    <span style={{ color: 'var(--blue)' }}>{course.progress}%</span>
-                  </div>
-
-                  <div className="sp-progress-bar-bg" aria-hidden="true">
-                    <div
-                      className="sp-progress-bar-fill"
-                      style={{ width: `${course.progress}%` }}
-                    />
-                  </div>
-
-                  <p style={{ margin: '8px 0 0', fontSize: 11, color: 'var(--muted)' }}>
-                    {course.progress >= 100
-                      ? (isAr ? 'أتممت متطلبات هذا المقرر بنجاح.' : 'Course completed successfully.')
-                      : (isAr ? 'مستمر وفق الخطة الأكاديمية للفصل الحالي.' : 'In progress according to semester schedule.')}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Tab 3: Assignments & Submissions */}
-        {activeTab === 'assignments' && (
-          <section
-            id="panel-assignments"
-            role="tabpanel"
-            aria-labelledby="tab-assignments"
-            className="sp-tab-content-card"
-          >
-            <div className="sp-tab-header">
-              <h3 className="sp-tab-title">{isAr ? 'المهام والتطبيقات العملية' : 'Assignments & Practical Projects'}</h3>
-              <p className="sp-tab-desc">
-                {isAr
-                  ? 'تسليم مشاريع الروبوت والبرمجة ومتابعة ملاحظات المدرب ودرجات التقييم العملي.'
-                  : 'Submit coding & robotics projects, review trainer notes, and check practical grades.'}
-              </p>
-            </div>
-
-            <div
-              role="note"
-              style={{
-                marginBottom: 16,
-                padding: '12px 14px',
-                background: 'var(--paper)',
-                border: '1px solid var(--line)',
-                borderRadius: 8,
-                fontSize: 12,
-                color: 'var(--ink)',
-                lineHeight: 1.6,
-              }}
-            >
-              <strong>{isAr ? 'ℹ️ الضوابط التشغيلية للمهام (D-36 / D-45):' : 'ℹ️ Operating Policy for Assignments (D-36 / D-45):'}</strong>{' '}
-              {isAr
-                ? 'تُرسل الواجبات والمشاريع العملية وتُناقش مباشرة عبر قناة WhatsApp الرسمية للمجموعة كقناة تشغيلية معتمدة وفق قرارات المنظومة، ولا تُرفع ملفات ثقيلة على الخادم في الإصدار الحالي. النموذج أدناه للمعاينة وحفظ الروابط محلياً.'
-                : 'Assignments and practical projects are submitted and reviewed directly through the official group WhatsApp channel per system operating decisions; no raw files are stored on server in current release. The form below is a local preview aid.'}
-            </div>
-
-            <div className="sp-assignments-layout">
-              {/* Assignments list */}
-              <div>
-                {assignments.map((asg) => (
-                  <div key={asg.id} className="sp-assignment-card">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                      <h4 style={{ margin: 0, fontSize: 15, color: 'var(--ink)' }}>{asg.title}</h4>
-                      {asg.status === 'graded' ? (
-                        <span className="sp-status-chip sp-status-present">
-                          <IconCheckCircle width="14" height="14" />
-                          {isAr ? `معتمد: ${asg.grade}` : `Graded: ${asg.grade}`}
-                        </span>
-                      ) : (
-                        <span className="sp-status-chip sp-status-absent">
-                          {isAr ? 'مطلوب التسليم' : 'Due for submission'}
-                        </span>
-                      )}
-                    </div>
-
-                    <p style={{ margin: '6px 0 4px', fontSize: 12, color: 'var(--muted)' }}>
-                      <strong>{isAr ? 'المقرر:' : 'Course:'}</strong> {asg.courseTitle}
-                    </p>
-                    <p style={{ margin: 0, fontSize: 11, color: 'var(--muted)' }}>
-                      <strong>{isAr ? 'الموعد النهائي:' : 'Deadline:'}</strong> {asg.dueDate}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Submission Box */}
-              <div>
-                <form className="sp-submission-box" onSubmit={handleAssignmentSubmit}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--blue)', fontWeight: 700 }}>
-                    <IconUploadCloud width="20" height="20" />
-                    <span>{isAr ? 'تسليم مهمة أو مشروع' : 'Submit Task / Project'}</span>
-                  </div>
-
-                  {submissionSuccessMsg && (
-                    <div
-                      role="status"
-                      style={{
-                        padding: '10px 12px',
-                        background: 'var(--success-bg)',
-                        border: '1px solid var(--success)',
-                        borderRadius: 8,
-                        fontSize: 12,
-                        color: 'var(--success)',
-                      }}
-                    >
-                      {submissionSuccessMsg}
-                    </div>
+            <div className="sp-table-scroll">
+              <table className="sp-data-table">
+                <thead>
+                  <tr>
+                    <th>{isAr ? 'المقرر' : 'Course'}</th>
+                    <th>{isAr ? 'البرنامج' : 'Program'}</th>
+                    <th>{isAr ? 'نمط التسجيل' : 'Mode'}</th>
+                    <th>{isAr ? 'الحالة' : 'Status'}</th>
+                    <th>{isAr ? 'تاريخ البدء' : 'Started'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {courses.length === 0 && (
+                    <tr>
+                      <td colSpan={5}>
+                        {isAr ? 'لا توجد تسجيلات مسجلة لحسابك في قاعدة البيانات حتى الآن.' : 'No enrollment records exist for your account yet.'}
+                      </td>
+                    </tr>
                   )}
-
-                  <div>
-                    <label htmlFor="assignment-select">{isAr ? 'اختر المهمة:' : 'Select Assignment:'}</label>
-                    <select
-                      id="assignment-select"
-                      value={submissionAssignmentId}
-                      onChange={(e) => setSubmissionAssignmentId(e.target.value)}
-                    >
-                      {assignments.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="submission-url">{isAr ? 'رابط المشروع (GitHub / Drive):' : 'Project Link (GitHub / Drive):'}</label>
-                    <input
-                      id="submission-url"
-                      type="url"
-                      required
-                      placeholder="https://..."
-                      value={submissionUrl}
-                      onChange={(e) => setSubmissionUrl(e.target.value)}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="submission-notes">{isAr ? 'ملاحظات إضافية للمدرب:' : 'Notes for Trainer:'}</label>
-                    <textarea
-                      id="submission-notes"
-                      rows={3}
-                      placeholder={isAr ? 'اكتب ملاحظاتك هنا...' : 'Write notes here...'}
-                      value={submissionNotes}
-                      onChange={(e) => setSubmissionNotes(e.target.value)}
-                    />
-                  </div>
-
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-                    <button type="submit" className="sp-btn-submit">
-                      <IconUploadCloud width="16" height="16" />
-                      <span>{isAr ? 'تسجيل الرابط محلياً (معاينة)' : 'Save Link Locally (Preview)'}</span>
-                    </button>
-                    <a
-                      href="https://chat.whatsapp.com/tka-demo-group"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="sp-btn-submit"
-                      style={{
-                        background: '#25d366',
-                        color: '#fff',
-                        textDecoration: 'none',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                      }}
-                    >
-                      <IconWhatsApp width="16" height="16" />
-                      <span>{isAr ? 'إرسال لمجموعة WhatsApp' : 'Submit via WhatsApp'}</span>
-                    </a>
-                  </div>
-                </form>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Tab 4: Assessments & Results */}
-        {activeTab === 'assessments' && (
-          <section
-            id="panel-assessments"
-            role="tabpanel"
-            aria-labelledby="tab-assessments"
-            className="sp-tab-content-card"
-          >
-            <div className="sp-tab-header">
-              <h3 className="sp-tab-title">{isAr ? 'التقييمات والنتائج ومعايير الشهادة' : 'Assessments, Grades & Certification'}</h3>
-              <p className="sp-tab-desc">
-                {isAr
-                  ? 'بيان درجات الطالب التفصيلية، وتحقيق عتبة الـ 75% المطلوبة لإصدار الشهادة الأكاديمية الرسمية.'
-                  : 'Detailed breakdown of student grades and verification of the 75% graduation threshold.'}
-              </p>
+                  {courses.map((course) => (
+                    <tr key={course.id}>
+                      <td><strong>{course.title}</strong></td>
+                      <td>{course.programTitle || '—'}</td>
+                      <td>{course.mode}</td>
+                      <td>
+                        <span className={`sp-status-chip ${course.rawStatus === 'active' ? 'sp-status-present' : course.rawStatus === 'completed' ? 'sp-status-upcoming' : 'sp-status-neutral'}`}>
+                          {translateEnrollmentStatus(course.rawStatus, locale)}
+                        </span>
+                      </td>
+                      <td>{fmtDate(course.startedAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
 
-            {/* Live Certificate Status Card (3 Authentic States) */}
-            {certificateState.status === 'issued' ? (
-              <div
-                className="sp-assessment-score-card"
-                style={{
-                  background: 'var(--success-bg)',
-                  borderColor: 'rgba(5, 150, 105, 0.3)',
-                  flexDirection: 'column',
-                  alignItems: 'stretch',
-                  gap: 16,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div className="sp-score-circle" style={{ background: 'var(--success)', color: '#fff' }}>
-                      <IconAcademicBadge width="28" height="28" />
-                    </div>
-                    <div>
-                      <span className="badge badge-success" style={{ marginBottom: 6 }}>
-                        <IconCheckCircle width="14" height="14" />
-                        {isAr ? 'صدرت الشهادة رسمياً' : 'Certificate Officially Issued'}
-                      </span>
-                      <h4 style={{ margin: '4px 0 2px', fontSize: 18, color: 'var(--ink)' }}>
-                        {certificateState.courseTitle}
-                      </h4>
-                      <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
-                        {isAr ? 'تم توثيق وإصدار الشهادة الأكاديمية بنجاح من إدارة المنصة.' : 'Academic certificate has been officially issued and verified.'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div style={{ textAlign: isAr ? 'left' : 'right' }}>
-                    <div style={{ fontSize: 12, color: 'var(--muted)' }}>{isAr ? 'رقم الشهادة الأكاديمية:' : 'Certificate Number:'}</div>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--ink)', letterSpacing: '0.05em' }}>
-                      {certificateState.certificateNumber}
-                    </div>
-                    {certificateState.issuedAt && (
-                      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                        {isAr ? 'تاريخ الإصدار:' : 'Issued:'} {new Date(certificateState.issuedAt).toLocaleDateString(isAr ? 'ar-EG' : 'en-US')}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 12, borderTop: '1px solid rgba(5, 150, 105, 0.2)' }}>
-                  <Link
-                    to={href(`/certificate?cert=${encodeURIComponent(certificateState.certificateNumber || '')}`)}
-                    className="btn btn-primary"
-                    style={{ gap: 8 }}
-                  >
-                    <IconAcademicBadge width="16" height="16" />
-                    <span>{isAr ? 'اطّلع على شهادتك' : 'View Your Certificate'}</span>
-                  </Link>
-                </div>
-              </div>
-            ) : certificateState.status === 'ready' ? (
-              <div className="sp-assessment-score-card">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                  <div className="sp-score-circle">
-                    <span className="sp-score-circle-num">{certificateState.score ?? 75}</span>
-                    <span className="sp-score-circle-label">{isAr ? 'من 100' : '/ 100'}</span>
-                  </div>
-                  <div>
-                    <h4 style={{ margin: '0 0 4px', fontSize: 16, color: 'var(--success)' }}>
-                      {isAr ? 'مستوفي شروط الاجتياز والشهادة بنجاح' : 'Qualified for Certified Graduation'}
-                    </h4>
-                    <p style={{ margin: 0, fontSize: 12, color: 'var(--ink)' }}>
-                      {isAr
-                        ? `حصلت على ${certificateState.score ?? 75}% وتجاوزت عتبة الـ 75% المعتمدة. تم اعتماد التقييم النهائي وجاري إصدار الشهادة من إدارة الأكاديمية.`
-                        : `Achieved ${certificateState.score ?? 75}%, surpassing the required 75% standard. Final assessment is approved; certificate issuance pending admin review.`}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="badge badge-success" style={{ fontSize: 13, padding: '8px 14px' }}>
-                  <IconCheckCircle width="16" height="16" />
-                  <span>{isAr ? 'مؤهل لإصدار الشهادة' : 'Ready for Issuance'}</span>
-                </div>
-              </div>
-            ) : (
-              <div
-                className="sp-assessment-score-card"
-                style={{
-                  background: 'var(--paper)',
-                  borderColor: 'var(--line)',
-                  flexDirection: 'column',
-                  alignItems: 'stretch',
-                  gap: 14,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div className="sp-score-circle" style={{ background: 'var(--paper)', borderColor: 'var(--line)', color: 'var(--muted)' }}>
-                      <span className="sp-score-circle-num">{certificateState.score !== undefined ? certificateState.score : '—'}</span>
-                      <span className="sp-score-circle-label">{isAr ? 'الدرجة الحالية' : 'Current Grade'}</span>
-                    </div>
-                    <div>
-                      <h4 style={{ margin: '0 0 4px', fontSize: 16, color: 'var(--ink)' }}>
-                        {isAr ? 'متطلبات استحقاق الشهادة الأكاديمية' : 'Graduation & Certification Requirements'}
-                      </h4>
-                      <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>
-                        {isAr
-                          ? 'يشترط لإصدار الشهادة الرسمية استكمال كافة المتطلبات الأكاديمية الموضحة أدناه واعتمادها.'
-                          : 'Official certificate issuance requires completing and approving all criteria below.'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="badge badge-warn" style={{ fontSize: 13, padding: '8px 14px' }}>
-                    <IconCalendarClock width="16" height="16" />
-                    <span>{isAr ? 'قيد الدراسة ومتابعة المتطلبات' : 'Requirements In Progress'}</span>
-                  </div>
-                </div>
-
-                {certificateState.missingRequirements.length > 0 && (
-                  <div style={{ paddingTop: 10, borderTop: '1px solid var(--line)' }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 8 }}>
-                      {isAr ? 'المتطلبات المتبقية لاستحقاق الشهادة:' : 'Pending Requirements Checklist:'}
-                    </div>
-                    <ul style={{ margin: 0, paddingInlineStart: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {certificateState.missingRequirements.map((req, idx) => (
-                        <li key={idx} style={{ fontSize: 12, color: 'var(--muted)' }}>
-                          <span style={{ marginInlineEnd: 6, color: 'var(--warn)' }}>⏳</span>
-                          <strong>{req}</strong>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Component breakdown */}
-            <h4 style={{ margin: '16px 0 8px', fontSize: 14, color: 'var(--ink)' }}>
-              {isAr ? 'معايير التقييم الأكاديمي المعتمد ولائحة الاجتياز:' : 'Academic Grading & Certification Standards:'}
-            </h4>
-
-            <div className="sp-components-grid">
-              <div className="sp-component-box">
-                <span>{isAr ? 'الحضور والمشاركة والتفاعل' : 'Attendance & Engagement'}</span>
+            {/* Official grading weights (policy constants, not student metrics) */}
+            <div className="sp-rules-row">
+              <div className="sp-rules-cell">
+                <span>{isAr ? 'الحضور والمشاركة' : 'Attendance & Engagement'}</span>
                 <strong>{isAr ? '20% من الإجمالي' : '20% of Total'}</strong>
               </div>
-
-              <div className="sp-component-box">
+              <div className="sp-rules-cell">
                 <span>{isAr ? 'التطبيقات العملية والمهام' : 'Practical Tasks & Labs'}</span>
                 <strong>{isAr ? '40% من الإجمالي' : '40% of Total'}</strong>
               </div>
+              <div className="sp-rules-cell">
+                <span>{isAr ? 'المشروع النهائي والعرض' : 'Final Project & Demo'}</span>
+                <strong>{isAr ? '40% من الإجمالي' : '40% of Total'}</strong>
+              </div>
+            </div>
+          </section>
+        )}
 
-              <div className="sp-component-box">
+        {/* Tab 3: Assignments registry (honest: no server table provisioned yet) */}
+        {activeTab === 'assignments' && (
+          <section id="panel-assignments" role="tabpanel" aria-labelledby="tab-assignments" className="sp-tab-content-card">
+            <div className="sp-tab-header">
+              <h3 className="sp-tab-title">{isAr ? 'سجل الواجبات والمهام' : 'Assignments Registry'}</h3>
+              <p className="sp-tab-desc">
+                {isAr
+                  ? 'سجل رسمي بمهام المدرب ومواعيد التسليم ودرجات المعالجة وملاحظات التوجيه الأكاديمي.'
+                  : 'Official registry of trainer tasks, delivery deadlines, grades and academic guidance.'}
+              </p>
+            </div>
+
+            <div className="sp-policy-note" style={{ marginBottom: 16 }}>
+              <span className="sp-policy-icon"><IconBell width="15" height="15" /></span>
+              <span>
+                {isAr
+                  ? 'وفق قرارات التشغيل الحالية (D-36 / D-45)، تُدار المهام والتسليم عبر قناة المجموعة الرسمية على WhatsApp مع المدرب، ولا يتوفر بعد جدول مهام مُنشر في قاعدة البيانات ليُعرض هنا. سيعمل هذا السجل تلقائياً فور تجهيز جدول المهام في المنظومة.'
+                  : 'Per current operating decisions (D-36 / D-45), assignments run through the group WhatsApp channel with the trainer; no assignment table is published in the database yet. This registry will activate automatically once provisioned.'}
+              </span>
+            </div>
+
+            <div className="sp-table-scroll">
+              <table className="sp-data-table">
+                <thead>
+                  <tr>
+                    <th>{isAr ? 'اسم المهمة' : 'Task'}</th>
+                    <th>{isAr ? 'المقرر' : 'Course'}</th>
+                    <th>{isAr ? 'الموعد النهائي' : 'Deadline'}</th>
+                    <th>{isAr ? 'تاريخ التسليم' : 'Delivered On'}</th>
+                    <th>{isAr ? 'تقييم المدرب' : 'Trainer Grade'}</th>
+                    <th>{isAr ? 'ملاحظات التوجيه' : 'Guidance Notes'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td colSpan={6}>
+                      {isAr
+                        ? 'لا توجد سجلات مهام منشورة في قاعدة البيانات حتى الآن (الجدول غير متاح في هذا الإصدار).'
+                        : 'No assignment records are published in the database yet (table not provisioned in this release).'}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Tab 4: Achievements & Portfolio ledger */}
+        {activeTab === 'achievements' && (
+          <section id="panel-achievements" role="tabpanel" aria-labelledby="tab-achievements" className="sp-tab-content-card">
+            <div className="sp-tab-header">
+              <h3 className="sp-tab-title">{isAr ? 'سجل الإنجازات والمشاريع' : 'Achievements & Portfolio Ledger'}</h3>
+              <p className="sp-tab-desc">
+                {isAr
+                  ? 'توثيق مؤسسي للمشاريع المسلمة والمهارات المعتمدة وساعات التطبيق المعملي الموثقة.'
+                  : 'Institutional record of delivered projects, verified competencies and documented lab hours.'}
+              </p>
+            </div>
+
+            <div className="sp-rules-row" style={{ marginBottom: 16 }}>
+              <div className="sp-rules-cell">
+                <span>{isAr ? 'جلسات الحضور الموثقة' : 'Documented Sessions'}</span>
+                <strong>{stats.attendancePresent} {isAr ? 'جلسة' : 'session(s)'}</strong>
+              </div>
+              <div className="sp-rules-cell">
+                <span>{isAr ? 'ساعات التطبيق المعملي' : 'Documented Lab Hours'}</span>
+                <strong>{stats.labHours ? `${stats.labHours} ${isAr ? 'ساعة' : 'hrs'}` : '0 ' + (isAr ? 'ساعة' : 'hrs')}</strong>
+              </div>
+              <div className="sp-rules-cell">
+                <span>{isAr ? 'مصدر التوثيق' : 'Data Source'}</span>
+                <strong>{isAr ? 'attendance_records + دقائق الجلسة الرسمية' : 'attendance_records + official minutes'}</strong>
+              </div>
+            </div>
+
+            <h4 style={{ margin: '0 0 10px', fontSize: 14, color: 'var(--ink)' }}>
+              {isAr ? 'معرض المشاريع العملية (Capstone Projects)' : 'Capstone Projects'}
+            </h4>
+            <div className="sp-empty-ledger" style={{ marginBottom: 16 }}>
+              <span className="sp-empty-icon"><IconAssignment width="18" height="18" /></span>
+              <span>
+                {isAr
+                  ? 'لا يوجد في قاعدة البيانات الحالية جدول لمشاريع الطالب المُسلّمة (اسم المشروع، لغة البرمجة، التقييم، رابط الشيفرة). لن يُعرض هنا أي مشروع تجريبي مصطنع، وسيحل هذا السجل محل الرسالة فور اعتماد الجدول في المنظومة.'
+                  : 'The current database has no student-project table (name, language, grade, code link). No synthetic projects are displayed; this ledger activates once the table is provisioned.'}
+              </span>
+            </div>
+
+            <h4 style={{ margin: '0 0 10px', fontSize: 14, color: 'var(--ink)' }}>
+              {isAr ? 'المهارات المعتمدة من المدرب' : 'Trainer-Verified Competencies'}
+            </h4>
+            <div className="sp-empty-ledger">
+              <span className="sp-empty-icon"><IconAcademicBadge width="18" height="18" /></span>
+              <span>
+                {isAr
+                  ? 'لا توجد مهارات مصدّقة بعد: دفتر المهارات يعتمد على درجات المكوّنات المعتمدة في جدول assessments ولم تُنشر قيمها رسمياً في الوقت الحالي.'
+                  : 'No verified competencies yet: this ledger relies on approved component scores in the assessments table, which are not officially published yet.'}
+              </span>
+            </div>
+          </section>
+        )}
+
+        {/* Tab 5: Certificates & results ledger */}
+        {activeTab === 'certificates' && (
+          <section id="panel-certificates" role="tabpanel" aria-labelledby="tab-certificates" className="sp-tab-content-card">
+            <div className="sp-tab-header">
+              <h3 className="sp-tab-title">{isAr ? 'سجل الشهادات والنتائج المعتمدة' : 'Certificates & Approved Results Ledger'}</h3>
+              <p className="sp-tab-desc">
+                {isAr
+                  ? 'وثيقة رسمية موحدة للشهادات الصادرة ورقم التحقق وتاريخ المنح والنسبة المعتمدة.'
+                  : 'Unified registry of issued certificates, verification numbers, grant dates and approved scores.'}
+              </p>
+            </div>
+
+            <div className="sp-table-scroll">
+              <table className="sp-data-table">
+                <thead>
+                  <tr>
+                    <th>{isAr ? 'البرنامج / المقرر' : 'Program'}</th>
+                    <th>{isAr ? 'رقم الوثيقة' : 'Document No.'}</th>
+                    <th>{isAr ? 'تاريخ المنح' : 'Issued On'}</th>
+                    <th>{isAr ? 'النسبة المعتمدة' : 'Approved Score'}</th>
+                    <th>{isAr ? 'الإجراءات' : 'Actions'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {certificateState.status !== 'issued' && (
+                    <tr>
+                      <td colSpan={5}>
+                        {isAr
+                          ? 'لا توجد شهادات صادرة لحسابك حتى الآن. إصدار الشهادات خاضع لبوابة حوكمة المالك (قرار OWNER-2026-11-01-04) ويتم عبر إدارة الأكاديمية بعد ذلك.'
+                          : 'No certificates issued for your account yet. Issuance is gated by the owner governance decision (OWNER-2026-11-01-04) and handled by the academy administration.'}
+                      </td>
+                    </tr>
+                  )}
+                  {certificateState.status === 'issued' && (
+                    <tr>
+                      <td><strong>{certificateState.courseTitle || (isAr ? 'برنامج معتمد' : 'Accredited Program')}</strong></td>
+                      <td><span className="sp-doc-tag">{certificateState.certificateNumber}</span></td>
+                      <td>{fmtDate(certificateState.issuedAt ?? null)}</td>
+                      <td>
+                        {certificateState.score !== undefined
+                          ? `${certificateState.score} / 100`
+                          : '—'}
+                      </td>
+                      <td>
+                        <Link to={href(`/certificate?cert=${encodeURIComponent(certificateState.certificateNumber || '')}`)} className="sp-link-inline">
+                          <IconAcademicBadge width="14" height="14" />
+                          <span>{isAr ? 'عرض الشهادة الرقمية / التحقق' : 'View / Verify Certificate'}</span>
+                        </Link>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Assessment readiness state (real derivation from assessments) */}
+            <div style={{ marginTop: 18 }}>
+              {certificateState.status === 'ready' ? (
+                <div className="sp-policy-note" style={{ borderInlineStartColor: 'var(--success, #0e9f6e)' }}>
+                  <span className="sp-policy-icon" style={{ color: 'var(--success, #0e9f6e)' }}><IconCheckCircle width="15" height="15" /></span>
+                  <span>
+                    <strong>{isAr ? 'مؤهل لإصدار الشهادة: ' : 'Qualified for issuance: '}</strong>
+                    {isAr
+                      ? `حصلت على ${certificateState.score ?? 75}% في التقييم النهائي المعتمد وتجاوزت عتبة الـ 75%، وبانتظار الإجراء الإداري للإصدار.`
+                      : `You scored ${certificateState.score ?? 75}% on the approved final assessment and passed the 75% threshold; administrative issuance is pending.`}
+                  </span>
+                </div>
+              ) : certificateState.status === 'in_progress' ? (
+                <div className="sp-policy-note">
+                  <span className="sp-policy-icon"><IconHourglass width="15" height="15" /></span>
+                  <span>
+                    <strong>{isAr ? 'متطلبات استحقاق الشهادة المتبقية: ' : 'Remaining eligibility requirements: '}</strong>
+                    {certificateState.missingRequirements.length > 0
+                      ? certificateState.missingRequirements.join(isAr ? ' • ' : ' • ')
+                      : (isAr ? 'بانتظار رصد نتائج التقييمات المعتمدة.' : 'Awaiting approved assessment entries.')}
+                    {certificateState.score !== undefined && (
+                      <> ({isAr ? 'أعلى درجة مسجلة' : 'Top recorded score'}: {certificateState.score} / 100)</>
+                    )}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="sp-rules-row" style={{ marginTop: 16 }}>
+              <div className="sp-rules-cell">
+                <span>{isAr ? 'الحضور والمشاركة' : 'Attendance & Engagement'}</span>
+                <strong>{isAr ? '20% من الإجمالي' : '20% of Total'}</strong>
+              </div>
+              <div className="sp-rules-cell">
+                <span>{isAr ? 'التطبيقات العملية والمهام' : 'Practical Tasks & Labs'}</span>
+                <strong>{isAr ? '40% من الإجمالي' : '40% of Total'}</strong>
+              </div>
+              <div className="sp-rules-cell">
                 <span>{isAr ? 'المشروع النهائي والعرض' : 'Final Project & Demo'}</span>
                 <strong>{isAr ? '40% من الإجمالي' : '40% of Total'}</strong>
               </div>
@@ -1347,12 +1235,134 @@ export function StudentProfileDashboard() {
 
             <p style={{ margin: '14px 0 0', fontSize: 12, color: 'var(--muted)' }}>
               * {isAr
-                ? 'تخضع كافة الدرجات للاعتماد النهائي من المشرف الأكاديمي. عتبة استحقاق الشهادة الرسمية هي 75% كحد أدنى في التقييم النهائي المعتمد.'
-                : 'All assessments are verified under academic supervisory governance. Minimum certification threshold is 75% on the approved final evaluation.'}
+                ? 'تخضع النتائج للاعتماد الرسمي من المشرف الأكاديمي. التحقق العام من أي وثيقة يتم عبر صفحة الاستعلام المخصصة للشهادات.'
+                : 'Results are subject to official supervisory approval. Public document verification runs through the dedicated certificate lookup page.'}
             </p>
           </section>
         )}
-      </div>
+      </section>
+
+      {liveJoinedMessage && (
+        <div className="sp-toast" role="status" aria-live="polite">
+          <span>{liveJoinedMessage}</span>
+          <button
+            type="button"
+            className="sp-modal-close"
+            onClick={() => setLiveJoinedMessage(null)}
+            aria-label={isAr ? 'إغلاق الإشعار' : 'Close notification'}
+          >
+            <IconX width="14" height="14" />
+          </button>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------------
+          5. AVATAR EDIT MODAL (honest: preview only, no storage yet)
+          ------------------------------------------------------------------ */}
+      {avatarOpen && (
+        <div className="sp-modal-overlay" role="presentation">
+          <div className="sp-modal-panel" role="dialog" aria-modal="true" aria-label={isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}>
+            <div className="sp-modal-head">
+              <h3>{isAr ? 'تغيير الصورة الشخصية' : 'Edit Profile Photo'}</h3>
+              <button type="button" className="sp-modal-close" onClick={() => setAvatarOpen(false)} aria-label={isAr ? 'إغلاق' : 'Close'}>
+                <IconX width="16" height="16" />
+              </button>
+            </div>
+            <div className="sp-modal-body">
+              <div className="sp-modal-preview">
+                {avatarPreview ? (
+                  <img src={avatarPreview} alt={isAr ? 'معاينة الصورة' : 'Preview'} />
+                ) : (
+                  <span className="sp-preview-placeholder">{avatarInitials || (isAr ? 'ط' : 'S')}</span>
+                )}
+                <div>
+                  <label htmlFor="sp-avatar-input">
+                    {isAr ? 'اختر صورة جديدة (PNG / JPG / WebP)' : 'Choose a new photo (PNG / JPG / WebP)'}
+                  </label>
+                  <input
+                    id="sp-avatar-input"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleAvatarFile}
+                  />
+                </div>
+              </div>
+              {avatarFileName && (
+                <p className="sp-modal-hint" dir="ltr">{avatarFileName}</p>
+              )}
+              <div className="sp-modal-note">
+                <strong>{isAr ? 'حد الوظيفة الحالي: ' : 'Current capability limit: '}
+                </strong>
+                {isAr
+                  ? 'المعاينة أعلاه محلية وغير قابلة للحفظ حتى الآن؛ لا توجد خدمة تخزين موصولة بجداول المنظومة لصور الطلاب بعد، وذلك وفق حدود الوثائق المنشورة. يظهر افتراضياً رمز الأحرف الأولية الرسمي.'
+                  : 'The preview is local and cannot be saved yet: no storage service is wired to the system tables for student photos, per published docs. The official initials token is shown by default.'}
+              </div>
+            </div>
+            <div className="sp-modal-actions">
+              <button type="button" className="sp-btn-secondary" onClick={resetAvatarPreview}>
+                {isAr ? 'التراجع عن المعاينة' : 'Reset Preview'}
+              </button>
+              <button type="button" className="sp-btn-primary" disabled>
+                {isAr ? 'حفظ الصورة (غير مُتاح)' : 'Save Photo (Unavailable)'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------------
+          6. SETTINGS MODAL (official data + honest disabled capabilities)
+          ------------------------------------------------------------------ */}
+      {settingsOpen && (
+        <div className="sp-modal-overlay" role="presentation">
+          <div className="sp-modal-panel" role="dialog" aria-modal="true" aria-label={isAr ? 'إعدادات الحساب النشط' : 'Account Settings'}>
+            <div className="sp-modal-head">
+              <h3>{isAr ? 'إعدادات الحساب النشط' : 'Account Settings'}</h3>
+              <button type="button" className="sp-modal-close" onClick={() => setSettingsOpen(false)} aria-label={isAr ? 'إغلاق' : 'Close'}>
+                <IconX width="16" height="16" />
+              </button>
+            </div>
+            <div className="sp-modal-body">
+              <div>
+                <div className="sp-setting-row">
+                  <span className="sp-setting-key">{isAr ? 'الاسم الرسمي' : 'Official Name'}</span>
+                  <span className="sp-row-value">{profileName || '—'}</span>
+                </div>
+                <div className="sp-setting-row">
+                  <span className="sp-setting-key">{isAr ? 'الرقم الأكاديمي' : 'Academic No.'}</span>
+                  <span className="sp-row-value sp-doc-tag">{academicCode}</span>
+                </div>
+                <div className="sp-setting-row">
+                  <span className="sp-setting-key">{isAr ? 'البريد الرسمي' : 'Official Email'}</span>
+                  <span className="sp-row-value" dir="ltr">{user?.email ?? '—'}</span>
+                </div>
+                <div className="sp-setting-row">
+                  <span className="sp-setting-key">{isAr ? 'لغة الواجهة' : 'Interface Language'}</span>
+                  <span className="sp-row-value">{isAr ? 'العربية (RTL)' : 'English (LTR)'}</span>
+                </div>
+              </div>
+
+              <div className="sp-setting-disabled">
+                <strong>{isAr ? 'غير متاح في هذا الإصدار:' : 'Not available in this release:'}</strong>{' '}
+                {isAr
+                  ? 'تحديث رقم هاتف ولي الأمر (يُدار مشفّراً ضمن بيانات الطالب الخاصة بواسطة موظف معتمد فقط)، وتغيير كلمة المرور (تدفق المصادقة الرسمي غير مُوصل بهذه المساحة بعد)، وتغيير لغة القيد من هنا (يتم عبر مبدّل اللغة في ترويسة الموقع).'
+                  : 'Guardian phone updates (handled encrypted through official staff via private student data), password changes (no official auth flow wired to this workspace), and inline language switching (use the site-header language switcher).'}
+              </div>
+            </div>
+            <div className="sp-modal-actions">
+              <button type="button" className="sp-btn-secondary" onClick={() => setSettingsOpen(false)}>
+                {isAr ? 'إغلاق' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {dataLoading && (
+        <p style={{ margin: '18px 0 0', fontSize: 12, color: 'var(--muted)' }}>
+          {isAr ? 'جاري مزامنة سجلاتك الأكاديمية من قاعدة البيانات…' : 'Syncing your academic records from the database…'}
+        </p>
+      )}
     </div>
   );
 }
