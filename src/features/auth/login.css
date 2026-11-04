@@ -278,12 +278,14 @@ main:has(.auth-login-page) + .home-footer-frame {
 }
 
 /* 10. Responsive layout (Mobile <= 700px, Tablet 701-900px, Desktop > 900px) */
+/* Keep signature outer frame geometry (margin: 10px, border-radius: 24px) invariant across all viewports
+   to guarantee 100% seamless alignment with .home-top-frame (top: 10px) and .header-wing on mobile, tablet, and desktop */
 @media (max-width: 900px) {
   .auth-login-page {
-    margin: 8px;
-    min-height: calc(100vh - 16px);
-    border-radius: 20px;
-    padding: 110px 18px 40px;
+    margin: 10px;
+    min-height: calc(100vh - 20px);
+    border-radius: 24px;
+    padding: 105px 20px 40px;
   }
   .auth-login-window {
     max-width: 420px;
@@ -293,10 +295,10 @@ main:has(.auth-login-page) + .home-footer-frame {
 
 @media (max-width: 700px) {
   .auth-login-page {
-    margin: 6px;
-    min-height: calc(100vh - 12px);
-    border-radius: 16px;
-    padding: 95px 14px 28px;
+    margin: 10px;
+    min-height: calc(100vh - 20px);
+    border-radius: 24px;
+    padding: 95px 16px 32px;
   }
   .auth-login-window {
     padding: 26px 18px 20px;
