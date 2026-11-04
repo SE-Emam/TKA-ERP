@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { useLocale } from '../../i18n/locale';
 import { IconAlertTriangle, IconCheck } from '../student/icons';
+import './certificate-lookup.css';
 
 interface CertificateResult {
   certificate_number: string;
@@ -125,7 +126,11 @@ export function CertificateLookupPage() {
               </div>
             )}
 
-            <button className="btn btn-primary" type="submit" disabled={busy}>
+            {/* Public audit: the only verification input on this page is the certificate
+                number. There is intentionally NO lookup-type/“Search using” selector here
+                (the retired selector lived only in the legacy static preview web/pages.js,
+                which is fingerprint-protected and untouched). */}
+            <button className="certificate-verify-btn" type="submit" disabled={busy}>
               {busy ? (locale === 'ar' ? 'جارٍ التحقق…' : 'Verifying…') : locale === 'ar' ? 'تحقق الآن' : 'Verify Now'}
             </button>
           </form>
