@@ -77,10 +77,6 @@ export function AboutPage() {
       >
         <div className="hero-shade" />
         <div className="hero-content wrap">
-          <p className="eyebrow">
-            <span />
-            {isAr ? 'عن TKA EGYPT' : 'ABOUT TKA EGYPT'}
-          </p>
           <h1 id="about-title">
             {isAr ? (
               <>
