@@ -114,6 +114,31 @@ const PROGRAM_AGE = {
   "free-courses": [8, 99]
 };
 
+const ADMISSIONS_STEPS = [
+  { id: "personal", ar: "البيانات الشخصية", en: "Personal details" },
+  { id: "contact", ar: "بيانات التواصل", en: "Contact details" },
+  { id: "address", ar: "العنوان والبريد الإلكتروني", en: "Address & Email" },
+  { id: "id", ar: "المعرف الشخصي — رقم الهوية القومية", en: "Student national ID" },
+  { id: "program", ar: "بيانات البرنامج والتسجيل", en: "Program & enrollment" }
+];
+
+const ADMISSIONS_STEPPER_CSS = `<style>
+.steps-progress{display:grid;gap:8px;margin:4px 0 18px}
+.steps-progress-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.steps-progress-step{font-size:12px;font-weight:800;color:var(--blue,#0846ed);letter-spacing:.01em}
+.steps-progress-name{font-size:13px;font-weight:700;color:var(--ink,#191818)}
+.steps-progress-track{position:relative;overflow:hidden;height:8px;border-radius:999px;background:#e6e8ec}
+.steps-progress-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--blue,#0846ed),#2f6bff);transition:width .28s ease}
+.step-panel{display:grid;gap:16px}
+.step-panel[hidden]{display:none}
+.step-panel>.step-title{margin:0;font:700 16px var(--font-ui,system-ui,sans-serif);color:var(--ink,#191818)}
+.step-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.step-actions .button,.step-actions .button-secondary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;font-size:13px;font-weight:800}
+.step-actions .button-secondary{border:1px solid var(--line,#e5e6e8);border-radius:6px;background:#fff;color:var(--ink,#191818);cursor:pointer}
+.step-actions .button-secondary:hover{border-color:var(--blue,#0846ed);color:var(--blue,#0846ed)}
+@media(max-width:700px){.steps-progress{margin-bottom:14px}.steps-progress-name{font-size:12px}.step-actions{align-items:stretch}.step-actions .button,.step-actions .button-secondary{width:100%;max-width:none;justify-content:center}}
+</style>`;
+
 function renderAdmissions() {
   const isAr = document.body.dataset.lang === "ar";
   const selected = new URLSearchParams(location.search).get("program") || "";
@@ -160,7 +185,9 @@ function renderAdmissions() {
       : "This preview does not send your data — the live registration runs through your academy-activated account."
   };
 
-  const courseOptions = programs
+  const coursePool = programs.filter((program) => program.id !== "free-courses");
+
+  const courseOptions = coursePool
     .map((program) => {
       const [minA, maxA] = PROGRAM_AGE[program.id] || [8, 99];
       const ageText = isAr ? `من ${minA} إلى ${maxA} سنة` : `ages ${minA}–${maxA}`;
@@ -168,71 +195,177 @@ function renderAdmissions() {
     })
     .join("");
 
-  return `<section class="page-banner"><div class="wrap"><p class="eyebrow"><span></span> ${t.eyebrow}</p><h1>${t.h1}</h1><p>${t.intro}</p></div></section>
-    <section class="section wrap form-layout"><div><p class="eyebrow eyebrow-blue"><span></span> ${t.eyebrowBlue}</p><h2>${t.h2}</h2><p class="intro-copy">${t.introCopy}</p><p class="notice">${t.notice}</p></div>
-      <form class="panel-form" data-preview-form autoComplete="off">
+  return `${ADMISSIONS_STEPPER_CSS}
+  <section class="page-banner"><div class="wrap"><p class="eyebrow"><span></span> ${t.eyebrow}</p><h1>${t.h1}</h1><p>${t.intro}</p></div></section>
+  <section class="section wrap form-layout"><div><p class="eyebrow eyebrow-blue"><span></span> ${t.eyebrowBlue}</p><h2>${t.h2}</h2><p class="intro-copy">${t.introCopy}</p><p class="notice">${t.notice}</p></div>
+    <form class="panel-form" data-preview-form data-admissions-stepper autoComplete="off">
+      <div class="steps-progress" role="group" aria-label="${isAr ? "تقدم التسجيل" : "Registration progress"}">
+        <div class="steps-progress-head">
+          <span class="steps-progress-step" data-progress-step></span>
+          <span class="steps-progress-name" data-progress-name></span>
+        </div>
+        <div class="steps-progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="${ADMISSIONS_STEPS.length}" aria-valuenow="1" data-progress-track>
+          <span class="steps-progress-fill" data-progress-fill style="width:${100 / ADMISSIONS_STEPS.length}%"></span>
+        </div>
+      </div>
+      <div class="step-panel" data-step="0" data-step-ar="البيانات الشخصية" data-step-en="Personal details">
+        <h3 class="step-title">${isAr ? "البيانات الشخصية" : "Personal details"}</h3>
         <div style="${grid}">
-          <label>${t.studentName}<input type="text" name="student-name" required autoComplete="name" pattern="[A-Za-z\s'\-]+" placeholder="${t.studentNamePlaceholder}"></label>
+          <label>${t.studentName}<input type="text" name="student-name" required autoComplete="name" pattern="[A-Za-z\\s'\\-]+" placeholder="${t.studentNamePlaceholder}"></label>
           <label>${t.dob}<input type="date" name="dob" required></label>
         </div>
-        <div style="${grid}">
-          <label>${t.country}<select name="country" required>${COUNTRIES.map((c) => `<option value="${c.value}">${isAr ? c.ar : c.en}</option>`).join("")}</select></label>
-          <label>${t.email}<input type="email" name="email" required autoComplete="email"></label>
-        </div>
-        <label>${t.address}<input type="text" name="address" required autoComplete="street-address" placeholder="${t.addressPlaceholder}"></label>
+        <label>${t.country}<select name="country" required>${COUNTRIES.map((c) => `<option value="${c.value}">${isAr ? c.ar : c.en}</option>`).join("")}</select></label>
+      </div>
+      <div class="step-panel" data-step="1" data-step-ar="بيانات التواصل" data-step-en="Contact details" hidden>
+        <h3 class="step-title">${isAr ? "بيانات التواصل" : "Contact details"}</h3>
         <div style="${grid}">
           <label>${t.guardianPhone}<input type="tel" name="guardian-phone" required inputMode="tel" placeholder="${t.guardianPhonePlaceholder}"></label>
           <label>${t.whatsapp}<input type="tel" name="whatsapp" required inputMode="tel" placeholder="${t.whatsappPlaceholder}"></label>
         </div>
+      </div>
+      <div class="step-panel" data-step="2" data-step-ar="العنوان والبريد الإلكتروني" data-step-en="Address & Email" hidden>
+        <h3 class="step-title">${isAr ? "العنوان والبريد الإلكتروني" : "Address & Email"}</h3>
+        <label>${t.address}<input type="text" name="address" required autoComplete="street-address" placeholder="${t.addressPlaceholder}"></label>
+        <label>${t.email}<input type="email" name="email" required autoComplete="email"></label>
+      </div>
+      <div class="step-panel" data-step="3" data-step-ar="المعرف الشخصي — رقم الهوية القومية" data-step-en="Student national ID" hidden>
+        <h3 class="step-title">${isAr ? "المعرف الشخصي — رقم الهوية القومية" : "Student national ID"}</h3>
         <label>${t.nationalId}<input type="text" name="national-id" required inputMode="numeric" pattern="[0-9]{14}" maxLength="14" placeholder="29901011234567" autoComplete="off"></label>
-        <label>${t.program}<select name="program" required><option value="" disabled${selected === "" ? " selected" : ""}>${t.chooseCourse}</option>${courseOptions}</select></label>
+      </div>
+      <div class="step-panel" data-step="4" data-step-ar="بيانات البرنامج والتسجيل" data-step-en="Program & enrollment" hidden>
+        <h3 class="step-title">${isAr ? "بيانات البرنامج والتسجيل" : "Program & enrollment"}</h3>
+        <label>${t.program}<select name="program" required><option value="" disabled selected>${t.chooseCourse}</option>${courseOptions}</select></label>
         <p class="form-footnote" id="age-note" role="status" aria-live="polite" data-prefix="${t.ageNotePrefix}" data-suffix="${t.ageNoteSuffix}" data-empty="${t.emptyNoCoursesMatch}"></p>
         <p class="form-footnote">${t.demoNote}</p>
-        <button class="button button-blue" type="submit">${t.submit} <span aria-hidden="true">→</span></button>
-        <p class="form-message" role="status" aria-live="polite"></p>
-      </form>
-    </section>
-    <script>
-      (function() {
-        const dob = document.querySelector('input[name="dob"]');
-        const programSelect = document.querySelector('select[name="program"]');
-        const note = document.getElementById('age-note');
-        if (!dob || !programSelect || !note) return;
-        const prefix = note.dataset.prefix;
-        const suffix = note.dataset.suffix;
-        const emptyMsg = note.dataset.empty;
-        function computeAge(iso) {
-          if (!iso) return null;
-          const dobD = new Date(iso);
-          if (isNaN(dobD)) return null;
-          const today = new Date();
-          let age = today.getFullYear() - dobD.getFullYear();
-          const m = today.getMonth() - dobD.getMonth();
-          if (m < 0 || (m === 0 && today.getDate() < dobD.getDate())) age -= 1;
-          return age;
-        }
-        function applyFilter() {
-          const age = computeAge(dob.value);
-          let visible = 0;
-          Array.from(programSelect.options).forEach(function(option) {
-            if (!option.value) { option.hidden = false; return; }
-            const min = Number(option.dataset.minAge);
-            const max = Number(option.dataset.maxAge);
-            const ok = age === null || (age >= min && age <= max);
-            option.hidden = !ok;
-            if (ok) visible += 1;
-          });
-          if (age === null) {
-            note.textContent = '';
-          } else {
-            note.textContent = emptyMsg && visible === 0 ? emptyMsg : prefix + age + suffix;
-          }
-        }
-        dob.addEventListener('input', applyFilter);
-        dob.addEventListener('change', applyFilter);
-        applyFilter();
-      })();
-    </script>`;
+      </div>
+      <div class="step-actions">
+        <button type="button" class="button-secondary" data-prev hidden>${isAr ? "السابق" : "Previous"}</button>
+        <button type="button" class="button button-blue" data-next>${isAr ? "التالي" : "Next"} <span aria-hidden="true">→</span></button>
+        <button type="submit" class="button button-blue" data-submit hidden>${t.submit} <span aria-hidden="true">→</span></button>
+      </div>
+      <p class="form-message" role="status" aria-live="polite"></p>
+    </form>
+  </section>`;
+}
+
+function initAdmissionsStepper() {
+  const form = document.querySelector("form[data-admissions-stepper]");
+  if (!form) return;
+
+  const panels = Array.from(form.querySelectorAll(".step-panel"));
+  const progressStepEl = form.querySelector("[data-progress-step]");
+  const progressNameEl = form.querySelector("[data-progress-name]");
+  const progressTrack = form.querySelector("[data-progress-track]");
+  const progressFill = form.querySelector("[data-progress-fill]");
+  const prevBtn = form.querySelector("[data-prev]");
+  const nextBtn = form.querySelector("[data-next]");
+  const submitBtn = form.querySelector("[data-submit]");
+  const dob = form.querySelector('input[name="dob"]');
+  const programSelect = form.querySelector('select[name="program"]');
+  const note = form.querySelector("#age-note");
+  const isAr = document.body.dataset.lang === "ar";
+
+  if (!panels.length || !progressFill || !prevBtn || !nextBtn || !submitBtn) return;
+
+  const total = panels.length;
+  let currentStep = 0;
+
+  function computeAge(iso) {
+    if (!iso) return null;
+    const dobDate = new Date(iso);
+    if (Number.isNaN(dobDate.getTime())) return null;
+    const today = new Date();
+    let age = today.getFullYear() - dobDate.getFullYear();
+    const monthDiff = today.getMonth() - dobDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dobDate.getDate())) age -= 1;
+    return age;
+  }
+
+  function applyAgeFilter() {
+    if (!dob || !programSelect || !note) return;
+    const age = computeAge(dob.value);
+    let eligible = 0;
+
+    Array.from(programSelect.options).forEach((option) => {
+      if (!option.value) return;
+      const min = Number(option.dataset.minAge);
+      const max = Number(option.dataset.maxAge);
+      const ok = age === null || (age >= min && age <= max);
+      option.hidden = !ok;
+      option.disabled = !ok;
+      if (ok) eligible += 1;
+    });
+
+    if (age === null) {
+      note.textContent = "";
+      return;
+    }
+    note.textContent =
+      eligible === 0
+        ? note.dataset.empty || (isAr ? "لا توجد كورسات مناسبة لعمرك حالياً" : "No courses match your age yet")
+        : (note.dataset.prefix || "") + age + (note.dataset.suffix || "");
+  }
+
+  function firstInvalid() {
+    const panel = panels[currentStep];
+    return panel ? panel.querySelector("input:invalid, select:invalid, textarea:invalid") : null;
+  }
+
+  function renderStep() {
+    panels.forEach((panel, index) => {
+      panel.hidden = index !== currentStep;
+    });
+    const stepNumber = currentStep + 1;
+    const stepLabel = isAr ? panels[currentStep].dataset.stepAr : panels[currentStep].dataset.stepEn;
+    if (progressStepEl) {
+      progressStepEl.textContent = isAr
+        ? "الخطوة " + stepNumber + " من " + total
+        : "Step " + stepNumber + " of " + total;
+    }
+    if (progressNameEl) progressNameEl.textContent = stepLabel || "";
+    if (progressTrack) {
+      progressTrack.setAttribute("aria-valuenow", String(stepNumber));
+      progressTrack.setAttribute(
+        "aria-valuetext",
+        isAr
+          ? "الخطوة " + stepNumber + " من " + total + ": " + (stepLabel || "")
+          : "Step " + stepNumber + " of " + total + ": " + (stepLabel || "")
+      );
+    }
+    progressFill.style.width = (stepNumber / total) * 100 + "%";
+    prevBtn.hidden = currentStep === 0;
+    nextBtn.hidden = currentStep === total - 1;
+    submitBtn.hidden = currentStep !== total - 1;
+  }
+
+  function goTo(index) {
+    if (index < 0 || index >= total) return;
+    currentStep = index;
+    renderStep();
+  }
+
+  function advance(index) {
+    if (index > currentStep) {
+      const invalid = firstInvalid();
+      if (invalid) {
+        invalid.reportValidity();
+        invalid.focus();
+        return;
+      }
+    }
+    goTo(index);
+  }
+
+  prevBtn.addEventListener("click", () => goTo(currentStep - 1));
+  nextBtn.addEventListener("click", () => advance(currentStep + 1));
+
+  if (dob) {
+    dob.addEventListener("input", applyAgeFilter);
+    dob.addEventListener("change", applyAgeFilter);
+  }
+
+  applyAgeFilter();
+  renderStep();
 }
 
 function renderCertificate() {
@@ -344,51 +477,71 @@ function renderTechMakers(program) {
 function renderTechEnglish(program) {
   const isAr = document.body.dataset.lang === "ar";
   const outcomeList = (items) => `<ul class="te-outcomes">${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
+  const icons = {
+    speak: '<path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-5 4V6z"/>',
+    listen: '<path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/>',
+    read: '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/>',
+    write: '<path d="M3 21l3.5-.9L20 6.6 17.4 4 3.9 17.5 3 21z"/>',
+    vocab: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+    briefcase: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+    flag: '<path d="M5 3v18"/><path d="M5 4h11l-2.5 4L16 12H5"/>',
+  };
+  const icon = (name) => `<svg class="te-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+  const axesList = (axes) => `<ul class="te-axes">${axes.map((axis) => `<li>${icon(axis[0])}<div><strong>${axis[1]}</strong><span>${axis[2]}</span></div></li>`).join("")}</ul>`;
   const levels = [
     {
       title: "Level 1 — Tech English Starter",
-      cefr: "A1 Beginner",
       goal: isAr ? "الهدف العام: بناء أساس لغوي بسيط يمكّن الطالب من الفهم والتحدث في مواقف يومية وتقنية بسيطة." : "General goal: build a simple linguistic foundation enabling the student to understand and speak in simple daily and technical situations.",
-      detail: isAr ? "المحاور: Speaking (تقديم النفس، الهوايات، وصف الأشياء، طرح الأسئلة) · Listening (محادثات بسيطة، كلمات أساسية، تدريب النطق) · Reading (كلمات وجمل قصيرة تقنية) · Writing (جمل بسيطة صحيحة). المفردات التقنية: أساسيات التكنولوجيا، مكونات الكمبيوتر، الإنترنت، التطبيقات، الأجهزة. المشروع: تقديم وصفي قصير عن جهاز أو تطبيق." : "Axes: Speaking (self-introduction, hobbies, describing things, asking/answering) · Listening (simple conversations, key words, pronunciation training) · Reading (short technical words and sentences) · Writing (simple correct sentences). Technical vocabulary: technology basics, computer components, internet, applications, devices. Project: a short descriptive presentation of a device or app.",
+      axes: isAr
+        ? [["speak", "Speaking", "تقديم النفس، الهوايات، وصف الأشياء، طرح الأسئلة."], ["listen", "Listening", "محادثات بسيطة، كلمات أساسية، تدريب النطق."], ["read", "Reading", "كلمات وجمل قصيرة تقنية."], ["write", "Writing", "جمل بسيطة صحيحة."], ["vocab", "المفردات التقنية", "أساسيات التكنولوجيا، مكونات الكمبيوتر، الإنترنت، التطبيقات، الأجهزة."], ["flag", "المشروع", "تقديم وصفي قصير عن جهاز أو تطبيق."]]
+        : [["speak", "Speaking", "Self-introduction, hobbies, describing things, asking and answering."], ["listen", "Listening", "Simple conversations, key words, pronunciation training."], ["read", "Reading", "Short technical words and sentences."], ["write", "Writing", "Simple correct sentences."], ["vocab", "Technical vocabulary", "Technology basics, computer components, internet, applications, devices."], ["flag", "Project", "A short descriptive presentation of a device or app."]],
       outcomes: isAr
         ? ["يقدم نفسه بثقة", "يفهم محادثات قصيرة", "يستخدم مفردات تقنية أساسية", "يتعامل مع واجهات البرامج بالإنجليزية", "يبني جملة بسيطة للتواصل"]
         : ["Introduces himself with confidence", "Understands short conversations", "Uses basic technical vocabulary", "Handles software interfaces in English", "Builds simple sentences for communication"],
     },
     {
       title: "Level 2 — Tech Explorer",
-      cefr: "A2 Elementary",
       goal: isAr ? "الهدف العام: نقل الطالب من فهم الكلمات إلى التواصل الحقيقي في مواقف يومية وتقنية." : "General goal: move the student from understanding words to real communication in daily and technical situations.",
-      detail: isAr ? "المحاور: Speaking (التعبير عن الرأي، شرح فكرة، وصف مشكلة، طلب المساعدة) · Listening (فيديوهات قصيرة ومقاطع تقنية مبسطة) · Reading (نصوص قصيرة عن التكنولوجيا) · Writing (جمل وفقرات قصيرة). المفردات التقنية: البرمجة، الذكاء الاصطناعي، الروبوتات، العالم الرقمي. المشروع: عرض تقديمي قصير لفكرة مشروع تقني." : "Axes: Speaking (expressing opinion, explaining an idea, describing a problem, asking for help) · Listening (short videos and simplified technical clips) · Reading (short texts about technology) · Writing (short sentences and paragraphs). Technical vocabulary: programming, AI, robotics, the digital world. Project: a short English presentation of a technical project idea.",
+      axes: isAr
+        ? [["speak", "Speaking", "التعبير عن الرأي، شرح فكرة، وصف مشكلة، طلب المساعدة."], ["listen", "Listening", "فيديوهات قصيرة ومقاطع تقنية مبسطة."], ["read", "Reading", "نصوص قصيرة عن التكنولوجيا."], ["write", "Writing", "جمل وفقرات قصيرة."], ["vocab", "المفردات التقنية", "البرمجة، الذكاء الاصطناعي، الروبوتات، العالم الرقمي."], ["flag", "المشروع", "عرض تقديمي قصير لفكرة مشروع تقني."]]
+        : [["speak", "Speaking", "Expressing opinion, explaining an idea, describing a problem, asking for help."], ["listen", "Listening", "Short videos and simplified technical clips."], ["read", "Reading", "Short texts about technology."], ["write", "Writing", "Short sentences and paragraphs."], ["vocab", "Technical vocabulary", "Programming, AI, robotics, the digital world."], ["flag", "Project", "A short English presentation of a technical project idea."]],
       outcomes: isAr
         ? ["يتحدث في مواقف يومية بثقة أكبر", "يشرح فكرة تقنية بسيطة", "يفهم محتوى تقني مبسطًا", "يزيد من ثقته أثناء الكلام"]
         : ["Speaks in daily situations with more confidence", "Explains a simple technical idea", "Understands simplified technical content", "Builds confidence while speaking"],
     },
     {
       title: "Level 3 — Future Tech Communicator",
-      cefr: "B1 Intermediate",
       goal: isAr ? "الهدف العام: استخدام الإنجليزية للتعلم والتعاون داخل بيئة تقنية." : "General goal: use English to learn and collaborate within a technical environment.",
-      detail: isAr ? "المحاور: Speaking (عروض، مناقشات، تواصل داخل فريق) · Listening (محاضرات ومقاطع تعليمية تقنية) · Reading (نصوص تعليمية ومقالات تقنية) · Writing (وصف مشروع، أفكار، رسائل بسيطة). المفردات التقنية: الذكاء الاصطناعي، الأمن السيبراني، تطوير الويب، وظائف المستقبل. المشروع: عرض تقديمي جماعي لمشروع تقني." : "Axes: Speaking (presentations, discussions, team communication) · Listening (lectures and simplified technical educational clips) · Reading (educational texts and simplified technical articles) · Writing (project description, ideas, simple messages). Technical vocabulary: AI, cybersecurity, web development, future jobs. Project: a group English presentation of a technical project.",
+      axes: isAr
+        ? [["speak", "Speaking", "عروض، مناقشات، تواصل داخل فريق."], ["listen", "Listening", "محاضرات ومقاطع تعليمية تقنية."], ["read", "Reading", "نصوص تعليمية ومقالات تقنية."], ["write", "Writing", "وصف مشروع، أفكار، رسائل بسيطة."], ["vocab", "المفردات التقنية", "الذكاء الاصطناعي، الأمن السيبراني، تطوير الويب، وظائف المستقبل."], ["flag", "المشروع", "عرض تقديمي جماعي لمشروع تقني."]]
+        : [["speak", "Speaking", "Presentations, discussions, team communication."], ["listen", "Listening", "Lectures and simplified technical educational clips."], ["read", "Reading", "Educational texts and simplified technical articles."], ["write", "Writing", "Project description, ideas, simple messages."], ["vocab", "Technical vocabulary", "AI, cybersecurity, web development, future jobs."], ["flag", "Project", "A group English presentation of a technical project."]],
       outcomes: isAr
         ? ["يتحدث بطلاقة أفضل", "يشرح مشاريع تقنية", "يفهم المحتوى التعليمي الإنجليزي", "يشارك في نقاشات بسيطة"]
         : ["Speaks with better fluency", "Explains technical projects", "Understands English educational content", "Joins simple discussions"],
     },
     {
       title: "Level 4 — Tech Professional",
-      cefr: "B2 Upper-Intermediate",
       goal: isAr ? "الهدف العام: تجهيز الطالب لاستخدام الإنجليزية في الدراسة والمستقبل التقني والمهني." : "General goal: prepare the student to use English in study and the technical/professional future.",
-      detail: isAr ? "المحاور: Speaking (عروض، مناقشات حل مشكلات، مناظرات) · Listening (محاضرات، مقابلات، محتوى تقني متقدم) · Reading (مقالات تقنية، أدوات الذكاء الاصطناعي) · Writing (سيرة ذاتية، رسائل بريد، شرح أفكار ومشاريع). الإنجليزية المهنية: مهارات المقابلات، البريد الإلكتروني، السيرة الذاتية. المشروع النهائي: عرض تقني متكامل (فكرة + مشروع + شرح)." : "Axes: Speaking (presentations, problem-solving discussions, debates) · Listening (lectures, interviews, advanced technical content) · Reading (technical articles, AI tools) · Writing (simple CV, emails, explaining ideas and projects). Professional English: interview skills, email communication, CV writing. Final project: an integrated technical presentation (idea + project + explanation).",
+      axes: isAr
+        ? [["speak", "Speaking", "عروض، مناقشات حل مشكلات، مناظرات."], ["listen", "Listening", "محاضرات، مقابلات، محتوى تقني متقدم."], ["read", "Reading", "مقالات تقنية، أدوات الذكاء الاصطناعي."], ["write", "Writing", "سيرة ذاتية، رسائل بريد، شرح أفكار ومشاريع."], ["briefcase", "الإنجليزية المهنية", "مهارات المقابلات، البريد الإلكتروني، السيرة الذاتية."], ["flag", "المشروع النهائي", "عرض تقني متكامل (فكرة + مشروع + شرح)."]]
+        : [["speak", "Speaking", "Presentations, problem-solving discussions, debates."], ["listen", "Listening", "Lectures, interviews, advanced technical content."], ["read", "Reading", "Technical articles, AI tools."], ["write", "Writing", "Simple CV, emails, explaining ideas and projects."], ["briefcase", "Professional English", "Interview skills, email communication, CV writing."], ["flag", "Final project", "An integrated technical presentation (idea + project + explanation)."]],
       outcomes: isAr
         ? ["يتحدث بثقة في سياقات مهنية", "يتعلم من مصادر تقنية أجنبية", "يفهم مصطلحات البرمجة والذكاء الاصطناعي", "يقدم أفكاره ومشاريعه بالإنجليزية", "يمتلك أساسًا قويًا للمستقبل التقني"]
         : ["Speaks with confidence in professional contexts", "Learns from foreign technical sources", "Understands programming and AI terminology", "Presents ideas and projects in English", "Holds a strong foundation for the technical future"],
     },
   ];
-  const journey = levels.map((level, index) => `
-  <section class="te-step te-step-${index + 1}${index % 2 ? " te-alt" : ""}">
-    <div class="wrap te-step-inner">
-      <div class="te-step-rail"><span class="te-step-num">0${index + 1}</span><span class="te-step-meta">${level.cefr}</span><span class="te-step-meta">${isAr ? "3 شهور" : "3 months"}</span></div>
-      <div class="te-step-body"><h2>${level.title}</h2><p class="te-goal">${level.goal}</p><p class="te-detail">${level.detail}</p>${outcomeList(level.outcomes)}</div>
-    </div>
-  </section>`).join("");
+  const panels = levels.map((level, index) => `
+    <article class="te-journey-panel">
+      <div class="te-slide-text">
+        <span class="te-step-num">0${index + 1}</span>
+        <p class="te-goal">${level.goal}</p>
+        ${axesList(level.axes)}
+      </div>
+      <div class="te-slide-visual">
+        <img src="/web/assets/tech-english-hero.webp" alt="${isAr ? "طلاب يتعلمون الإنجليزية التقنية في TKA Egypt" : "Students learning technical English at TKA Egypt"}" loading="lazy">
+        ${outcomeList(level.outcomes)}
+      </div>
+    </article>`).join("");
   const facts = (isAr
     ? [["12 شهرًا", "مدة البرنامج"], ["4 مستويات", "من A1 إلى B2"], ["3 شهور", "لكل مستوى"]]
     : [["12 months", "Program length"], ["4 levels", "A1 to B2"], ["3 months", "Per level"]]
@@ -406,13 +559,83 @@ function renderTechEnglish(program) {
     className: "hero-program",
   })}
   <section class="section wrap"><p class="eyebrow eyebrow-blue"><span></span> ${isAr ? "عن البرنامج" : "ABOUT THE PROGRAM"}</p><h2>${isAr ? "برنامج لغوي متخصص<br>يجسر بين الإنجليزية والتكنولوجيا." : "A specialized language program<br>bridging English and technology."}</h2><p class="intro-copy">${isAr ? "Tech English Journey هو برنامج لغوي متخصص يجمع بين تعلم اللغة الإنجليزية والتأهيل التقني، ويصمم ليمنح الطالب أساسًا لغويًا قويًا موظفًا في مجال التكنولوجيا والبرمجة والذكاء الاصطناعي. ينتقل الطالب خلال البرنامج من مستوى A1 إلى B2 وفق الإطار الأوروبي المرجعي للغات (CEFR)." : "Tech English Journey is a specialized language program combining English learning with technical qualification, designed to give the student a strong linguistic foundation applied in technology, programming, and artificial intelligence. The student progresses from A1 to B2 per the CEFR framework."}</p><p class="intro-copy">${isAr ? "الفئة المستهدفة: الطلاب والشباب المهتمون بالتكنولوجيا والراغبون في تطوير إنجليزية تقنية تؤهلهم للدراسة والمشروعات وسوق العمل المستقبلي. المتطلب المسبق: يخضع المتقدم لتقييم مبدئي لتحديد مستواه اللغوي، ويُحدد المستوى المناسب للالتحاق بناءً على نتيجة التقييم." : "Target audience: students and youth interested in technology who wish to develop technical English qualifying them for study, projects, and the future job market. Prerequisite: the applicant undergoes an initial assessment to determine their linguistic level, and the appropriate level is set based on the result."}</p><div class="te-facts">${facts}</div><a class="inline-link" href="programs.html">${isAr ? "العودة إلى كل البرامج" : "Back to all programs"} <span aria-hidden="true">→</span></a></section>
-  <section class="section wrap"><p class="eyebrow eyebrow-blue"><span></span> ${isAr ? "هيكل البرنامج" : "PROGRAM STRUCTURE"}</p><h2>${isAr ? "رحلة متدرجة من A1 إلى B2.<br>أربعة مستويات · ثلاثة أشهر لكل مستوى." : "A stepped journey from A1 to B2.<br>Four levels · three months each."}</h2></section>
-  ${journey}
+  <section class="te-journey" aria-label="${isAr ? "تعرّف على الرحلة" : "Meet the journey"}">
+    <div class="te-pin-sticky">
+      <div class="wrap te-journey-head">
+        <div><p class="eyebrow eyebrow-blue"><span></span> ${isAr ? "تعرّف على الرحلة" : "MEET THE JOURNEY"}</p><h2>${isAr ? "أربع محطات.<br>رحلة واحدة من A1 إلى B2." : "Four stops.<br>One journey from A1 to B2."}</h2></div>
+        <div class="te-journey-nav"><button type="button" class="te-nav-btn" data-te-nav="prev" aria-label="${isAr ? "المحطة السابقة" : "Previous stop"}">${isAr ? "→" : "←"}</button><button type="button" class="te-nav-btn" data-te-nav="next" aria-label="${isAr ? "المحطة التالية" : "Next stop"}">${isAr ? "←" : "→"}</button></div>
+      </div>
+      <div class="te-journey-track">${panels}</div>
+    </div>
+  </section>
   <section class="section wrap"><p class="eyebrow eyebrow-blue"><span></span> ${isAr ? "المخرجات النهائية" : "FINAL OUTCOMES"}</p><h2 class="te-list-heading">${isAr ? "بنهاية الرحلة يكون الطالب قادرًا على…" : "By the end of the journey the student can…"}</h2>${outcomeList(isAr
     ? ["التحدث بثقة في المواقف اليومية والتقنية", "التعلم من مصادر تقنية أجنبية", "فهم مصطلحات البرمجة والذكاء الاصطناعي", "تقديم أفكاره ومشاريعه بالإنجليزية", "امتلاك أساس لغوي وتقني قوي للمستقبل"]
     : ["Speak with confidence in daily and technical situations", "Learn from foreign technical sources", "Understand programming and AI terminology", "Present ideas and projects in English", "Hold a strong linguistic and technical foundation for the future"])}</section>
   <section class="section te-alt"><div class="wrap"><p class="eyebrow eyebrow-blue"><span></span> ${isAr ? "آلية التقييم والانتقال" : "ASSESSMENT AND PROGRESSION"}</p><h2>${isAr ? "تقييم واضح<br>وانتقال مدروس." : "Clear assessment<br>and considered progression."}</h2><div class="te-grid">${assessment}</div></div></section>
   <section class="section callout"><div class="wrap callout-inner"><p class="eyebrow"><span></span> ${isAr ? "الخطوة التالية" : "NEXT STEP"}</p><h2>${isAr ? "جاهز لتبدأ رحلة Tech English Journey؟" : "Ready to start the Tech English Journey?"}</h2><p>${isAr ? "ابدأ بتسجيلك وسنحدد مستواك اللغوي من خلال تقييم مبدئي." : "Start your registration and we will determine your language level through an initial assessment."}</p><a class="button button-light" href="admissions.html?program=tech-english">${isAr ? "ابدأ التسجيل" : "Start registration"} <span aria-hidden="true">→</span></a></div></section>`;
+}
+
+// Tech English journey behavior: panels arrive as they enter view, and on
+// wide screens (with motion allowed) the section pins while vertical scroll
+// drives the track horizontally. Without JS or on small screens the track
+// stays a native horizontal scroll-snap strip, so content is always reachable.
+function initTechEnglishEffects() {
+  const journey = document.querySelector(".te-journey");
+  if (!journey) return;
+  const track = journey.querySelector(".te-journey-track");
+  const panels = journey.querySelectorAll(".te-journey-panel");
+  const stickyEl = journey.querySelector(".te-pin-sticky");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const desktop = matchMedia("(min-width: 901px)");
+  const stepSize = () => (panels[0] ? panels[0].offsetWidth : 0);
+
+  if (!reduceMotion.matches && "IntersectionObserver" in window) {
+    panels.forEach((panel) => panel.classList.add("te-pending"));
+    const reveal = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("te-arrived");
+      reveal.unobserve(entry.target);
+    }), { threshold: 0.2 });
+    panels.forEach((panel) => reveal.observe(panel));
+  }
+
+  const applyPin = () => {
+    const pinned = desktop.matches && !reduceMotion.matches;
+    journey.classList.toggle("te-pinned", pinned);
+    if (!pinned) track.style.transform = "";
+    updateTrack();
+  };
+  const updateTrack = () => {
+    if (!journey.classList.contains("te-pinned")) return;
+    const total = journey.offsetHeight - innerHeight;
+    if (total <= 0) return;
+    const progress = Math.min(1, Math.max(0, -journey.getBoundingClientRect().top / total));
+    const overflow = track.scrollWidth - stickyEl.clientWidth;
+    if (overflow <= 0) { track.style.transform = ""; return; }
+    const rtl = getComputedStyle(track).direction === "rtl";
+    track.style.transform = `translateX(${(rtl ? 1 : -1) * progress * overflow}px)`;
+  };
+  applyPin();
+  addEventListener("scroll", updateTrack, { passive: true });
+  addEventListener("resize", () => { applyPin(); });
+
+  journey.querySelectorAll("[data-te-nav]").forEach((button) => button.addEventListener("click", () => {
+    const goingNext = button.dataset.teNav === "next";
+    if (!journey.classList.contains("te-pinned")) {
+      const rtl = getComputedStyle(track).direction === "rtl";
+      const delta = goingNext === !rtl ? stepSize() : -stepSize();
+      track.scrollBy({ left: delta, behavior: reduceMotion.matches ? "auto" : "smooth" });
+      return;
+    }
+    const total = journey.offsetHeight - innerHeight;
+    if (total <= 0) return;
+    const current = Math.min(1, Math.max(0, -journey.getBoundingClientRect().top / total));
+    const overflow = track.scrollWidth - stickyEl.clientWidth;
+    const step = overflow > 0 ? Math.min(1, stepSize() / overflow) : 0.25;
+    const target = Math.min(1, Math.max(0, current + (goingNext ? step : -step)));
+    const top = journey.getBoundingClientRect().top + scrollY + target * total;
+    scrollTo({ top, behavior: reduceMotion.matches ? "auto" : "smooth" });
+  }));
 }
 
 function renderProgram(program) {
@@ -500,3 +723,5 @@ renderFooter();
 pageRoot.id = "main";
 pageRoot.innerHTML = (contentByPage[pageId] || (() => renderProgram(programs.find((program) => program.id === pageId) || programs[0])))();
 initInteractions();
+initAdmissionsStepper();
+initTechEnglishEffects();

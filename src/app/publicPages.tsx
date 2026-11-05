@@ -973,29 +973,32 @@ export function AdmissionsPage() {
         {notice && <StatusPanel kind={notice.kind === 'error' ? 'error' : 'success'} message={notice.message} />}
 
         <form className="panel-form" onSubmit={handleSubmit} autoComplete="off" noValidate={false}>
-          {/* Multi-step wizard: 5 steps per owner directive */}
-          <ol className="steps-progress" aria-label={locale === 'ar' ? 'تقدم التسجيل' : 'Registration progress'}>
-            {STEPS.map((stepItem, i) => (
-              <li key={stepItem.id}>
-                <button
-                  type="button"
-                  className="step-dot"
-                  aria-current={step === i ? 'step' : undefined}
-                  data-state={step > i ? 'done' : step === i ? 'current' : 'idle'}
-                  onClick={() => {
-                    if (i <= step) {
-                      setStep(i);
-                      return;
-                    }
-                    focusFirstInvalid(stepPanelRefs.current[step] ?? null);
-                  }}
-                >
-                  <span className="step-dot-index">{i + 1}</span>
-                  <span>{locale === 'ar' ? stepItem.ar : stepItem.en}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
+          {/* Progress bar: 5 steps per owner directive */}
+          <div className="steps-progress" role="group" aria-label={locale === 'ar' ? 'تقدم التسجيل' : 'Registration progress'}>
+            <div className="steps-progress-head">
+              <span className="steps-progress-step">
+                {locale === 'ar' ? `الخطوة ${step + 1} من ${STEPS.length}` : `Step ${step + 1} of ${STEPS.length}`}
+              </span>
+              <span className="steps-progress-name">{locale === 'ar' ? STEPS[step].ar : STEPS[step].en}</span>
+            </div>
+            <div
+              className="steps-progress-track"
+              role="progressbar"
+              aria-valuemin={1}
+              aria-valuemax={STEPS.length}
+              aria-valuenow={step + 1}
+              aria-valuetext={
+                locale === 'ar'
+                  ? `الخطوة ${step + 1} من ${STEPS.length}: ${STEPS[step].ar}`
+                  : `Step ${step + 1} of ${STEPS.length}: ${STEPS[step].en}`
+              }
+            >
+              <span
+                className="steps-progress-fill"
+                style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+              />
+            </div>
+          </div>
 
           {/* STEP 1 — Personal details (English name, DOB, country) */}
           <div ref={(el) => { stepPanelRefs.current[0] = el; }} className="step-panel" hidden={step !== 0}>

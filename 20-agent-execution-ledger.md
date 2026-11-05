@@ -2168,3 +2168,25 @@
 
 **BLOCKERS**  
 لا يوجد من هذه الحزمة. ملاحظة: fingerprint for `web/pages.js` reuses the current tree fingerprint (e593f94b...). The App.tsx و `web/tech-english.html` fingerprint entries were already updated by neighbor agents as part of their authorized header/tech-makers-page work in `main`.
+
+### [42-ADMISSIONS-WIZARD-PROGRESSBAR] — Admissions form: 5-step wizard now uses a single slim progress bar instead of the step tiles; free-mode courses excluded from enrollment
+
+**RESULT**
+- Owner directive (Nov 05, 2026): "الفورم اصبح طويل … عمل بروجرس بار ويظهر كل مجموعه حقول بمفردها ثم زر التالي … ملاحظه البرامج المجانيه لا تشمل التسجيل احذف اختيارها" followed by "احذف البطاق التي اعلي الفورم … انشاء بروجرس تقدم".
+- The five step cards above the form were deleted. In their place sits one 8px track with a blue fill plus a two-part caption: "الخطوة N من 5" on one side and the current step name on the other. Fill advances 20% per step (20/40/60/80/100).
+- Exactly one field group is visible at a time; "التالي" validates the visible panel first, "السابق" returns, and the submit button exists only on step 5. Step order: البيانات الشخصية ← بيانات التواصل ← العنوان والبريد الإلكتروني ← المعرف الشخصي (رقم الهوية القومية) ← بيانات البرنامج والتسجيل.
+- `free` courses are now excluded from the enrollment picker at query level in React (`.eq('mode','approval_required')`) and by id in the static mirror (`program.id !== "free-courses"`), so the free programs no longer appear as a registration choice.
+- Submission logic untouched: same sanctioned `admissions` insert payload, same auth gate, no client-sent role/status, no change to RLS or any database object.
+
+**CHANGES**
+1. `src/app/publicPages.tsx`: `AdmissionsPage` split into a 5-step panel wizard driven by `step` state; `LiveCourseOption` gained `mode`; course query filtered to `approval_required`; progress bar markup replaces the previous tile list; Next/Previous/Submit action row added.
+2. `src/pages/admissions-form.css`: rewrote the wizard section — `.steps-progress` (grid), `.steps-progress-head/-step/-name`, `.steps-progress-track` + `-fill`, `.step-panel`, `.step-actions`; phone block at 700px only stacks the actions. No new breakpoints.
+3. `web/pages.js` (protected — fingerprint recomputed with the owner's standing authorization for this file): `renderAdmissions()` now emits the same progress bar, panels carry `data-step-ar`/`data-step-en` for the caption, the old inline `<script>` was removed (inline scripts injected via `innerHTML` never executed — that was the defect that made the static stepper dead), and a new `initAdmissionsStepper()` is called from the bootstrap alongside `initInteractions()`. `coursePool` filters out `free-courses`.
+4. `17-visual-baseline.sha256`: one line changed — `web/pages.js` → `41d00e79eab81e0e18501c43cabd70142f0558aff3f13013a9b6d02682d2dc52`. The other 38 entries are byte-identical.
+5. `.impeccable/evidence/admissions-progressbar-2026-11-05/`: React + static screenshots at 1440 / 768 / 390, Arabic and English, steps 1–5.
+
+**VALIDATION** (real runs, Playwright/Chromium)
+1. React (`vite preview`, `/ar/admissions` and `/en/admissions`): 0 `.step-dot` elements; progress caption sequence correct on all five steps; fill 20→100%; exactly 1 visible `.step-panel` per step; one `<h1>`; no horizontal overflow at 1440, 768, 390; zero page errors.
+2. Static mirror (served live from `/web/ar/admissions.html` and `/web/admissions.html`): same results, Arabic and English; submit button revealed only on step 5; course list = 5 options with no free programme; zero page errors.
+3. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK.
+4. `npm run typecheck` ➔ exit 0; `npm run build` ➔ exit 0; `npm test` ➔ 15/15 PASSED.
