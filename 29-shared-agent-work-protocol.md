@@ -40,6 +40,7 @@ Three governing rules:
 | `[32-ABOUT-PAGE-MOBILE-CALLOUT-SCALING]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-page-2026-11-04-refined/50-53*.png`) | `main` | نفس المجموعة | مغلق (ملتزم b0508a5) |
 | `[33-PROGRAMS-COMPACT-FOOTER-AND-TRANSPARENT-MOBILE-ICONS]` | `src/app/App.tsx` · `src/styles/workspace-header.css` · `17-visual-baseline.sha256` | `main` | الوكيل المُنفّذ لذلك الحزمة | مغلق (ملتزم b0508a5) |
 | `[43-ADMISSIONS-FORM-FIELDS]` | `src/app/publicPages.tsx` (AdmissionsPage only) · `src/pages/admissions-form.css` (جديد) · `.impeccable/evidence/admissions-form-2026-11-05/` | `main` | هذا الوكيل | **مغلق** — ملتزم `7034d8a` · تسعة حقول + تحقق · قائمة الكورسات مفلترة حسب العمر · PII لا يُخزَّن |
+| `[44-STATIC-ADMISSIONS-MIRROR]` | `web/pages.js` — `renderAdmissions` ثنائي اللغة + فلتر عمر + تسعة حقول · `17-visual-baseline.sha256` · `.impeccable/evidence/static-admissions-2026-11-05/` | `main` | هذا الوكيل | **مغلق ملتزم** |
 | `[42-ABOUT-STORY-MSG-BLUE]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-story-msg-blue-2026-11-05/`) | `main` | هذا الوكيل | **مغلق** |
 | `[41-ABOUT-HERO-COPY-REWRITE]` | `src/pages/AboutPage.tsx` (سطرين فقط) | `main` | هذا الوكيل | **مغلق** — ملتزم `dd66685` |
 | `[40-ABOUT-HERO-BOTTOM-ANCHOR]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-hero-bottom-2026-11-05/`) | `main` | هذا الوكيل | **مغلق** — `.hero-about { align-items: flex-end }` بحسب التصميم الجديد في `e20d71c`؛ النصوص تثبت في أسفل الهيرو |
