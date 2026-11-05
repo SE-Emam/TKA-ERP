@@ -240,8 +240,8 @@ export function AboutPage() {
             <div className="about-ceo-body">
               <p className="about-ceo-lead">
                 {isAr
-                  ? 'بصفتي مهندسًا وأبًا، أدرك تمامًا أن الاستثمار الحقيقي ليس في ما نتركه لأبنائنا، بل في الأفكار والأدوات التي نزرعها في عقولهم. التكنولوجيا اليوم لم تعد مقتصرة على الشاشات أو الألعاب، بل أصبحت لغة العالم، والذكاء الاصطناعي هو أبجديتها الجديدة.'
-                  : 'As an engineer and a parent, I know that the real investment is not what we leave our children, but the ideas and tools we plant in their minds. Technology is no longer just screens and games—it is the language of the world, and artificial intelligence is its new alphabet.'}
+                  ? 'بصفتي مهندس تقني وأبًا، أدرك تمامًا أن الاستثمار الحقيقي ليس في ما نتركه لأبنائنا، بل في الأفكار والأدوات التي نزرعها في عقولهم. التكنولوجيا اليوم لم تعد مقتصرة على الشاشات أو الألعاب، بل أصبحت لغة العالم، والذكاء الاصطناعي هو أبجديتها الجديدة.'
+                  : 'As a technical engineer and a parent, I know that the real investment is not what we leave our children, but the ideas and tools we plant in their minds. Technology is no longer just screens and games—it is the language of the world, and artificial intelligence is its new alphabet.'}
               </p>
               <p>
                 {isAr
