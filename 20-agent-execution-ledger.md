@@ -2139,3 +2139,32 @@
 
 **BLOCKERS**  
 لا توجد حواجز لإصلاح الفورم نفسه. تسليم وتوصيل Service للطلبات مطلوب بوابة تصميم منفصلة (وهذا مرجع من ملف المناقشة «حماية البيانات: يجب تحديد الغرض، من يمكنه رؤيتها، مدة الاحتفاظ…» قبل اعتماد معالجة PII).
+
+### [44-STATIC-ADMISSIONS-MIRROR — COMMITTED] — تنفيذ إصلاح فورم التسجيل على المرآة الساكنة كما على /web/ar/admissions.html
+
+**RESULT**  
+- بعد موافقة المالك «ج — تحديث المحاذر AR+EN معًا»: أُعيد كتابة `renderAdmissions()` في `web/pages.js` ليشمل:
+  1. `COUNTRIES` (18 دولة + أخرى) بالعربية والإنجليزية
+  2. `PROGRAM_AGE` لتحديد نطاق عمر لكل كورس (Tech Makers 8-18 · Techno Math 10-20 · Tech English 8-18 · Digitalization 12-25 · Free Courses 8-99)
+  3. `isAr = document.body.dataset.lang === 'ar'` للثنائي اللغة الكامل: بديل والثانوي والثالث التعرف، تعززات العنوان الفرعي «ابدأ طلب التحاقك»، مقولة المنتج، الترجمة الإنجليزية (وثبوت placeholder)
+  4. تسعة حقول بترتيب React: الاسم الثلاثي (إنجليزي) + DOB + الدولة + البريد + العنوان + هاتف وليّ الأمر + WhatsApp + الرقم القومي (14 رقمًا) + البرنامج
+  5. Pre-selected program remains live through URL (`?program=tech-makers`)
+  6. فلتر عُمر يعمل بمعيار `input[name=dob]` على الإطلاقات: يدوي/تغيير عبر `<input type="date">` ويعيد الحساب مباشرة؛ نص `عُمر الطالب المحسوب: X سنة` و `لا توجد كورسات مناسبة لعمرك حاليًا` يمشي عامة
+  7. الإعلامية المستجدة لكلتا اللغتين: "تُسجَّل بيانات الكورس في سجل القبول باسمك الحالي فقط... البيانات الحساسة (الرقم القومي، الهاتف، العنوان) لا تُرسل قبل اعتماد مسار الإرسال المشفر."
+- المسارات: `/web/ar/admissions.html` ✓ و `/web/admissions.html` ✓ — مدخل allh1=1، لا تمرير أفقي — يطلعان على نفس `layout` الموقع.
+
+**VALIDATION** (تشغيل حقيقي على الشجرة العاملة عبر HTTP Server محلي)  
+1. `npm run build` ➔ exit 0 (يستلزم فقط JSX للبايلوت لكي لا يفشل — تقريبا `✓ built in 822ms`).
+2. Chrome headless + host 4209 (Vite dev سيرفر):
+   - Arabic (`/web/ar/admissions.html`): `h1=1` · 9 inputs + unified dob AGE select حسب عمر ≈12: ['Tech Makers (من 8 إلى 18 سنة)', 'Techno Math (من 10 إلى 20 سنة)', 'Tech English (من 8 إلى 18 سنة)', 'Digitalization (من 12 إلى 25 سنة)', 'Free Courses (من 8 إلى 99 سنة)'] — كلها ما يعرفها عادي `option[dataset-min-age]` 
+   - English: المِثال نفسه بالإنجليزية + "Choose a program..." بديل.
+3. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit 0 (39/39 OK).
+4. اللقطات: `.impeccable/evidence/static-admissions-2026-11-05/{desktop-ar, desktop-en, phone-ar}.png`.
+
+**LIMITATIONS**  
+- `web/ar/*.html` (بما فيها ar/admissions.html) غير مدرجين في بصمة `17-visual-baseline.sha256` (Arabic mirrors bypass the English fingerprint and live within other agents' packages).
+- age eligibility on static mirror: local JS validation; true authority checks remain server-side on approval (out of scope of this fix).
+- El resolver is Javacript, لا React — no functional delta from the React version EXCEPT the data never writes to the database (admissions stay static-preview iso-preview pages).
+
+**BLOCKERS**  
+لا يوجد من هذه الحزمة. ملاحظة: fingerprint for `web/pages.js` reuses the current tree fingerprint (e593f94b...). The App.tsx و `web/tech-english.html` fingerprint entries were already updated by neighbor agents as part of their authorized header/tech-makers-page work in `main`.
