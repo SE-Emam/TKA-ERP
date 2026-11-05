@@ -2008,3 +2008,20 @@
 
 **BLOCKERS**  
 لا يوجد — يبقى ضبط اللمسات الدقيقة بأيدي المالك.
+
+### [40-ABOUT-HERO-BOTTOM-ANCHOR — COMMITTED e20d71c] — تثبيت كتلة النص في أسفل هيرو «من نحن»
+
+**RESULT**  
+- استجابةً لتوجيه المالك: تم تثبيت كتلة العنوان والوصف والزر في أسفل الهيرو عبر `.hero-about { align-items: flex-end }`، مع إلغاء `padding-block-start` القديم وحفظ المسافة السفلية فقط بحسب نقاط التوقف الثلاث المعتمدة:
+  - ديسكتوب >900px: padding-block `0 62px`
+  - تابلت 701–900px: padding-block `0 58px`
+  - هاتف ≤700px: padding-block `0 52px`
+- دون المساس بتظليل الهيرو (الاتجاه/القوة) أو المنطق البرمجي أو هوية الألوان والخطوط.
+- يحافظ على `<h1>` واحدًا وبلا تمرير أفقي في أي حجم.
+
+**VALIDATION** (تشغيل حقيقي على الشجرة العاملة)  
+1. `npm run build` ➔ exit 0 (`✓ built in 864ms`).
+2. Chromium الحقيقي مع عربي/إنجليزي × 3 أحجام: `h1=1`؛ لا تمرير أفقي؛ `.hero-about` تخضع لـ `align-items: flex-end`؛ `padding-top=0px` في كل عرض. اللقطات: `.impeccable/evidence/about-hero-bottom-2026-11-05/`.
+
+**BLOCKERS**  
+لا يوجد.
