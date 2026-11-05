@@ -39,6 +39,7 @@ Three governing rules:
 | `[31-ABOUT-PAGE-CENTER-STORY]` | `src/pages/about-page.css` | `main` | نفس المجموعة | مفتوح حسب السجل |
 | `[32-ABOUT-PAGE-MOBILE-CALLOUT-SCALING]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-page-2026-11-04-refined/50-53*.png`) | `main` | نفس المجموعة | مفتوح حسب السجل |
 | `[33-PROGRAMS-COMPACT-FOOTER-AND-TRANSPARENT-MOBILE-ICONS]` | `src/app/App.tsx` · `src/styles/workspace-header.css` · `17-visual-baseline.sha256` | `main` | الوكيل المُنفّذ لذلك الحزمة | مفتوح حسب السجل |
+| `[38-ABOUT-CEO-TECH-TITLE]` | `src/pages/AboutPage.tsx` (سطر عبارتين فقط) | `main` | هذا الوكيل | **مغلق** |
 | `[37-ABOUT-HERO-LOWER-VEIL]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-hero-lower-2026-11-05/`) | `main` | هذا الوكيل | **مغلق ملتزم** — كتلة النصوص والزر منخفضة للأسفل؛ التظليل قطري مرتبط بالنص خلف النصوص لإظهار أوجه الطلاب أعلى — التزم عبر بواباته |
 | `[36-ABOUT-HERO-EYEBROW-CTA]` | `src/pages/AboutPage.tsx` (حذف Eyebrow الهيرو) · `src/pages/about-page.css` (تمديد مقاييس الزر) · `.impeccable/evidence/about-hero-cta-2026-11-05/` | `main` | هذا الوكيل | **مغلق** — مُلتزم `8ff57f9` |
 | `[35-ABOUT-HERO-SHADE-DARK]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-hero-shade-2026-11-05/`) | `main` | هذا الوكيل | **مغلق ملتزم** — تدرّج ظلي داكن واعٍ للاتجاه في قالب الهيرو (RTL ≠ LTR) + تشديد التدرج على التابلت والهاتف — يُلتزم هذه الجولة مع بواباتها |
