@@ -1,0 +1,145 @@
+/* ==========================================================================
+   TKA Egypt — Header Mobile & Tablet Workspace Actions
+   Renders bell (notifications) and gear (settings) icons beside .menu-toggle
+   Active exclusively in tablet and mobile viewports (<= 900px).
+   ========================================================================== */
+
+.header-mobile-actions {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  /* Enable hamburger menu on tablet (701px - 900px) matching mobile */
+  .home-top-frame .menu-toggle {
+    display: grid !important;
+    gap: 4px;
+    width: 38px;
+    height: 38px;
+    place-content: center;
+    border: 1px solid var(--line, rgba(25, 24, 24, 0.12));
+    border-radius: 6px;
+    background: #ffffff;
+  }
+
+  .home-top-frame .menu-toggle span {
+    width: 17px;
+    height: 2px;
+    background: #242833;
+  }
+
+  /* Show header mobile actions container next to .menu-toggle */
+  .header-mobile-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline-start: auto;
+  }
+
+  .header-mobile-actions:empty {
+    display: none !important;
+  }
+
+  /* When actions are present, set margin so it sits flush beside .menu-toggle */
+  .home-top-frame .header-mobile-actions:not(:empty) + .menu-toggle {
+    margin-inline-start: 4px !important;
+  }
+
+  .header-mobile-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink, #191818);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  }
+
+  .header-mobile-btn svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+  }
+
+  .header-mobile-btn:hover,
+  .header-mobile-btn:focus-visible {
+    color: var(--blue, #0846ed);
+    background: rgba(8, 70, 237, 0.08);
+  }
+
+  .header-mobile-btn:active {
+    transform: scale(0.94);
+  }
+
+  .header-mobile-btn[aria-expanded="true"] {
+    color: var(--blue, #0846ed);
+  }
+
+  .header-mobile-badge {
+    position: absolute;
+    top: 1px;
+    inset-inline-end: 1px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #e11d48;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+    box-shadow: 0 0 0 1.5px var(--paper, #f9f7f2);
+  }
+
+  .header-mobile-notif-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+
+  /* Fixed centered dropdown panel under header on mobile/tablet */
+  .header-notifications-dropdown {
+    position: fixed;
+    top: 78px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    width: min(380px, calc(100vw - 32px));
+    max-height: calc(85vh - 78px);
+    background: #ffffff;
+    border: 1px solid var(--line, rgba(25, 24, 24, 0.12));
+    border-radius: 14px;
+    box-shadow: 0 18px 44px rgba(18, 23, 34, 0.28);
+    overflow: hidden;
+    text-align: start;
+    color: var(--ink, #191818);
+  }
+
+  /* In tablet and mobile, hide duplicate hero utility buttons and hero notifications panel */
+  .sp-hero-utility .sp-hero-util-bar,
+  .sp-hero-utility .sp-notifications-panel {
+    display: none !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .home-top-frame .header-inner,
+  .home-top-frame .header-inner.wrap {
+    gap: 6px;
+  }
+
+  .header-mobile-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .home-top-frame .menu-toggle {
+    width: 36px !important;
+    height: 36px !important;
+  }
+}

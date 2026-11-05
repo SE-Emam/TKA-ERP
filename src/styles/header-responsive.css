@@ -1,0 +1,167 @@
+/* ==========================================================================
+   TKA Egypt — Header Responsive Contract (App shell only)
+   Owner directive 2026-11-04:
+   - Desktop (> 900px): nav items show inline; the single account control
+     is the .login-button element (WP-5 §3 decision remains authoritative).
+   - Tablet (701-900px) AND phone (<= 700px): the hamburger menu appears;
+     the account entry moves INSIDE the panel as a plain link (.nav-account-link),
+     and the standalone button is hidden in the collapsed bar.
+   Pure presentation overrides layered above web/styles.css (no logic changes).
+   ========================================================================== */
+
+/* Desktop: hamburger hidden (as in web/styles.css base) and the panel account
+   link is not rendered visually */
+.nav-account-link,
+.nav-lang-link {
+  display: none;
+}
+
+/* Header Language Switcher (transparent, no background) */
+.header-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  border-radius: 50%;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.2s ease, transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.header-lang-btn:hover {
+  color: var(--blue);
+  transform: scale(1.08);
+}
+
+.header-lang-btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Downsized login button on desktop (> 900px) per owner directive */
+.home-top-frame .header-inner .login-button {
+  min-width: 68px;
+  min-height: 35px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 900px) {
+  /* Show hamburger from tablet upwards to phone */
+  .menu-toggle {
+    display: grid;
+    gap: 4px;
+    width: 38px;
+    height: 38px;
+    place-content: center;
+    margin-inline-start: auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .menu-toggle span {
+    width: 17px;
+    height: 2px;
+    background: var(--ink);
+  }
+
+  /* Collapsed bar: the blue button does NOT show next to the hamburger
+     (the account entry lives inside the panel as a link) */
+  .login-button {
+    display: none;
+  }
+
+  /* Compact dropdown panel (tablet + phone), official web/styles values
+     tightened for smaller screens:
+     - rounded bottom corners, flush with the rounded header bar above;
+     - reduced padding/row height so the panel fits every screen size;
+     - max-height with scroll guard for very short landscape phones. */
+  .primary-nav {
+    position: absolute;
+    inset: calc(100% + 2px) 0 auto;
+    display: none;
+    align-items: stretch;
+    padding: 8px 14px 11px;
+    gap: 2px;
+    background: white;
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 14px 14px;
+    box-shadow: 0 12px 22px rgba(18, 23, 34, 0.09);
+    max-height: min(68vh, 440px);
+    overflow-y: auto;
+  }
+  .primary-nav.open {
+    display: grid;
+  }
+  .nav-link {
+    width: 100%;
+    justify-content: space-between;
+    min-height: 36px;
+    padding: 4px 2px;
+    font-size: 12.5px;
+  }
+  .nav-dropdown {
+    width: 100%;
+  }
+  .dropdown-panel {
+    position: static;
+    padding: 6px 4px;
+    margin-bottom: 6px;
+    border: 0;
+    box-shadow: none;
+  }
+  .dropdown-panel a {
+    padding: 7px 10px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+
+  /* Account entry INSIDE the hamburger panel: plain link, not a button */
+  .nav-account-link {
+    display: inline-flex;
+    border-top: 1px solid var(--line);
+    margin-top: 4px;
+    padding-top: 6px;
+    font-weight: 700;
+    color: var(--blue);
+  }
+  .nav-account-link:hover {
+    color: var(--blue);
+  }
+
+  /* Language toggle INSIDE the hamburger panel */
+  .nav-lang-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    color: var(--ink);
+    padding-top: 6px;
+    padding-bottom: 4px;
+  }
+  .nav-lang-link:hover {
+    color: var(--blue);
+  }
+}
+
+@media (max-width: 700px) {
+  /* Unify the phone panel radius with the tablet value */
+  .home-top-frame .primary-nav {
+    border-radius: 0 0 14px 14px;
+  }
+}

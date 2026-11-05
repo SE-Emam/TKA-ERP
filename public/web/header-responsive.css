@@ -1,0 +1,111 @@
+/* ==========================================================================
+   TKA Egypt — /web static pages header responsive contract
+   Owner directive 2026-11-04: the hamburger header contract (desktop inline
+   items; hamburger panel on tablet 701-900px and phone <=700px with an
+   in-panel plain account link) applies to ALL pages, including the static
+   /web/*.html program pages.
+   This file is the presentation contract for those static pages. The
+   protected files (web/styles.css, web/pages.js, web/*.html) are untouched:
+   this stylesheet and the account-link bridge are injected at
+   transformIndexHtml time by the Vite plugin in vite.config.ts.
+   Mirrors src/styles/header-responsive.css (loaded later than styles.css).
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  /* Hamburger appears from tablet (701px+) down to phone */
+  .home-top-frame .menu-toggle {
+    display: grid;
+    gap: 4px;
+    width: 38px;
+    height: 38px;
+    place-content: center;
+    margin-inline-start: auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .home-top-frame .menu-toggle span {
+    width: 17px;
+    height: 2px;
+    background: var(--ink);
+  }
+
+  /* No blue button next to the hamburger in the collapsed bar */
+  .home-top-frame .login-button {
+    display: none;
+  }
+
+  /* Collapsed dropdown panel: rounded bottom corners, compact sizing,
+     screen-fit guard — same official values as the React app header */
+  .home-top-frame .primary-nav {
+    position: absolute;
+    inset: calc(100% + 2px) 0 auto;
+    display: none;
+    align-items: stretch;
+    padding: 8px 14px 11px;
+    gap: 2px;
+    background: white;
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 14px 14px;
+    box-shadow: 0 12px 22px rgba(18, 23, 34, 0.09);
+    max-height: min(68vh, 440px);
+    overflow-y: auto;
+  }
+  .home-top-frame .primary-nav.open {
+    display: grid;
+  }
+  .home-top-frame .nav-link {
+    width: 100%;
+    justify-content: space-between;
+    min-height: 36px;
+    padding: 4px 2px;
+    font-size: 12.5px;
+  }
+  .home-top-frame .nav-dropdown {
+    width: 100%;
+  }
+  .home-top-frame .dropdown-panel {
+    position: static;
+    padding: 6px 4px;
+    margin-bottom: 6px;
+    border: 0;
+    box-shadow: none;
+  }
+  .home-top-frame .dropdown-panel a {
+    padding: 7px 10px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+
+  /* In-panel account entry: plain link, NOT a button (injected by
+     /web/header-bridge.js; classless users land on the React login route) */
+  .home-top-frame .nav-account-link {
+    display: inline-flex;
+    border-top: 1px solid var(--line);
+    margin-top: 4px;
+    padding-top: 6px;
+    font-weight: 700;
+    color: var(--blue);
+  }
+  .home-top-frame .nav-account-link:hover {
+    color: var(--blue);
+  }
+}
+
+@media (max-width: 700px) {
+  /* Unify the phone panel radius with the tablet value (the base
+     web/styles.css @700 rule is (0,2,0) and previously forced 12px) */
+  .home-top-frame .primary-nav {
+    border-radius: 0 0 14px 14px;
+  }
+}
+
+@media (min-width: 901px) {
+  /* Desktop: bridge-injected link never renders; the standalone account
+     control stays the .login-button element (WP-5 §3 decision) */
+  .home-top-frame .nav-account-link {
+    display: none;
+  }
+}

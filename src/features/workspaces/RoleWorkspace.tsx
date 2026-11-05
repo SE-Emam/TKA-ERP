@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
@@ -18,7 +19,7 @@ import { TrainerLessonsManager } from '../trainer/TrainerLessonsManager';
 import { StudentProfileDashboard } from '../student/StudentProfileDashboard';
 import { GuardianWorkspaceView } from '../guardian/GuardianWorkspaceView';
 import { SupervisorOperationsDesk } from '../supervisor/SupervisorOperationsDesk';
-import { IconUser, IconLogout, IconSettings, IconCamera } from '../student/icons';
+import { IconSettings, IconCamera } from '../student/icons';
 import { AvatarEditModal, SettingsModal, readLocalAvatar } from '../student/UserProfileModals';
 import './role-workspaces.css';
 
@@ -419,7 +420,7 @@ function LiveDataTable({
 
 export function RoleWorkspace() {
   const { appPath, dir, href, locale, t } = useLocale();
-  const { user, userRole, userRoles, signOut } = useAuth();
+  const { user, userRole, userRoles } = useAuth();
   const page = pages.find((item) => item.path === appPath);
 
   // Live data states
@@ -434,6 +435,11 @@ export function RoleWorkspace() {
   const [heroAvatar, setHeroAvatar] = useState<string | null>(() => readLocalAvatar(user?.id));
   const [heroAvatarOpen, setHeroAvatarOpen] = useState(false);
   const [heroSettingsOpen, setHeroSettingsOpen] = useState(false);
+  const [headerActionsEl, setHeaderActionsEl] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setHeaderActionsEl(document.getElementById('header-mobile-actions'));
+  }, []);
 
   useEffect(() => {
     setHeroAvatar(readLocalAvatar(user?.id));
@@ -877,15 +883,6 @@ export function RoleWorkspace() {
                       <span>{locale === 'ar' ? 'الإعدادات' : 'Settings'}</span>
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => signOut()}
-                    className="sp-hero-util-btn sp-hero-util-btn-danger"
-                    title={t('تسجيل الخروج من الحساب')}
-                  >
-                    <IconLogout width="16" height="16" />
-                    <span>{locale === 'ar' ? 'خروج' : 'Sign Out'}</span>
-                  </button>
                   <AvatarEditModal
                     userId={user.id}
                     displayName={user.email}
@@ -991,6 +988,22 @@ export function RoleWorkspace() {
           )}
         </div>
       </section>
+
+      {headerActionsEl &&
+        page.path !== '/student' &&
+        createPortal(
+          <button
+            type="button"
+            className="header-mobile-btn"
+            onClick={() => setHeroSettingsOpen(true)}
+            aria-haspopup="dialog"
+            aria-label={locale === 'ar' ? 'إعدادات الحساب' : 'Account Settings'}
+            title={locale === 'ar' ? 'الإعدادات' : 'Settings'}
+          >
+            <IconSettings width="18" height="18" />
+          </button>,
+          headerActionsEl,
+        )}
     </div>
   );
 }

@@ -33,7 +33,7 @@
 .role-nav a:focus-visible,.role-table-scroll:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .primary-nav.open{z-index:50}
 @media(max-width:900px){.role-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){.role-demo-notice{display:grid;gap:4px}.role-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.role-nav a{padding:8px;font-size:11px}.role-nav .role-return-link{margin-inline-start:0}.role-section{padding-top:30px}.role-banner{padding-top:104px;padding-bottom:28px}.role-cards{grid-template-columns:1fr;gap:9px}}
+@media(max-width:700px){.role-demo-notice{display:grid;gap:4px}.role-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.role-nav a{padding:8px;font-size:11px}.role-nav .role-return-link{margin-inline-start:0}.role-section{padding-top:30px}.role-cards{grid-template-columns:1fr;gap:9px}}
 
 /* ==========================================================================
    HERO USER DATA (blue background, zero white card)
@@ -72,3 +72,35 @@
 .sp-hero-avatar-edit:hover{border-color:var(--blue);color:var(--blue)}
 @media(max-width:900px){.sp-hero-user-data{margin-top:16px;padding:0}.sp-hero-user-row{flex-direction:column;gap:16px}.sp-hero-identity{flex-direction:column;align-items:center;text-align:center;min-width:auto}.sp-hero-name-row{justify-content:center}.sp-hero-meta-bar{justify-content:center;text-align:center}.sp-hero-enrollment-grid{grid-template-columns:1fr;gap:10px;text-align:center}.sp-hero-enrollment-item{justify-content:center;flex-direction:column;align-items:stretch}.sp-hero-item-label{min-width:0;text-align:center}.sp-hero-item-value{text-align:center}.sp-hero-utility{min-width:auto;width:100%;align-items:center}.sp-hero-util-bar{justify-content:center;width:100%}}
 @media(max-width:700px){.sp-hero-user-data{margin-top:14px;padding:0;border:none}.sp-hero-avatar{width:70px;height:70px}.sp-hero-avatar-initials{font-size:24px}.sp-hero-student-name{font-size:20px}.sp-hero-meta-bar{display:grid;grid-template-columns:1fr;gap:8px;width:100%;margin-top:8px}.sp-hero-meta-dot{display:none}.sp-hero-meta-item{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:6px;background:rgba(255,255,255,0.08);width:100%;box-sizing:border-box}.sp-hero-meta-label{font-size:11px;color:rgba(255,255,255,0.75)}.sp-hero-meta-val{font-size:12px}.sp-hero-enrollment-grid{font-size:11px}.sp-hero-item-label{font-size:10px}.sp-hero-util-btn{min-height:42px;min-width:42px;font-size:11px}}
+
+/* =====================================================================
+   USER-HERO RESPONSIVE SIZING — tablet (701-900) & phone (<=700)
+   Single authoritative source (loaded last; supersedes the older
+   student-profile.css hero paddings, which were dead in cascade).
+   ===================================================================== */
+
+@media (max-width: 900px) {
+  .role-banner {
+    padding-top: 122px;
+    padding-bottom: 28px;
+  }
+  .sp-hero-user-data {
+    margin-top: 8px;
+  }
+  .role-section {
+    padding-top: 26px;
+  }
+}
+
+@media (max-width: 700px) {
+  .role-banner {
+    padding-top: 96px;
+    padding-bottom: 24px;
+  }
+  .sp-hero-user-data {
+    margin-top: 6px;
+  }
+  .role-section {
+    padding-top: 20px;
+  }
+}

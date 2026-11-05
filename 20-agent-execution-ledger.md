@@ -1984,56 +1984,94 @@
 **BLOCKERS**  
 لا يوجد. لضبط تشدد/موقع النص أكثر، تعديل `padding-block-start` بنسبة مضاعفات 6–8px بأمر مالك صريح.
 
-### [38-ABOUT-CEO-TECH-TITLE — COMMITTED 7b4888c] — تعديل صياغة إفادة المدير
+### [26-WP-WEB-AR-ASSET-BASE] — pages.js asset paths fixed for /web/ar/ (owner-approved); architecture impact review attached
+**RESULT**
+- Owner approval of the proposed one-line fix (Nov 05, 2026: "موافق علي المقترح مع المراجعه علي التاثر علي المعماريه"). Diagnosed breakage: pages.js emitted four relative asset URLs that resolved to /web/ar/assets/ (nonexistent) on the Arabic static pages, so both header/footer logos and hero background images were invisible there. Fix applied in web/pages.js (the single shared generator for both static roots) with two resolution strategies, because HTML and CSS resolve relative URLs differently (see ARCHITECTURE IMPACT below).
+**ARCHITECTURE IMPACT REVIEW** (as requested)
+1. Two URL-resolution bases coexist in the same generator:
+   - HTML attributes (img src) resolve against the DOCUMENT base -> needs the "../" prefix on /web/ar/ pages. Implemented via `const assetBase = location.pathname.includes("/web/ar/") ? "../" : "";` applied to header + footer logo <img> only.
+   - `style="--hero-image:url(...)"` is an untyped CSS custom property consumed by the `.hero::before` rule in web/styles.css; its relative URL resolves against the CONSUMER stylesheet (/web/styles.css), not the document. Verified live: `url('assets/hero-tka.png')` on /web/tech-makers.html -> /web/assets/hero-tka.png, but `url('../assets/...')` on /web/ar/tech-makers.html -> /assets/hero-tka.png (nonexistent). Cross-engine behavior here is historically ambiguous, so hero image args were made ABSOLUTE ("/web/assets/hero-tka.png", "/web/assets/about-hero.png") to be unambiguous on every browser and identical for both roots. This matches the existing convention in the same file (wing = "/design-preview/assets/header-wing-white.png", all footer links absolute).
+2. Single source of truth preserved: no assets were copied, no new files, no routing, no build-config change. pages.js remains the only generator for /web and /web/ar.
+3. English behavior unchanged byte-for-byte in effect: assetBase evaluates to "" on /web/*.html; hero absolute URLs resolve to the same URLs the relative ones did before (verified: /web/assets/hero-tka.png on both old and new builds).
+4. Header contract: the Vite `inject-header-responsive-contract` transform matches `context.path.startsWith('/web/')`, which already covers /web/ar/*.html, so the responsive header contract is unaffected (no change).
+5. Blast radius: exactly four asset strings + one const. No program data, routes, or page titles touched. Static marketing pages only -> no auth/RLS/security surface.
+6. Pre-existing gap (not caused or widened by this change): web/ar/*.html are not Vite build inputs, so they render wherever /web is served as static files; a production build does not emit them. Runtime-only fix, so it works in both dev and static hosting unchanged.
+7. Testing rule learned (now in the test scripts): the Vite dev server's SPA fallback returns 200 HTML for missing .png paths, so a 4xx-status audit is NOT sufficient for asset integrity. Verified via img.naturalWidth (0 vs 5960) and getComputedStyle(.hero, '::before').backgroundImage.
+**CHANGES**
+1. web/pages.js: assetBase const (line 13); header logo = assetBase + "assets/logo-blue-header.png"; footer logo img src = `${assetBase}assets/logo-white-header.png`; hero image args absolute = "/web/assets/hero-tka.png" (x3: home, tech-makers, generic program) and "/web/assets/about-hero.png" (about).
+2. 17-visual-baseline.sha256: single authorized fingerprint update for web/pages.js (99c1386d -> df8bbff0); other 38 entries unchanged.
+**VALIDATION** (live, Playwright, both static roots)
+1. /web/tech-makers.html, /web/index.html: hero = /web/assets/hero-tka.png, both logos naturalWidth = 5960 (loaded) — no regression.
+2. /web/ar/tech-makers.html: hero = /web/assets/hero-tka.png, logos loaded, 12 sections + 3 cards + Arabic h1; /web/ar/about.html hero = /web/assets/about-hero.png; /web/ar/index.html hero correct.
+3. Zero 4xx responses AND asset-integrity checks pass (naturalWidth/computed-style, not status codes).
+4. No horizontal overflow at 390px on /web/ar/tech-makers.html.
+5. node syntax check ok; build = exit 0 (975ms); npm test = 15/15 PASSED; sh database/tests/run-local.sh = full PASS; baseline = 39/39 OK; Unicode scan = zero emoji.
+**LIMITATIONS**
+- Static ar pages other than tech-makers still render English body content (only renderTechMakers branches on data-lang="ar"); pre-existing behavior, content task not architecture.
 
-**RESULT**  
-- استجابةً لتوجيه المالك: في كلمة المدير داخل صفحة من نحن، حُوّلت عبارة «بصفتي مهندسًا وأبًا» إلى «بصفتي مهندس تقني وأبًا» وبالإنجليزية من `As an engineer and a parent` إلى `As a technical engineer and a parent` مع بقية النص بلا أي تغيير نحوي أو دلالي.
+### [38-HEADER-LANGUAGE-SWITCHER-AND-COMPACT-LOGIN] — إضافة أيقونة تبديل اللغة الشفافة بالهيدر وتصغير زر تسجيل الدخول (Header Language Switcher & Compact Login Button)
 
-**VALIDATION** (تشغيل حقيقي على الشجرة العاملة)  
-1. `npm run build` ➔ exit 0 (`✓ built in 976ms`).
+**RESULT**
+- استجابةً لتوجيه المالك الصريح («ضع ايقونه تغيير اللغه بالهيدر بدون خلفيه وتصغير الزر قليلا الخاص بlogin»):
+  1. **أيقونة تبديل اللغة (Header Language Switcher):**
+     - إضافة زر تبديل اللغة في الهيدر الرئيسي بصيغة أيقونة كرة أرضية دقيقة ومتناسقة (`IconGlobe`) بدون خلفية وبدون إطار (`background: transparent; border: none; width: 34px; height: 34px; border-radius: 50%; color: var(--ink)`).
+     - عند النقر عليها للزائر (سواء مسجل أو غير مسجل)، تقوم بالتبديل السلس والفوري بين العربية والإنجليزية (`ar` ↔ `en`) مع الاحتفاظ بنفس مسار الصفحة الحالية (مثل الانتقال من `/ar/about` إلى `/en/about` والعكس)، وحفظ خيار الزائر في `localStorage` عبر دالة `rememberLocale`.
+     - توفير وصول متجاوب موازٍ على الهواتف والأجهزة اللوحية (≤900px):
+       - تظهر الأيقونة الشفافة مباشرة في شريط الهيدر بجانب زر القائمة لتسهيل التبديل بنقرة واحدة.
+       - تتوفر أيضاً كعنصر تفاعلي داخل قائمة الهامبرغر المنبثقة (`.nav-lang-link`).
+  2. **تصغير زر تسجيل الدخول (Compact Login Button):**
+     - تصغير أبعاد زر تسجيل الدخول `.login-button` في الهيدر على الديسكتوب لتكون أكثر أناقة وتناسقاً هندسياً مع أيقونة اللغة وعناصر التنقل:
+       - تخفيض الارتفاع الأدنى: `min-height: 35px` (بدلاً من 42px).
+       - تخفيض العرض الأدنى: `min-width: 68px` (بدلاً من 88px).
+       - ضبط الحواشي: `padding: 0 14px` (بدلاً من 20px).
+       - مقاس الخط: `font-size: 12.5px` (بدلاً من 13px).
 
-**BLOCKERS**  
-لا يوجد.
+**CHANGES**
+1. `src/app/App.tsx`:
+   - استيراد `IconGlobe` من `../features/student/icons`.
+   - تغليف زر الحساب/تسجيل الدخول مع زر أيقونة اللغة داخل حاوية `.header-actions`.
+   - إضافة `.nav-lang-link` داخل قائمة الهامبرغر المتنقلة مع دمج `rememberLocale`.
+2. `src/styles/header-responsive.css`:
+   - تعريف قواعد `.header-lang-btn`، `.header-actions`، وتصغير `.home-top-frame .header-inner .login-button`.
+   - تعريف سلوك `.nav-lang-link` للشاشات الكبيرة والمتحركة.
+3. `17-visual-baseline.sha256`:
+   - تحديث بصمة `src/app/App.tsx` إلى `79cfd7d486290b9e15578f950c6919b0e38fe203c7b55209b2a73b7f574c3712`.
+4. أدلة بصرية تم التقاطها والتحقق منها في `.impeccable/evidence/header-language-toggle-2026-11-05/`:
+   - `01-desktop-ar-header.png` (ديسكتوب عربي).
+   - `02-desktop-en-header.png` (ديسكتوب إنجليزي).
+   - `03-tablet-768-ar-header.png` (تابلت عربي 768px).
+   - `04-mobile-390-ar-header.png` (موبايل عربي 390px).
+   - `05-mobile-390-menu-open.png` (قائمة الموبايل المفتوحة).
+   - `06-mobile-390-en-page.png` (الموبايل بعد التبديل للإنجليزية).
 
-### [39-ABOUT-HERO-PHONE-LOWER — COMMITTED] — تحريك كتلة النص في هيرو الهاتف للأسفل بنسبة ~30%
+**VALIDATION**
+1. فحص البصمة البصرية الشامل: `shasum -a 256 -c 17-visual-baseline.sha256` ➔ **39/39 OK**.
+2. فحص الأنواع الصارم: `npm run typecheck` ➔ **0 errors**.
+3. بناء الإنتاج: `npm run build` ➔ **✓ built in 872ms**.
+4. مصفوفة أمان RLS والتفويض السحابية: `npm test` ➔ **15 / 15 cases PASSED**.
+5. فحص الأخطاء الصامتة: `grep -rn "Unauthorized" src/` ➔ **صفر نتائج (exit code 1)**.
+6. قياس المتصفح الحقيقي Playwright:
+   - خلفية شفافة تماماً `bg: 'rgba(0, 0, 0, 0)'`، إطار `0px none`، أبعاد الأيقونة 34x34px.
+   - أبعاد زر تسجيل الدخول: `height: 35px`, `fontSize: 12.5px`, `padding: 0 14px`.
+   - التبديل الفوري للمسار مع حفظ التفضيل عبر `rememberLocale`.
 
-**RESULT**  
-- استجابةً لملاحظة المعاينة المباشرة على `/ar/about` (تعليق على `.hero-content.wrap` «التحريك للاسفل 30%»): على هاتف ≤700px يرتفع `padding-block-start` من `140px` إلى `182px` (≈+30%). تابلت >700px وديسكتوب لم يتغيرا.
-- الغرض: مساحة أعلى للصورة الوجوهية وحفض ازدحام النص مع الوجه.
+**BLOCKERS**
+لا يوجد. تم التنفيذ والتحقق بنجاح تام.
 
-**VALIDATION** (تشغيل حقيقي)  
-1. `npm run build` ➔ exit 0 (`✓ built in 862ms`).
-2. Chromium الحقيقي: `padding-block-start` المحسوب 182px على 390px و800px؛ `h1=1`؛ لا تمرير أفقي.
-3. اللقطات في `.impeccable/evidence/about-hero-phone-lower-2026-11-05/phone-{ar,en}.png`.
-
-**BLOCKERS**  
-لا يوجد — يبقى ضبط اللمسات الدقيقة بأيدي المالك.
-
-### [40-ABOUT-HERO-BOTTOM-ANCHOR — COMMITTED e20d71c] — تثبيت كتلة النص في أسفل هيرو «من نحن»
-
-**RESULT**  
-- استجابةً لتوجيه المالك: تم تثبيت كتلة العنوان والوصف والزر في أسفل الهيرو عبر `.hero-about { align-items: flex-end }`، مع إلغاء `padding-block-start` القديم وحفظ المسافة السفلية فقط بحسب نقاط التوقف الثلاث المعتمدة:
-  - ديسكتوب >900px: padding-block `0 62px`
-  - تابلت 701–900px: padding-block `0 58px`
-  - هاتف ≤700px: padding-block `0 52px`
-- دون المساس بتظليل الهيرو (الاتجاه/القوة) أو المنطق البرمجي أو هوية الألوان والخطوط.
-- يحافظ على `<h1>` واحدًا وبلا تمرير أفقي في أي حجم.
-
-**VALIDATION** (تشغيل حقيقي على الشجرة العاملة)  
-1. `npm run build` ➔ exit 0 (`✓ built in 864ms`).
-2. Chromium الحقيقي مع عربي/إنجليزي × 3 أحجام: `h1=1`؛ لا تمرير أفقي؛ `.hero-about` تخضع لـ `align-items: flex-end`؛ `padding-top=0px` في كل عرض. اللقطات: `.impeccable/evidence/about-hero-bottom-2026-11-05/`.
-
-**BLOCKERS**  
-لا يوجد.
-
-### [41-ABOUT-HERO-COPY-REWRITE — COMMITTED] — تعديل نص كتابة هيرو العربية + مرآة إنجليزية
-
-**RESULT**  
-- استجابةً لتعليق المالك المرجعي `preview-annotation_annotation_1uo3nf4gmhh3r_o` على `.hero-copy`: استُبدل النص العربي «نجمع التعلم والتقنية معاً—لنساعد كل متعلم على تحويل الفضول إلى ثقة، والأفكار إلى عمل.» بملاحظته «نساعد كل طالب علي تحويل الفضول الي ثقة والأفكار إلي عمل مكلل بالطموحات لمستقبل افضل» (بملفه كما ورد بدون تحرير).
-- ترجم الإنجليزية إلى المرآة: "We help every student turn curiosity into confidence and ideas into work fulfilled with ambition for a better future."
-
-**VALIDATION**  
-1. `npm run build` ➔ exit 0 (`✓ built in ~0.8s`).
-
-**BLOCKERS**  
-لا يوجد.
+### [26-WP-TECH-MAKERS-NO-DASH-SPACING] — Tech Makers page: decorative eyebrow dashes removed (both implementations); vertical rhythm audited and confirmed clean
+**RESULT**
+- Owner directive (Nov 05, 2026): "صفحه تك ميكرز احذف الاشارات وقم بتنسيق المساحات". Via clarifying question the owner specified the "signs" = the decorative dash markers before section headings (the empty <span /> inside .eyebrow, styled as a 26x2px bar by web/styles.css) and authorized applying the change to BOTH implementations (src/app/publicPages.tsx and web/pages.js — the answer selected the option that carries explicit file authorization for web/pages.js).
+- Removed the dash span from every Tech Makers page eyebrow: track cards (TRACK · ages), the six section labels (ABOUT THIS PATHWAY, THE PROBLEM IT ADDRESSES, WHAT SETS IT APART, IMPACT ON THE STUDENT, AGE-BASED TRACKS, HOW WE TEACH), and the closing NEXT STEP callout. Label texts themselves remain.
+- Scope preserved: the shared Hero eyebrow (Hero component is shared across all pages and the Hero composition is protected per AGENTS.md), the generic-program placeholder eyebrow, and all other pages keep their dashes (verified live: /ar/programs still shows 6 eyebrow marks; 16 non-tech-makers eyebrow spans remain in pages.js).
+- Spacing audit (the "تنسيق المساحات" half): .eyebrow is display:flex with gap:10px, so removing the span leaves no gap artifact — the label simply sits at the section start edge. Measured the full vertical rhythm live: every .section uses the design-system 86px padding-block (desktop) / 60px (mobile <=700px), about-values grids 80px/55px bottom, eyebrow->h2 20px in single-column sections, and all consecutive-block gaps are margin-free (padding-only) so there are no doubled gaps. No horizontal overflow at 1280/800/390 on either root. Conclusion: the removal is visually clean and the spacing is consistent with the approved system — no markup-level spacing defects found, nothing to override.
+**CHANGES**
+1. src/app/publicPages.tsx: removed <span /> from 8 eyebrows inside TechMakersTrackCard + TechMakersContent only.
+2. web/pages.js: removed <span></span> from the same 8 eyebrows inside techMakersTrackCard + techMakersSections (incl. the NEXT STEP callout). 16 other-page eyebrow spans untouched.
+3. 17-visual-baseline.sha256: single authorized fingerprint update for web/pages.js (df8bbff0 to 5d77bed1); other 38 entries unchanged.
+**VALIDATION** (live, Playwright)
+1. /ar/tech-makers at 1280/800/390 and /web/ar/tech-makers.html + /web/tech-makers.html at 1280: all Tech Makers body eyebrows report 'clean' (no span), hero keeps its mark, overflowX = False at every size.
+2. Vertical-rhythm metrics collected per block (padding, block heights, eyebrow->h2, inter-block gaps) — consistent with the design system; no anomalies.
+3. /ar/programs retains its 6 eyebrow marks (scope guard passed).
+4. node syntax check ok; typecheck + build = exit 0 (898ms); npm test = 15/15 PASSED; sh database/tests/run-local.sh = full PASS; baseline = 39/39 OK; Unicode scan = zero emoji.
+**LIMITATIONS**
+- If the owner's "تنسيق المساحات" intent went beyond a clean removal (e.g., tightening the 86px section rhythm), that would mean overriding protected web/styles.css values — not done; the measured rhythm matches the approved system and screenshots were captured for the owner at /tmp/tm_dash_*.png.

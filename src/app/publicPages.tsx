@@ -370,9 +370,355 @@ export function ProgramsPage() {
   );
 }
 
+// Tech Makers marketing page (owner-supplied Arabic copy, Nov 2026).
+// Rendered only for programId === 'tech-makers'; other programs keep the
+// generic placeholder. Uses the official web/styles.css classes only
+// (program-detail, about-values, program-grid/program-card, callout).
+function TechMakersTrackCard({
+  mark,
+  ages,
+  title,
+  focus,
+  track,
+  locale,
+  href,
+}: {
+  mark: string;
+  ages: string;
+  title: string;
+  focus: string;
+  track: string;
+  locale: 'ar' | 'en';
+  href: (to: string) => string;
+}) {
+  return (
+    <article className="program-card">
+      <div className="program-mark" aria-hidden="true">
+        {mark}
+      </div>
+      <p className="eyebrow eyebrow-blue">
+        {locale === 'ar' ? 'المسار' : 'TRACK'} · {ages}
+      </p>
+      <h2>{title}</h2>
+      <p>{focus}</p>
+      <Link
+        className="inline-link"
+        to={href(`/admissions?program=tech-makers&track=${track}`)}
+      >
+        {locale === 'ar' ? 'اكتشف المسار' : 'Discover this track'} <span aria-hidden="true">→</span>
+      </Link>
+    </article>
+  );
+}
+
+function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: string) => string }) {
+  const isAr = locale === 'ar';
+
+  const problemItems = isAr
+    ? [
+        ['01', 'التعقيد وعدم المناسبة للفئة العمرية', 'مناهج صعبة على الطفل، فلا يستوعبها ولا يستمتع بها.'],
+        ['02', 'الاعتماد على الحفظ بدلًا من الفهم', 'تكويد المعلومات دون فهم كيف تعمل أو لماذا.'],
+        ['03', 'التركيز على الأكواد فقط', 'أكواد بلا بناء شخصية أو مهارات حقيقية للطالب.'],
+        ['04', 'غياب المشاريع والتجربة الحقيقية', 'تعليم نظري لا يصل إلى تطبيق يلمسه الطالب.'],
+      ]
+    : [
+        ['01', 'Complex and not age-appropriate', 'Material that is hard for the child to absorb or enjoy.'],
+        ['02', 'Memorization instead of understanding', 'Storing syntax without understanding how or why it works.'],
+        ['03', 'Code-only focus', 'Code without building character or real student skills.'],
+        ['04', 'No real projects or practice', 'Theory that never reaches something the student can touch.'],
+      ];
+
+  const featureItems = isAr
+    ? [
+        ['01', 'التعلم بالمشاريع', 'كل مرحلة تنتهي بمشروع تطبيقي، لا بمجرد دروس نظرية.'],
+        ['02', 'بيئة آمنة ومحفزة', 'تفاعل مباشر بين المدرب والطلاب في بيئة تحترم التجربة والخطأ.'],
+        ['03', 'تقسيم دقيق للفئات', 'مستويات عمرية ومعرفية مدروسة لكل مجموعة.'],
+        ['04', 'مهارات حقيقية للمستقبل', 'تفكير منطقي وحل مشكلات ووعي تقني يدوم.'],
+        ['05', 'ذكاء اصطناعي لكل عمر', 'دمج أدوات الذكاء الاصطناعي بشكل يناسب سن الطالب.'],
+        ['06', 'استقلال وشجاعة', 'تشجيع التفكير المستقل وتقليص الخوف من الخطأ.'],
+        ['07', 'احترام الفروق الفردية', 'دعم الإبداع واختلاف كل طالب في الإيقاء والاهتمام.'],
+      ]
+    : [
+        ['01', 'Project-based learning', 'Every stage ends in a hands-on project, not just lessons.'],
+        ['02', 'A safe, motivating space', 'Direct coach interaction that respects trial and error.'],
+        ['03', 'Precise grouping', 'Studied age and knowledge levels for each group.'],
+        ['04', 'Real future skills', 'Logical thinking, problem-solving, lasting tech awareness.'],
+        ['05', 'AI for every age', 'AI tools introduced in a way that fits the student’s age.'],
+        ['06', 'Independence and courage', 'Independent thinking, with less fear of making mistakes.'],
+        ['07', 'Respect for differences', 'Supporting each student’s own pace, voice, and interests.'],
+      ];
+
+  const impactItems = isAr
+    ? [
+        ['01', 'تفكير منظّم ومنطقي', 'يبدأ الطفل بتقسيم المشكلة إلى خطوات واضحة.'],
+        ['02', 'ثقة أعلى بالنفس', 'يرى نتيجة عمله ويجرؤ على المحاولة مرة أخرى.'],
+        ['03', 'مهارات إبداع', 'يحوّل أفكاره إلى مشاريع وتطبيقات يصممها بنفسه.'],
+        ['04', 'حل المشكلات', 'يكتسب أدوات للتعامل مع التحديات بدلًا من تجنبها.'],
+        ['05', 'استخدام واعٍ للتكنولوجيا', 'يميّز بين الاستخدام المفيد والاستهلاك العشوائي.'],
+        ['06', 'مشاريع حقيقية', 'يبني تطبيقات وألعابًا يعرضها ويتابع تطويرها.'],
+        ['07', 'تفكير مستقبلي', 'يستعد لمهارات وتخصصات يحتاجها الغد.'],
+      ]
+    : [
+        ['01', 'Organized, logical thinking', 'Breaking problems into clear, manageable steps.'],
+        ['02', 'More self-confidence', 'Seeing real results and daring to try again.'],
+        ['03', 'Creative skills', 'Turning his own ideas into projects he designs himself.'],
+        ['04', 'Problem-solving', 'Tools for facing challenges instead of avoiding them.'],
+        ['05', 'Mindful tech use', 'Telling useful use apart from idle consumption.'],
+        ['06', 'Real projects', 'Apps and games he builds, shows, and keeps improving.'],
+        ['07', 'Future thinking', 'Skills and directions that tomorrow needs.'],
+      ];
+
+  const methodItems = isAr
+    ? [
+        ['01', 'التعلم بالمشاريع', 'المشروع هو المحك والوسيلة في آنٍ واحد.'],
+        ['02', 'التفاعل المباشر', 'حوار حي بين المدرب والطلاب في كل حصة.'],
+        ['03', 'تقسيم الفئات العمرية', 'كل مجموعة تتعلم بإيقاع يناسبها.'],
+        ['04', 'التعلم بالممارسة', 'التطبيق قبل النظرية حيثما أمكن.'],
+        ['05', 'تشجيع مستمر', 'تحفيز إيجابي يبني الرغبة في الاستمرار.'],
+        ['06', 'عقلية حل المشكلات', 'التركيز على «كيف نحلها» بدل الحفظ.'],
+        ['07', 'بيئة آمنة للتجربة', 'دعم الإبداع والتجربة دون قمع الخطأ.'],
+      ]
+    : [
+        ['01', 'Project-based learning', 'The project is both the test and the tool.'],
+        ['02', 'Live interaction', 'Direct dialogue in every session.'],
+        ['03', 'Age grouping', 'Each group learns at its own fitting pace.'],
+        ['04', 'Learning by practice', 'Hands-on work before theory where possible.'],
+        ['05', 'Continuous encouragement', 'Positive motivation that keeps the drive alive.'],
+        ['06', 'Problem-solving mindset', 'Focusing on “how do we solve it” over memorizing.'],
+        ['07', 'A safe space to try', 'Creativity and experiment, without fear of error.'],
+      ];
+
+  const valuesGrid = (items: string[][]) => (
+    <section className="about-values wrap">
+      {items.map(([num, title, copy]) => (
+        <article key={num}>
+          <span>{num}</span>
+          <h3>{title}</h3>
+          <p>{copy}</p>
+        </article>
+      ))}
+    </section>
+  );
+
+  return (
+    <>
+      {/* About this pathway */}
+      <section className="section wrap program-detail">
+        <p className="eyebrow eyebrow-blue">
+          {isAr ? 'عن هذا المسار' : 'ABOUT THIS PATHWAY'}
+        </p>
+        <div>
+          <h2>
+            {isAr ? (
+              <>
+                مسار تعليمي متدرّج
+                <br />
+                يرافق الطالب خطوة بخطوة.
+              </>
+            ) : (
+              <>
+                A stepped pathway
+                <br />
+                that walks with the student.
+              </>
+            )}
+          </h2>
+          <p className="intro-copy">
+            {isAr
+              ? 'برنامج Tech Makers هو المسار التعليمي المتدرّج في TKA-Egypt للأطفال والناشئين من سن 8 إلى 16 سنة، صُمم ليرافق الطالب خطوة بخطوة من الأساسيات إلى بناء المشاريع والتخصصات المتقدمة مستقبلًا. ويقوم البرنامج على التعلم التفاعلي، والمشاريع العملية، وتنمية التفكير الإبداعي، وبناء الثقة والمهارات المستقبلية.'
+              : 'Tech Makers is the stepped learning pathway at TKA-Egypt for children and teens aged 8 to 16. It is designed to walk with the student step by step, from the fundamentals to building projects and advanced specializations later on. The program rests on interactive learning, hands-on projects, creative thinking, and building confidence and future skills.'}
+          </p>
+          <p className="intro-copy">
+            {isAr
+              ? 'لأننا لا نعلّم الطفل لغة برمجة فقط، بل نبني لديه عقلية تقنية متكاملة: التفكير المنطقي، وحل المشكلات، والإبداع، والثقة بالنفس، ومهارات التواصل، والاستخدام الذكي والمسؤول للذكاء الاصطناعي.'
+              : 'We do not just teach a programming language. We build a complete technical mindset: logical thinking, problem-solving, creativity, self-confidence, communication skills, and smart, responsible use of AI.'}
+          </p>
+          <Link className="inline-link" to={href('/programs')}>
+            {isAr ? 'العودة إلى كل البرامج' : 'Back to all programs'} <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* The problem it addresses */}
+      <section className="section wrap program-detail">
+        <p className="eyebrow eyebrow-blue">
+          {isAr ? 'المشكلة التي يعالجها البرنامج' : 'THE PROBLEM IT ADDRESSES'}
+        </p>
+        <div>
+          <h2>
+            {isAr ? (
+              <>
+                من مستخدم للتكنولوجيا
+                <br />
+                إلى صانع ومبتكر لها.
+              </>
+            ) : (
+              <>
+                From a technology user
+                <br />
+                into a maker of it.
+              </>
+            )}
+          </h2>
+          <p className="intro-copy">
+            {isAr
+              ? 'مع التطور السريع في التكنولوجيا والذكاء الاصطناعي، أصبح أغلب الأطفال يستخدمون التكنولوجيا يوميًا، لكن دون فهم حقيقي لطريقة عملها. كثير منهم يقضون ساعات طويلة في الألعاب ومشاهدة المحتوى والاستخدام العشوائي، دون تطوير مهارات حقيقية تساعدهم في المستقبل.'
+              : 'As technology and AI move fast, most children now use technology daily, yet without truly understanding how it works. Many spend long hours on games, content, and random use, without building real skills for the future.'}
+          </p>
+        </div>
+      </section>
+      {valuesGrid(problemItems)}
+
+      {/* What sets the program apart */}
+      <section className="section program-section">
+        <div className="wrap section-heading">
+          <div>
+            <p className="eyebrow eyebrow-blue">
+              {isAr ? 'ما الذي يميز البرنامج؟' : 'WHAT SETS IT APART'}
+            </p>
+            <h2>{isAr ? 'سبعة أسس نبني عليها.' : 'Seven foundations we build on.'}</h2>
+          </div>
+        </div>
+        {valuesGrid(featureItems)}
+      </section>
+
+      {/* Impact on the student */}
+      <section className="section wrap program-detail">
+        <p className="eyebrow eyebrow-blue">
+          {isAr ? 'تأثير البرنامج على الطالب' : 'IMPACT ON THE STUDENT'}
+        </p>
+        <div>
+          <h2>
+            {isAr ? (
+              <>
+                مهارات تظهر
+                <br />
+                داخل الحصة وخارجها.
+              </>
+            ) : (
+              <>
+                Skills that show up
+                <br />
+                in class and beyond.
+              </>
+            )}
+          </h2>
+          <p className="intro-copy">
+            {isAr
+              ? 'والأهم أن الطالب يبدأ في الشعور بقدرته على الابتكار والتفكير وصناعة شيء خاص به، بدلًا من مجرد استهلاك التكنولوجيا.'
+              : 'Above all, the student starts to feel able to invent, to think, and to make something of his own, instead of merely consuming technology.'}
+          </p>
+        </div>
+      </section>
+      {valuesGrid(impactItems)}
+
+      {/* Age-based tracks: three cards */}
+      <section className="section program-section">
+        <div className="wrap section-heading">
+          <div>
+            <p className="eyebrow eyebrow-blue">
+              {isAr ? 'المسارات العمرية' : 'AGE-BASED TRACKS'}
+            </p>
+            <h2>
+              {isAr
+                ? 'ثلاثة مسارات تعليمية متدرجة.'
+                : 'Three stepped learning tracks.'}
+            </h2>
+          </div>
+        </div>
+        <div className="program-grid wrap">
+          <TechMakersTrackCard
+            mark="8–10"
+            ages={isAr ? '8 – 10 سنوات' : '8 – 10 years'}
+            title={isAr ? 'مسار المستكشفين – Explorers' : 'Explorers'}
+            focus={
+              isAr
+                ? 'أساسيات التفكير الحسابي، البرمجة المرئية، مفاهيم مبسطة للذكاء الاصطناعي، الاستخدام الآمن والمسؤول للتكنولوجيا، ومشاريع صغيرة ممتعة.'
+                : 'Foundations of computational thinking, visual programming, simplified AI concepts, safe and responsible tech use, and small fun projects.'
+            }
+            track="explorers"
+            locale={locale}
+            href={href}
+          />
+          <TechMakersTrackCard
+            mark="11–13"
+            ages={isAr ? '11 – 13 سنة' : '11 – 13 years'}
+            title={isAr ? 'مسار الصنّاع – Builders' : 'Builders'}
+            focus={
+              isAr
+                ? 'الانتقال إلى البرمجة النصية، تنمية مهارات حل المشكلات، بناء تطبيقات وألعاب بسيطة، استخدام أدوات الذكاء الاصطناعي، ومشاريع عملية متدرجة.'
+                : 'Moving into text-based programming, problem-solving skills, building simple apps and games, using AI tools, and graded practical projects.'
+            }
+            track="builders"
+            locale={locale}
+            href={href}
+          />
+          <TechMakersTrackCard
+            mark="14–16"
+            ages={isAr ? '14 – 16 سنة' : '14 – 16 years'}
+            title={isAr ? 'مسار المبتكرين – Innovators' : 'Innovators'}
+            focus={
+              isAr
+                ? 'برمجة أكثر تقدمًا، ذكاء اصطناعي تطبيقي وعلوم بيانات، مشاريع واقعية، بناء سابقة أعمال، والاستعداد للمسابقات والتخصصات المستقبلية.'
+                : 'More advanced programming, applied AI and data science, real-world projects, building a portfolio, and preparation for competitions and future specializations.'
+            }
+            track="innovators"
+            locale={locale}
+            href={href}
+          />
+        </div>
+        <p className="wrap" style={{ color: 'var(--muted)', fontSize: '13px', marginTop: '20px' }}>
+          {isAr
+            ? 'يُحدد قبول الطالب ومساره التعليمي بعد تقييم مبدئي لمستواه المعرفي والإدراكي.'
+            : 'Admission and track placement follow an initial assessment of the student’s knowledge and cognitive level.'}
+        </p>
+      </section>
+
+      {/* Learning methodology */}
+      <section className="section wrap program-detail">
+        <p className="eyebrow eyebrow-blue">
+          {isAr ? 'منهجية التعلم' : 'HOW WE TEACH'}
+        </p>
+        <div>
+          <h2>
+            {isAr ? (
+              <>
+                منهجية واضحة
+                <br />
+                تضع الطالب أولًا.
+              </>
+            ) : (
+              <>
+                A clear methodology,
+                <br />
+                student first.
+              </>
+            )}
+          </h2>
+        </div>
+      </section>
+      {valuesGrid(methodItems)}
+
+      {/* Closing call to action */}
+      <section className="section callout">
+        <div className="wrap callout-inner">
+          <p className="eyebrow">
+            {isAr ? 'الخطوة التالية' : 'NEXT STEP'}
+          </p>
+          <h2>{isAr ? 'جاهز لتبدأ رحلة Tech Makers؟' : 'Ready to start the Tech Makers journey?'}</h2>
+          <Link className="button button-light" to={href('/admissions?program=tech-makers')}>
+            {isAr ? 'ابدأ التسجيل' : 'Start registration'} <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
+    </>
+  );
+}
+
 export function ProgramDetailPage({ programId }: { programId: string }) {
   const { locale, href } = useLocale();
   const program = programs.find((p) => p.id === programId) || programs[0];
+  const isTechMakers = program.id === 'tech-makers';
 
   useEffect(() => {
     document.title = `${program.title[locale]} | TKA Egypt`;
@@ -385,29 +731,39 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
         image={heroTka}
         eyebrow={locale === 'ar' ? 'مسار تعليمي متميز' : 'TKA LEARNING PATHWAY'}
         title={program.title[locale]}
-        copy={program.summary[locale]}
+        copy={
+          isTechMakers
+            ? locale === 'ar'
+              ? 'نبني جيلًا يفهم التكنولوجيا، ويفكّر منطقيًا، ويستخدم الذكاء الاصطناعي بوعي وإبداع.'
+              : 'We build a generation that understands technology, thinks logically, and uses AI with awareness and creativity.'
+            : program.summary[locale]
+        }
         action={{
           href: href(`/admissions?program=${program.id}`),
           label: locale === 'ar' ? 'بدء التسجيل' : 'Start registration',
         }}
       />
 
-      <section className="section wrap program-detail">
-        <p className="eyebrow eyebrow-blue">
-          <span /> {locale === 'ar' ? 'عن هذا المسار' : 'ABOUT THIS PATHWAY'}
-        </p>
-        <div>
-          <h2>{locale === 'ar' ? 'التعلم من خلال الممارسة العملية.' : 'Learning through practice.'}</h2>
-          <p className="intro-copy">
-            {locale === 'ar'
-              ? `يقدم هذا المسار برنامج ${program.title[locale]} وفق منهج تفاعلي حديث. ستُنشر تفاصيل المحتوى والجدول الزمني ومتطلبات الالتحاق عند اعتمادها رسميًا.`
-              : `This page introduces the ${program.title[locale]} pathway. Course content, eligibility, schedules, and other details will be published here when approved by TKA Egypt.`}
+      {isTechMakers ? (
+        <TechMakersContent locale={locale} href={href} />
+      ) : (
+        <section className="section wrap program-detail">
+          <p className="eyebrow eyebrow-blue">
+            <span /> {locale === 'ar' ? 'عن هذا المسار' : 'ABOUT THIS PATHWAY'}
           </p>
-          <Link className="inline-link" to={href('/programs')}>
-            {locale === 'ar' ? 'العودة إلى كل البرامج' : 'Back to all programs'} <span aria-hidden="true">→</span>
-          </Link>
-        </div>
-      </section>
+          <div>
+            <h2>{locale === 'ar' ? 'التعلم من خلال الممارسة العملية.' : 'Learning through practice.'}</h2>
+            <p className="intro-copy">
+              {locale === 'ar'
+                ? `يقدم هذا المسار برنامج ${program.title[locale]} وفق منهج تفاعلي حديث. ستُنشر تفاصيل المحتوى والجدول الزمني ومتطلبات الالتحاق عند اعتمادها رسميًا.`
+                : `This page introduces the ${program.title[locale]} pathway. Course content, eligibility, schedules, and other details will be published here when approved by TKA Egypt.`}
+            </p>
+            <Link className="inline-link" to={href('/programs')}>
+              {locale === 'ar' ? 'العودة إلى كل البرامج' : 'Back to all programs'} <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </section>
+      )}
     </>
   );
 }

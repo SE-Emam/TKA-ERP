@@ -18,10 +18,6 @@
    0. HERO SECTION EMBEDDING (.student-hero-banner)
    -------------------------------------------------------------------------- */
 
-.student-hero-banner {
-  padding-bottom: 0;
-}
-
 .student-hero-desc {
   max-width: 720px;
   margin: 8px 0 26px;
@@ -370,11 +366,6 @@
    ========================================================================== */
 
 @media (max-width: 900px) {
-  .student-hero-banner {
-    padding-top: 135px;
-    padding-bottom: 30px;
-  }
-
   .sp-hero-user-row {
     flex-direction: column;
     align-items: stretch;
@@ -401,15 +392,6 @@
 }
 
 @media (max-width: 700px) {
-  .student-hero-banner {
-    padding-top: 110px;
-    padding-bottom: 24px;
-  }
-
-  .student-hero-banner .wrap {
-    padding-block-start: 0;
-  }
-
   .sp-hero-user-row {
     flex-direction: column;
     align-items: center;
@@ -1675,9 +1657,6 @@
 }
 
 @media (max-width: 700px) {
-  .student-hero-banner {
-    padding-bottom: 24px;
-  }
   .sp-masthead {
     padding: 18px 16px 16px;
   }
@@ -1798,10 +1777,7 @@
 }
 
 @media (max-width: 700px) {
-  /* Hero clearance: prevent any content from touching header/wings */
-  .student-hero-banner .wrap {
-    padding-block-start: 135px;
-  }
+  /* Hero clearance is owned by .role-banner (role-workspaces.css) */
 
   /* Ensure masthead card doesn't overflow horizontally */
   .sp-masthead-hero-card {
@@ -2014,5 +1990,142 @@
   .sp-enrollment-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px 16px;
+  }
+}
+
+/* ==========================================================================
+   STUDENT HERO — TABLET/PHONE PARITY + COLLAPSIBLE CARD DATA
+   (Owner directive 2026-11-04: on tablet (701-900px) the student card data
+   uses exactly the phone design/format; a chevron toggle under the student
+   name opens and closes the card data — it is not always open.
+   Desktop (>=901px) keeps the inline always-visible layout.
+   Presentation-only: scoped to .student-hero-banner so the role-workspace
+   hero (sp-hero-user-data-role) is untouched.)
+   ========================================================================== */
+
+.sp-hero-details-toggle {
+  display: none;
+}
+
+/* Slight user-name size reduction (owner refinement): scoped so it also
+   beats the generic .role-banner h1 clamp that previously inflated the name */
+.student-hero-banner .sp-hero-student-name {
+  font-size: 24px;
+}
+
+@media (max-width: 900px) {
+  /* Phone-like formatting applied to the tablet range as well */
+  .student-hero-banner .sp-hero-user-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+  }
+
+  .student-hero-banner .sp-hero-identity {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .student-hero-banner .sp-hero-identity-info {
+    align-items: center;
+    width: 100%;
+  }
+
+  .student-hero-banner .sp-hero-name-row {
+    justify-content: center;
+  }
+
+  /* Keep the arrow directly beside the name on tight (esp. phone) layouts:
+     row order becomes name -> arrow -> pill (the pill may wrap as a block);
+     full row width keeps every wrapped line properly centered */
+  .student-hero-banner .sp-hero-name-row {
+    width: 100%;
+  }
+
+  .student-hero-banner .sp-hero-role-pill {
+    order: 2;
+  }
+
+  .student-hero-banner .sp-hero-student-name {
+    font-size: 21px;
+  }
+
+  .student-hero-banner .sp-hero-meta-bar {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  .student-hero-banner .sp-hero-meta-dot {
+    display: none;
+  }
+
+  .student-hero-banner .sp-hero-meta-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .student-hero-banner .sp-hero-meta-label {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  .student-hero-banner .sp-hero-meta-val {
+    font-size: 12px;
+  }
+
+  /* Collapsible card data: closed by default under the name-arrow button */
+  .student-hero-banner .sp-hero-details:not(.open) {
+    display: none;
+  }
+
+  /* Chevron arrow beside the student name (inside the name row) */
+  .student-hero-banner .sp-hero-details-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .student-hero-banner .sp-hero-details-toggle:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .student-hero-banner .sp-hero-arrow {
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid currentColor;
+    transition: transform 0.2s ease;
+  }
+
+  .student-hero-banner .sp-hero-details-toggle.open .sp-hero-arrow {
+    transform: rotate(180deg);
+  }
+}
+
+@media (max-width: 700px) {
+  .student-hero-banner .sp-hero-student-name {
+    font-size: 19px;
   }
 }

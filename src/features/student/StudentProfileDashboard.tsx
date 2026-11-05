@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
@@ -96,7 +97,7 @@ function readNotificationMessage(payload: Record<string, unknown>, locale: strin
 }
 
 export function StudentProfileDashboard() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const { locale, dir, href, t } = useLocale();
   const isAr = locale === 'ar';
 
@@ -135,10 +136,20 @@ export function StudentProfileDashboard() {
   // UI surfaces
   const [notifOpen, setNotifOpen] = useState<boolean>(false);
   const [avatarOpen, setAvatarOpen] = useState<boolean>(false);
+  // Presentation-only toggle for the collapsed student hero card data
+  // (tablet & phone). Default closed — the card data is not always open.
+  const [heroDetailsOpen, setHeroDetailsOpen] = useState<boolean>(false);
   const [avatarSrc, setAvatarSrc] = useState<string | null>(() => readLocalAvatar(user?.id));
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const notifPanelRef = useRef<HTMLDivElement | null>(null);
   const notifButtonRef = useRef<HTMLButtonElement | null>(null);
+  const notifMobilePanelRef = useRef<HTMLDivElement | null>(null);
+  const notifMobileButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [headerActionsEl, setHeaderActionsEl] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setHeaderActionsEl(document.getElementById('header-mobile-actions'));
+  }, []);
 
   // Live-join confirmation toast (kept: opening a real Jitsi room is outward action)
   const [liveJoinedMessage, setLiveJoinedMessage] = useState<string | null>(null);
@@ -421,8 +432,14 @@ export function StudentProfileDashboard() {
 
     function onDocClick(e: MouseEvent) {
       const target = e.target as Node;
-      if (notifPanelRef.current && !notifPanelRef.current.contains(target) &&
-          notifButtonRef.current && !notifButtonRef.current.contains(target)) {
+      const insideDesktop =
+        (notifPanelRef.current && notifPanelRef.current.contains(target)) ||
+        (notifButtonRef.current && notifButtonRef.current.contains(target));
+      const insideMobile =
+        (notifMobilePanelRef.current && notifMobilePanelRef.current.contains(target)) ||
+        (notifMobileButtonRef.current && notifMobileButtonRef.current.contains(target));
+
+      if (!insideDesktop && !insideMobile) {
         setNotifOpen(false);
       }
     }
@@ -514,9 +531,26 @@ export function StudentProfileDashboard() {
                   <span className="sp-hero-role-pill">
                     {isAr ? 'طالب مقيد' : 'Enrolled Student'}
                   </span>
+                  {/* Collapsed-layout toggle (<=900px only; hidden on desktop by CSS):
+                      a chevron arrow BESIDE the student name (owner refinement)
+                      that opens/closes the card data. Presentation-only state. */}
+                  <button
+                    type="button"
+                    className={`sp-hero-details-toggle${heroDetailsOpen ? ' open' : ''}`}
+                    aria-expanded={heroDetailsOpen}
+                    aria-controls="sp-hero-card-data"
+                    aria-label={isAr ? 'بيانات البطاقة' : 'Card details'}
+                    title={isAr ? 'بيانات البطاقة' : 'Card details'}
+                    onClick={() => setHeroDetailsOpen((open) => !open)}
+                  >
+                    <span className="sp-hero-arrow" aria-hidden="true" />
+                  </button>
                 </div>
 
-                <div className="sp-hero-meta-bar">
+                <div
+                  className={`sp-hero-meta-bar sp-hero-details${heroDetailsOpen ? ' open' : ''}`}
+                  id="sp-hero-card-data"
+                >
                   <div className="sp-hero-meta-item">
                     <span className="sp-hero-meta-label">{isAr ? 'الرقم الأكاديمي:' : 'Academic ID:'}</span>
                     <span className="sp-hero-meta-val sp-hero-doc-tag" dir="ltr">{academicCode}</span>
@@ -592,16 +626,6 @@ export function StudentProfileDashboard() {
                 >
                   <IconSettings width="16" height="16" />
                   <span>{isAr ? 'الإعدادات' : 'Settings'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="sp-hero-util-btn sp-hero-util-btn-danger"
-                  onClick={() => signOut()}
-                  aria-label={isAr ? 'تسجيل الخروج من الحساب' : 'Sign Out'}
-                >
-                  <IconLogout width="16" height="16" />
-                  <span>{isAr ? 'خروج' : 'Sign Out'}</span>
                 </button>
               </div>
 
@@ -1320,6 +1344,95 @@ export function StudentProfileDashboard() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
       />
+
+      {headerActionsEl &&
+        createPortal(
+          <>
+            <div className="header-mobile-notif-wrap">
+              <button
+                ref={notifMobileButtonRef}
+                type="button"
+                className="header-mobile-btn"
+                onClick={() => setNotifOpen((open) => !open)}
+                aria-expanded={notifOpen}
+                aria-haspopup="dialog"
+                aria-label={isAr ? 'سجل الإشعارات' : 'Notifications Log'}
+                title={isAr ? 'الإشعارات' : 'Notifications'}
+              >
+                <IconBell width="18" height="18" />
+                {notifications.length > 0 && (
+                  <span className="header-mobile-badge">{notifications.length}</span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div
+                  className="header-notifications-dropdown"
+                  role="dialog"
+                  aria-label={isAr ? 'سجل الإشعارات' : 'Notifications Log'}
+                  ref={notifMobilePanelRef}
+                >
+                  <div className="sp-notifications-head">
+                    <h4>{isAr ? 'سجل الإشعارات الرسمي' : 'Official Notifications Log'}</h4>
+                    <button
+                      type="button"
+                      className="sp-modal-close"
+                      onClick={() => setNotifOpen(false)}
+                      aria-label={isAr ? 'إغلاق سجل الإشعارات' : 'Close notifications'}
+                    >
+                      <IconX width="16" height="16" />
+                    </button>
+                  </div>
+                  <div className="sp-notifications-list">
+                    {notifications.length === 0 ? (
+                      <p className="sp-records-empty">
+                        {isAr
+                          ? 'لا توجد إشعارات مسجلة لحسابك حتى الآن.'
+                          : 'No notifications logged yet.'}
+                      </p>
+                    ) : (
+                      notifications.map((n) => {
+                        const message = readNotificationMessage(n.payload, locale);
+                        return (
+                          <article className="sp-notification-item" key={n.id}>
+                            <span className="sp-notification-type">
+                              {translateNotificationType(n.notificationType, locale)}
+                            </span>
+                            {message && <span className="sp-notification-msg">{message}</span>}
+                            <span className="sp-notification-date">
+                              {fmtDate(n.createdAt)}
+                              {' • '}
+                              {n.deliveryStatus === 'sent'
+                                ? (isAr ? 'تم التسليم' : 'Delivered')
+                                : n.deliveryStatus === 'failed'
+                                  ? (isAr ? 'فشل التسليم' : 'Delivery failed')
+                                  : (isAr ? 'بانتظار التسليم' : 'Queued')}
+                            </span>
+                          </article>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="header-mobile-btn"
+              onClick={() => {
+                setSettingsOpen(true);
+                setNotifOpen(false);
+              }}
+              aria-haspopup="dialog"
+              aria-label={isAr ? 'إعدادات الحساب النشط' : 'Account Settings'}
+              title={isAr ? 'الإعدادات' : 'Settings'}
+            >
+              <IconSettings width="18" height="18" />
+            </button>
+          </>,
+          headerActionsEl,
+        )}
 
       {dataLoading && (
         <p style={{ margin: '18px 0 0', fontSize: 12, color: 'var(--muted)' }}>

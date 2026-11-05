@@ -14,7 +14,12 @@ import { ui } from '../i18n/ui';
 import { HomePage } from '../pages/HomePage';
 import { AboutPage } from '../pages/AboutPage';
 import { authenticatedRoutes, programRoutes, publicRoutes } from './routeRegistry';
+import { programs } from './publicPages';
 import '../i18n/language-switcher.css';
+import '../styles/header-responsive.css';
+import '../styles/workspace-footer.css';
+import '../styles/workspace-header.css';
+import { IconGlobe, IconLogout } from '../features/student/icons';
 
 /**
  * WP-5 §4 — Canonical /dashboard routing decision (28-architect-work-order-ui-remediation.md):
@@ -101,6 +106,8 @@ function AppShell() {
     return `/${next}${appPath}`;
   };
 
+  const nextLocale = locale === 'ar' ? 'en' : 'ar';
+
   const getWorkspacePath = getWorkspacePathForRole;
 
   return (
@@ -128,6 +135,7 @@ function AppShell() {
             <Link className="brand" to={href('/')} aria-label={tr(ui.brandHome)}>
               <img src={logo} alt="TKA Egypt" />
             </Link>
+          <div id="header-mobile-actions" className="header-mobile-actions" />
           <button
             ref={menuButtonRef}
             className="menu-toggle"
@@ -164,33 +172,89 @@ function AppShell() {
                 {tr(ui.programs)} <span aria-hidden="true">⌄</span>
               </button>
               <div className="dropdown-panel" id="programs-menu">
-                <a href="/web/programs.html">{tr(ui.allPrograms)}</a>
-                {programRoutes.map((route) => (
-                  <a key={route.path} href={`/web${route.path}.html`} onClick={closeNavigation}>{route.label}</a>
-                ))}
+                <Link to={href('/programs')} onClick={closeNavigation}>{tr(ui.allPrograms)}</Link>
+                {programRoutes.map((route) => {
+                  const program = programs.find((p) => `/${p.id}` === route.path);
+                  // Owner directive (Nov 2026): Arabic dropdown labels for the
+                  // programs nav — presentation-only map; English stays as-is
+                  // (route.label). Programs without a custom label fall back to
+                  // their reference Arabic title.
+                  const navLabelAr =
+                    program &&
+                    {
+                      'tech-makers': 'تك ميكرز',
+                      'techno-math': 'تكنو ماث',
+                      'tech-english': 'لغة إنجليزية تكنولوجية',
+                      'free-courses': 'دورات مجانية',
+                      'digitalization': 'التحول الرقمي',
+                    }[program.id];
+                  const label = locale === 'ar' && program ? navLabelAr ?? program.title.ar : route.label;
+                  return (
+                    <Link key={route.path} to={href(route.path)} onClick={closeNavigation}>
+                      {label}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
             <Link className="nav-link" to={href('/admissions')} onClick={closeNavigation}>{tr(ui.admissions)}</Link>
             <Link className="nav-link" to={href('/certificate')} onClick={closeNavigation}>{tr(ui.certificate)}</Link>
+            {/* Responsive-only account link: rendered as a plain anchor-style link INSIDE
+                the hamburger panel on collapsed layouts (<=900px); static hidden on desktop
+                where the single account control stays the .login-button element (WP-5 §3).
+                Pure JSX addition — sign-in redirection and role routing are untouched. */}
+            <Link
+              className="nav-link nav-account-link"
+              to={user ? href(getWorkspacePath(userRole)) : href('/login')}
+              onClick={closeNavigation}
+            >
+              {user ? (locale === 'ar' ? 'حسابي' : 'My Account') : tr(ui.login)}
+            </Link>
+            <Link
+              className="nav-link nav-lang-link"
+              to={languageTarget(nextLocale)}
+              onClick={() => {
+                rememberLocale(nextLocale);
+                closeNavigation();
+              }}
+              aria-label={locale === 'ar' ? 'التحويل إلى الإنجليزية' : 'Switch to Arabic'}
+            >
+              <span>{locale === 'ar' ? 'English' : 'العربية'}</span>
+              <IconGlobe width={16} height={16} />
+            </Link>
           </nav>
 
           {/* WP-5 §3 — single unified header access element (architect decision):
               unauthenticated → exactly one «تسجيل الدخول» link to /login;
               authenticated → exactly one «حسابي» link to the user's role workspace.
-              No duplicate secondary workspace button is rendered next to it. */}
-          {user ? (
+              Accompanied by a transparent background language toggle icon. */}
+          <div className="header-actions">
             <Link
-              className="login-button"
-              to={href(getWorkspacePath(userRole))}
-              onClick={closeNavigation}
+              className="header-lang-btn"
+              to={languageTarget(nextLocale)}
+              onClick={() => {
+                rememberLocale(nextLocale);
+                closeNavigation();
+              }}
+              aria-label={locale === 'ar' ? 'التحويل إلى الإنجليزية' : 'Switch to Arabic'}
+              title={locale === 'ar' ? 'English' : 'العربية'}
             >
-              {locale === 'ar' ? 'حسابي' : 'My Account'}
+              <IconGlobe width={18} height={18} />
             </Link>
-          ) : (
-            <Link className="login-button" to={href('/login')} onClick={closeNavigation}>
-              {tr(ui.login)}
-            </Link>
-          )}
+            {user ? (
+              <Link
+                className="login-button"
+                to={href(getWorkspacePath(userRole))}
+                onClick={closeNavigation}
+              >
+                {locale === 'ar' ? 'حسابي' : 'My Account'}
+              </Link>
+            ) : (
+              <Link className="login-button" to={href('/login')} onClick={closeNavigation}>
+                {tr(ui.login)}
+              </Link>
+            )}
+          </div>
           <img className="header-wing wing-left" src={headerWingWhite} alt="" aria-hidden="true" />
           <img className="header-wing wing-right" src={headerWingWhite} alt="" aria-hidden="true" />
         </div>
@@ -255,67 +319,34 @@ function AppShell() {
         </Routes>
       </main>
 
-      <div className="home-footer-frame">
-        <footer className="site-footer">
-          <div className="wrap footer-main">
-            <div className="footer-brand">
+      <div className="home-footer-frame home-footer-frame--compact">
+        <footer className="site-footer site-footer--compact">
+          <div className="wrap footer-compact-main">
+            <div className="footer-compact-brand">
               <Link to={href('/')} aria-label={tr(ui.brandHome)} onClick={closeNavigation}>
                 <img src={footerLogo} alt="TKA Egypt" />
               </Link>
-              <p>{tr(ui.tagline)}</p>
             </div>
-            <div className="footer-links">
-              <div>
-                <p className="footer-label">{tr(ui.explore)}</p>
-                <Link to={href('/')} onClick={closeNavigation}>{tr(ui.home)}</Link>
-                <Link to={href('/about')} onClick={closeNavigation}>{tr(ui.about)}</Link>
-                <a href="/web/programs.html">{tr(ui.programs)}</a>
-              </div>
-              <div>
-                <p className="footer-label">{tr(ui.quickLinks)}</p>
-                <Link to={href('/admissions')} onClick={closeNavigation}>{tr(ui.admissions)}</Link>
-                <Link to={href('/certificate')} onClick={closeNavigation}>{tr(ui.certificate)}</Link>
-                {user ? (
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    style={{
-                      background: 'none',
-                      border: 0,
-                      padding: 0,
-                      color: 'inherit',
-                      font: 'inherit',
-                      cursor: 'pointer',
-                      textAlign: 'start',
-                    }}
-                  >
-                    {locale === 'ar' ? 'تسجيل الخروج' : 'Logout'}
-                  </button>
-                ) : (
-                  <Link to={href('/login')} onClick={closeNavigation}>{tr(ui.login)}</Link>
-                )}
-              </div>
+            <div className="footer-compact-actions">
+              {user ? (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="footer-compact-logout"
+                  aria-label={locale === 'ar' ? 'تسجيل الخروج' : 'Logout'}
+                >
+                  <IconLogout width={16} height={16} />
+                  <span>{locale === 'ar' ? 'تسجيل الخروج' : 'Logout'}</span>
+                </button>
+              ) : (
+                <Link to={href('/login')} onClick={closeNavigation} className="footer-compact-logout">
+                  {tr(ui.login)}
+                </Link>
+              )}
             </div>
           </div>
-          <div className="wrap footer-bottom">
-            <span>© {new Date().getFullYear()} TKA Egypt</span>
-            <span>{tr(ui.tagline)}</span>
-            <nav className="footer-language" aria-label={tr(ui.language)}>
-              {LOCALES.map((next) => (
-                next === locale ? (
-                  <span key={next} aria-current="true">{next === 'ar' ? tr(ui.swatchArabic) : tr(ui.swatchEnglish)}</span>
-                ) : (
-                  <Link
-                    key={next}
-                    to={languageTarget(next)}
-                    onClick={() => rememberLocale(next)}
-                  >
-                    {next === 'ar' ? tr(ui.swatchArabic) : tr(ui.swatchEnglish)}
-                  </Link>
-                )
-              ))}
-            </nav>
-            <a href="/web/privacy.html">{tr(ui.privacy)}</a>
+          <div className="wrap footer-compact-bottom">
+            <span dir="ltr">© {new Date().getFullYear()} TKA Egypt</span>
           </div>
         </footer>
       </div>

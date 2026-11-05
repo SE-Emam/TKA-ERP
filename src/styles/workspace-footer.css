@@ -1,0 +1,146 @@
+/* ==========================================================================
+   TKA Egypt — Compact Workspace Footer
+   Applied to all administrative and user workspaces (/admin, /student, etc.)
+   ========================================================================== */
+
+.home-footer-frame--compact {
+  padding: 8px 10px 0;
+}
+
+.site-footer--compact {
+  padding: 16px 0 10px;
+}
+
+.footer-compact-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+}
+
+.footer-compact-brand {
+  display: flex;
+  align-items: center;
+}
+
+.footer-compact-brand a {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.footer-compact-brand img {
+  width: 82px;
+  height: auto;
+  display: block;
+}
+
+.footer-compact-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.footer-compact-lang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.footer-compact-lang:hover,
+.footer-compact-lang:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--gold, #feb700);
+  border-color: rgba(254, 183, 0, 0.4);
+}
+
+.footer-compact-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.footer-compact-logout:hover,
+.footer-compact-logout:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.footer-compact-bottom {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  color: #d5dbe8;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+/* Three standard breakpoints (AGENTS.md):
+   <= 700px (mobile)
+   701px - 900px (tablet)
+   > 900px (desktop)
+*/
+@media (max-width: 700px) {
+  .home-footer-frame--compact {
+    padding: 6px 6px 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .site-footer--compact {
+    padding: 12px 0 8px;
+  }
+
+  .footer-compact-main {
+    padding-bottom: 8px;
+    gap: 10px;
+  }
+
+  .footer-compact-brand img {
+    width: 70px;
+  }
+
+  .footer-compact-actions {
+    gap: 8px;
+  }
+
+  .footer-compact-logout {
+    padding: 5px 10px;
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .footer-compact-lang {
+    width: 32px;
+    height: 32px;
+  }
+
+  .footer-compact-bottom {
+    padding-top: 6px;
+    font-size: 10px;
+  }
+}

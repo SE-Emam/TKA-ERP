@@ -25,6 +25,32 @@ export default defineConfig({
       },
     },
     {
+      name: 'inject-header-responsive-contract',
+      transformIndexHtml(html, context) {
+        if (!context.path.startsWith('/web/')) return html;
+
+        // Owner directive 2026-11-04: the hamburger header contract applies
+        // to all pages. Injected as presentation-only additions so the
+        // protected files (web/*.html, web/styles.css, web/pages.js)
+        // stay untouched — see public/web/header-responsive[css|-bridge.js].
+        return {
+          html,
+          tags: [
+            {
+              tag: 'link',
+              attrs: { rel: 'stylesheet', href: '/web/header-responsive.css' },
+              injectTo: 'head',
+            },
+            {
+              tag: 'script',
+              attrs: { type: 'module', src: '/web/header-bridge.js' },
+              injectTo: 'head',
+            },
+          ],
+        };
+      },
+    },
+    {
       name: 'emit-original-web-assets',
       async generateBundle() {
         const assetsDirectory = resolve(projectRoot, 'web/assets');
