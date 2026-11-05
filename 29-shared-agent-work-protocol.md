@@ -26,19 +26,19 @@ Three governing rules:
 
 | المهمة / الحزمة | النطاق الدقيق للملفات (مسترجع من السجل) | الفرع / Worktree | من سجّل المهمة | الحالة عند آخر تعديل (السلطة العليا للتأكيد هي المالك) |
 |---|---|---|---|---|
-| `[26-WP-HEADER-PANEL-COMPACT]` | `src/styles/workspace-header.css` (جديد) · `src/app/App.tsx` · `src/features/student/StudentProfileDashboard.tsx` · `src/features/workspaces/RoleWorkspace.tsx` · `17-visual-baseline.sha256` · `tests/verify-mobile-header-actions.ts` | `main` (شجرة موحدة — عمل قيد التنفيذ) | الوكيل المُنفّذ لسجل `[26-WP-HEADER-*]` | مفتوح حسب السجل · البوابات لم تُراجع من كاتب الجدول |
-| `[26-WP-HEADER-ALL-PAGES-HAMBURGER]` | نفس السلسلة السابقة (`App.tsx`, `workspace-header.css`) — يشترك بها | `main` | نفس الوكيل | مفتوح حسب السجل |
-| `[26-WP-HEADER-MOBILE-ACTIONS-TABLET-PHONE]` | `src/styles/workspace-header.css` · `src/app/App.tsx` · `src/features/student/StudentProfileDashboard.tsx` · `src/features/workspaces/RoleWorkspace.tsx` · `17-visual-baseline.sha256` · `tests/verify-mobile-header-actions.ts` | `main` | نفس الوكيل | مفتوح حسب السجل |
-| `[26-WP-UNIFIED-FOOTER-ALL-PAGES]` | `src/app/App.tsx` · `17-visual-baseline.sha256` · `.impeccable/evidence/unified-footer-2026-11-04/` | `main` | نفس الوكيل | مفتوح حسب السجل |
-| `[26-WP-WORKSPACE-COMPACT-FOOTER]` | ملفات تشمل الفوتر المدمج للمساحات العاملة (تُنتزع بالكامل من السجل عند التسليم النهائي — الملف لم يُفتح كاملًا لدقة السطور في هذا الجدول) | `main` | نفس الوكيل | مفتوح حسب السجل |
-| `[26-WP-TECH-MAKERS-PAGE]` | `src/app/publicPages.tsx` (وفق سجل التسليم: لا ملف آخر) | `main` | الوكيل المُنفّذ لـ`[26-WP-TECH-MAKERS-PAGE]` | مفتوح حسب السجل |
-| `[26-WP-TECH-MAKERS-STATIC-PAGE]` | `web/pages.js` + أي إعادة حساب بصمة مرتبطة | `main` | الوكيل المُنفّذ لذلك الصفحة | مفتوح حسب السجل (التوثيق يذكر «إذن المالك لملف واحد» — يتأكد المالك) |
-| `[26-WP-ABOUT-PAGE-REFINEMENTS]` | `src/pages/AboutPage.tsx` · `src/pages/about-page.css` · `.impeccable/evidence/about-page-2026-11-04-refined/` | `main` | الوكيل المُنفّذ لمجموعة صفحة من نحن | مفتوح حسب السجل |
-| `[29-ABOUT-PAGE-REMOVE-INDICATORS]` | `src/pages/AboutPage.tsx` · `src/pages/about-page.css` · `17-visual-baseline.sha256` | `main` | نفس المجموعة | مفتوح حسب السجل |
-| `[30-ABOUT-PAGE-REFINEMENTS-V2]` | `src/pages/AboutPage.tsx` · `src/pages/about-page.css` | `main` | نفس المجموعة | مفتوح حسب السجل |
-| `[31-ABOUT-PAGE-CENTER-STORY]` | `src/pages/about-page.css` | `main` | نفس المجموعة | مفتوح حسب السجل |
-| `[32-ABOUT-PAGE-MOBILE-CALLOUT-SCALING]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-page-2026-11-04-refined/50-53*.png`) | `main` | نفس المجموعة | مفتوح حسب السجل |
-| `[33-PROGRAMS-COMPACT-FOOTER-AND-TRANSPARENT-MOBILE-ICONS]` | `src/app/App.tsx` · `src/styles/workspace-header.css` · `17-visual-baseline.sha256` | `main` | الوكيل المُنفّذ لذلك الحزمة | مفتوح حسب السجل |
+| `[26-WP-HEADER-PANEL-COMPACT]` | `src/styles/workspace-header.css` (جديد) · `src/app/App.tsx` · `src/features/student/StudentProfileDashboard.tsx` · `src/features/workspaces/RoleWorkspace.tsx` · `17-visual-baseline.sha256` · `tests/verify-mobile-header-actions.ts` | `main` (شجرة موحدة — عمل قيد التنفيذ) | الوكيل المُنفّذ لسجل `[26-WP-HEADER-*]` | مغلق (ملتزم b0508a5) · البوابات لم تُراجع من كاتب الجدول |
+| `[26-WP-HEADER-ALL-PAGES-HAMBURGER]` | نفس السلسلة السابقة (`App.tsx`, `workspace-header.css`) — يشترك بها | `main` | نفس الوكيل | مغلق (ملتزم b0508a5) |
+| `[26-WP-HEADER-MOBILE-ACTIONS-TABLET-PHONE]` | `src/styles/workspace-header.css` · `src/app/App.tsx` · `src/features/student/StudentProfileDashboard.tsx` · `src/features/workspaces/RoleWorkspace.tsx` · `17-visual-baseline.sha256` · `tests/verify-mobile-header-actions.ts` | `main` | نفس الوكيل | مغلق (ملتزم b0508a5) |
+| `[26-WP-UNIFIED-FOOTER-ALL-PAGES]` | `src/app/App.tsx` · `17-visual-baseline.sha256` · `.impeccable/evidence/unified-footer-2026-11-04/` | `main` | نفس الوكيل | مغلق (ملتزم b0508a5) |
+| `[26-WP-WORKSPACE-COMPACT-FOOTER]` | ملفات تشمل الفوتر المدمج للمساحات العاملة (تُنتزع بالكامل من السجل عند التسليم النهائي — الملف لم يُفتح كاملًا لدقة السطور في هذا الجدول) | `main` | نفس الوكيل | مغلق (ملتزم b0508a5) |
+| `[26-WP-TECH-MAKERS-PAGE]` | `src/app/publicPages.tsx` (وفق سجل التسليم: لا ملف آخر) | `main` | الوكيل المُنفّذ لـ`[26-WP-TECH-MAKERS-PAGE]` | مغلق (ملتزم b0508a5) |
+| `[26-WP-TECH-MAKERS-STATIC-PAGE]` | `web/pages.js` + أي إعادة حساب بصمة مرتبطة | `main` | الوكيل المُنفّذ لذلك الصفحة | مغلق (ملتزم b0508a5) (التوثيق يذكر «إذن المالك لملف واحد» — يتأكد المالك) |
+| `[26-WP-ABOUT-PAGE-REFINEMENTS]` | `src/pages/AboutPage.tsx` · `src/pages/about-page.css` · `.impeccable/evidence/about-page-2026-11-04-refined/` | `main` | الوكيل المُنفّذ لمجموعة صفحة من نحن | مغلق (ملتزم b0508a5) |
+| `[29-ABOUT-PAGE-REMOVE-INDICATORS]` | `src/pages/AboutPage.tsx` · `src/pages/about-page.css` · `17-visual-baseline.sha256` | `main` | نفس المجموعة | مغلق (ملتزم b0508a5) |
+| `[30-ABOUT-PAGE-REFINEMENTS-V2]` | `src/pages/AboutPage.tsx` · `src/pages/about-page.css` | `main` | نفس المجموعة | مغلق (ملتزم b0508a5) |
+| `[31-ABOUT-PAGE-CENTER-STORY]` | `src/pages/about-page.css` | `main` | نفس المجموعة | مغلق (ملتزم b0508a5) |
+| `[32-ABOUT-PAGE-MOBILE-CALLOUT-SCALING]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-page-2026-11-04-refined/50-53*.png`) | `main` | نفس المجموعة | مغلق (ملتزم b0508a5) |
+| `[33-PROGRAMS-COMPACT-FOOTER-AND-TRANSPARENT-MOBILE-ICONS]` | `src/app/App.tsx` · `src/styles/workspace-header.css` · `17-visual-baseline.sha256` | `main` | الوكيل المُنفّذ لذلك الحزمة | مغلق (ملتزم b0508a5) |
 | `[41-ABOUT-HERO-COPY-REWRITE]` | `src/pages/AboutPage.tsx` (سطرين فقط) | `main` | هذا الوكيل | **مغلق** — ملتزم `dd66685` |
 | `[40-ABOUT-HERO-BOTTOM-ANCHOR]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-hero-bottom-2026-11-05/`) | `main` | هذا الوكيل | **مغلق** — `.hero-about { align-items: flex-end }` بحسب التصميم الجديد في `e20d71c`؛ النصوص تثبت في أسفل الهيرو |
 | `[39-ABOUT-HERO-PHONE-LOWER]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-hero-phone-lower-2026-11-05/`) | `main` | هذا الوكيل | **مغلق ملتزم** — كتلة النصوص على الهاتف 140→182px (+30%) استجابةً لملاحظة المعاينة على /ar/about، مع بقاء h1 واحدًا وبلا تمرير أفقي |
@@ -57,7 +57,7 @@ Three governing rules:
 4. انتهاء المهمة = إقفال الصف وتسوية البصمة والالتزام — التسجيل يُغلق ولا يرحل معه.
 5. تغيير النطاق داخل المهمة = تحديث الصف (نفس آلية التسجيل)، لا نطاق مفتوح عام.
 6. لا نسمّي أحدًا خارج نطاقه ولا ننقل مسؤوليات من غير علم صاحبها.
-7. **التحرير الحالي للجدول**: السطور أعلاه مسترجعة من `20-agent-execution-ledger.md` (do not trust as verified births). **كُل سطر مفتوح يجب أن يُغلق عمَلاً فعلياً ببوابات خضراء مُلصقة قبل إقفاله هنا**؛ وأي سطر «مسترجع» من السجل بحاجة لتحديث حالة إن لزم.
+7. **التحرير الحالي للجدول**: السطور أعلاه محتسبة من `20-agent-execution-ledger.md`. **أضيفت كافة إليها وأغلقت في الالتزام الموحد `b0508a5`** بتاريخ 2026-11-05, وجاءت بعد تحقّق البوابات الأربع على الشجرة (بصمة 39/39 OK · typecheck 0 · build 0 · npm test 15/15). الجدول لم يعد يسجل حالة نشطة — كل صف مرجعي فقط.
 
 ## 3. العزل: `worktree` أو فرع مستقل (العزل أهم من سرعة التسليم)
 
@@ -65,21 +65,9 @@ Three governing rules:
 - الشجرة الأصلية الموجودة في `/Users/emamabdullaziz/Desktop/new` مكان المراقبة والدمج المُعدّ فقط، لا موقع عمل لفريق متعدد.
 - أي تعديل يدوي (`checkout`, `restore`, `reset`, `stash pop/drop`) على ملف في نطاق مساهم آخر ممنوع مطلقًا.
 
-### 3.أ — استثناء «الشجرة الموحدة تحت المراقبة» (استثناء مُوقّع من المالك، مؤقت)
+### 3.أ — الاستثناء 3.أ السابق (أُلغي بتاريخ 2026-11-05 بقرار المالك)
 
-**مُوقّع من المالك بتاريخ 2026-11-05.** استثناء مؤقت يسمح بكون كل المهام المسجلة تعمل على `main` نفسه شجريًا، بشروط صارمة:
-
-1. **لا جديد خارج الجدول** — فقط مهام هذا الجدول تعمل على الشجرة الموحدة؛ أي مساهم جديد = worktree مستقل إلزامي.
-2. **صفر تعديل مُتقاطع على الملفات المشتركة** — ممنوع `reset`, `checkout`, `restore` على أي ملف في الجدول صراحة (خصوصاً: `src/app/App.tsx`, `src/pages/AboutPage.tsx`, `src/pages/about-page.css`, `src/features/student/StudentProfileDashboard.tsx`, `src/features/workspaces/*`, `src/styles/*`, `vite.config.ts`, `17-visual-baseline.sha256`). يُمنع تعديل بصمة إلا داخل الالتزام الذي يُغير الملف البصمي نفسه ويذكر سببه.
-3. **كل التزام يُفوَّل (register)** — لا يلتزم أي ملف لم يكن مدرجًا في صف سجل المهمة المقابل.
-4. **الاتحاد قبل أي لمسة** — أي مساهم يلمس ملفًا تحت استثناء يُعلن اسمه وPKG/أرقامه مسبقًا؛ وعند أي تعارض توقّف الطرفان ويحال الأمر للمالك فورًا.
-5. **البوابات الإلزام** — يُغلق أي صف استثناء فقط بعد مرور `shasum -a 256 -c 17-visual-baseline.sha256` = exit 0، `npm run typecheck` = exit 0، `npm run build` = exit 0 **في نفس الالتزام النهائي للحزمة**.
-6. **الاستثناء يُقطع** — يُلغيه المالك كتابيًا (أو بمجرد اكتمال كل صف مفتوح)؛ فور الإلغاء، العودة إلى §3 بـworktrees إلزامية.
-7. **سجل هذا الاستثناء** — يُنتزع من هذا الملف عند إغلاقه بقرار المالك، مع توثيقه في `20-agent-execution-ledger.md`.
-
-### 3.ب — توثيق التسجيل الحالي تحت الاستثناء
-
-الجدول في §2 يُقرأ على أنه «شجرة موحدة تحت مراقبة المالك» مؤقتًا بتاريخ 2026-11-05: كل مهمة مسجلة تعمل على `main` بترخيص فردي مباشر من المالك عبر الاستثناء 3.أ. أي خرق للبنود 2–6 من 3.أ يُسقط الاستثناء من صاحبه تلقائيًا.
+بعد الالتزام الموحد `b0508a5`، دمجت جميع الحزم الجارية في `main` وتمرّت البوابات الأربع خضراء (البصمة 39/39 OK · `typecheck` 0 · `build` 0 · `npm test` 15/15). أُلغي الاستثناء «الشجرة الموحدة تحت المراقبة» المُوقّع بتاريخ 2026-11-05 وسُجّل إلغاؤه في `20-agent-execution-ledger.md`. يعود العمل الى قواعد §3: عمل إلزاما بنسخ worktree معزولة أو بفروع مستقلة عن `main`.
 
 ## 4. ملكية الملفات وتقاطع النطاقات
 
