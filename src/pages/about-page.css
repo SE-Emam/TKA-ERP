@@ -657,8 +657,11 @@
    top-center (faces visible) toward a dark lower-text edge (legibility),
    mirrored per language direction. Supersedes the previous horizontal-only veil. */
 @media (min-width: 901px) {
+  .about-page-root .hero.hero-about {
+    align-items: flex-end;
+  }
   .about-page-root .hero .hero-content {
-    padding-block: 158px 62px;
+    padding-block: 0 62px;
   }
 
   /* Arabic RTL — dark diagonal settles bottom-right behind copy */
@@ -687,8 +690,11 @@
 }
 
 @media (max-width: 900px) and (min-width: 701px) {
+  .about-page-root .hero.hero-about {
+    align-items: flex-end;
+  }
   .about-page-root .hero .hero-content {
-    padding-block: 150px 58px;
+    padding-block: 0 58px;
   }
 
   [dir="rtl"] .about-page-root .hero .hero-shade {
@@ -715,8 +721,11 @@
 }
 
 @media (max-width: 700px) {
+  .about-page-root .hero.hero-about {
+    align-items: flex-end;
+  }
   .about-page-root .hero .hero-content {
-    padding-block: 140px 52px;
+    padding-block: 0 52px;
   }
 
   /* Phone (≤700px) — stays close to the previous bottom-weighted vertical veil,
@@ -737,7 +746,8 @@
    Owner preview annotation 2026-11-05 on /ar/about (.hero-content wrap):
    padding-top 140px → 182px (≈ +30%). Tablet/desktop untouched. */
 @media (max-width: 700px) {
-  .about-page-root .hero .hero-content {
-    padding-block: 182px 52px;
-  }
+  /* .about-page-root .hero .hero-content {
+       padding-block: 0 52px;
+     } — superseded by align-items: flex-end above */
+
 }
