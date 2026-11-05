@@ -139,3 +139,8 @@
   font-weight: 700;
   line-height: 1.6;
 }
+
+/* Multi-line validation summary */
+.panel-form .form-message.is-error {
+  white-space: pre-line;
+}

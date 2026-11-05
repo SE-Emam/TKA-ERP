@@ -2213,3 +2213,32 @@
 3. React submit without session ➔ red `role="alert"` notice; zero page errors.
 4. Static mirror (AR desktop/phone, EN desktop): red message `rgb(220, 38, 38)` with class `form-message is-error`, red field border, no horizontal overflow, zero page errors; message disappears once the step's fields are valid.
 5. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK; `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 15/15 PASSED.
+
+### [44-ADMISSIONS-INPUT-VALIDATION] — Owner-specified field rules: name >= 12 chars, age 8–30, phone format, email, 14-digit national ID
+
+**RESULT**
+- Owner directive (Nov 05, 2026): "التحقق من صحه المدخلات، عدد احرف الاسم الثلاثي لا تقل ١٢، السن لا يقل عن ٨ ولا يزيد عن ٣٠، ارقام الهاتف، البريد الالكتروني، الرقم القومي ١٤ رقم".
+- Each rule now blocks progression with a specific red message instead of a generic one:
+  · full name — English letters only, and at least 12 characters (`Ahmed Ali` rejected, `Ahmed Mohamm` accepted);
+  · date of birth — the computed age must be 8–30, and the message states the computed age (`العمر المحسوب: 7` / `31`);
+  · guardian phone and WhatsApp — Egyptian mobile (`010/011/012/015`) or landline, with `+20` / `0020` / `0` prefix;
+  · email — valid address;
+  · national ID — exactly 14 digits.
+- The date picker itself is constrained (`min` = 30 years ago, `max` = 8 years ago) so impossible dates cannot even be selected, and every rule is enforced again in code because a browser attribute is not a guarantee.
+- Submission re-validates all five steps: if an earlier step was edited after being completed, the form jumps back to it and shows its messages instead of sending.
+- Product-brief note: `01-product-brief.md` defers age limits to the academy ("لا نضع حدوداً عمرية … من عندنا"). These 8–30 bounds are therefore recorded as an owner decision, not as an inferred policy, and are isolated in named constants at the top of each implementation so a later policy change is one edit.
+
+**CHANGES**
+1. `src/app/publicPages.tsx`: added `MIN_AGE`/`MAX_AGE`, `NAME_PATTERN`, `PHONE_PATTERN`, `NATIONAL_ID_PATTERN`, `computeAgeFromIso()`, `isoYearsAgo()`; added `fieldErrorMessage()`/`validatePanel()`; `nextStep()` and `handleSubmit()` both use them; input attributes gained `minLength`, `min`/`max`, `pattern` and clearer titles.
+2. `src/pages/admissions-form.css`: `white-space: pre-line` so multiple violations read as separate lines.
+3. `web/pages.js` (protected — single fingerprint recompute): same constants, same `fieldMessage()`/`validatePanel()`, mirrored attributes on the static inputs, and a capture-phase `submit` guard so an invalid earlier step cannot be sent.
+4. `17-visual-baseline.sha256`: one line changed — `web/pages.js` → `ceda00a067670706e2c0fa56fb438cee263367189fe048137d47bc1fa2a790ed`; the other 38 entries are byte-identical.
+5. `.impeccable/evidence/admissions-validation-2026-11-05/`: red-state screenshots for short name, out-of-range age, bad phone, bad email, 13-digit ID (AR and EN).
+
+**VALIDATION** (real runs, Playwright/Chromium — React and static mirror)
+1. Name: `Ahmed Ali` (9) rejected; `Ahmed Mohamm` (12) accepted and the wizard advances.
+2. Age: `2019-11-05` (7) rejected; `2018-11-05` (8) accepted; `1995-11-05` (31) rejected; `1996-11-05` (30) accepted. Static date input reports `min=1996-11-05`, `max=2018-11-05`.
+3. Phone: `01012345678`, `+201012345678`, `00201012345678`, `0223456789` accepted; `12345`, `0101234567`, `0111234567a` rejected with the phone message.
+4. Email: `parent@@example` rejected; `parent@example.com` accepted. National ID: 13 digits rejected; 14 digits accepted.
+5. All messages render red `rgb(220, 38, 38)`; no horizontal overflow at 1440/768/390; zero page errors in both implementations.
+6. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK; `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 15/15 PASSED.

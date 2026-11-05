@@ -8,6 +8,7 @@ import { useAuth } from '../features/auth/AuthProvider';
 import { supabase, isSupabaseConfigured } from '../lib/supabase/client';
 import { StatusPanel } from '../components/shared/StatusPanel';
 import '../pages/admissions-form.css';
+import '../../web/tech-english.css';
 
 export interface ProgramItem {
   id: string;
@@ -653,6 +654,370 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
   );
 }
 
+// Tech English Journey content — mirrors the approved static page (web/pages.js).
+// Owner-approved Nov 2026: one level per view, two-column slide (text: number,
+// goal over a thick rule, blue-icon axes; visual: image + outcome points).
+// Pinned horizontal exploration is JS-enhanced; base stays a native snap strip.
+const TE_ICONS: Record<string, string> = {
+  speak: '<path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-5 4V6z"/>',
+  listen: '<path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/>',
+  read: '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/>',
+  write: '<path d="M3 21l3.5-.9L20 6.6 17.4 4 3.9 17.5 3 21z"/>',
+  vocab: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  briefcase: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+  flag: '<path d="M5 3v18"/><path d="M5 4h11l-2.5 4L16 12H5"/>',
+};
+
+function TeIcon({ name }: { name: string }) {
+  return (
+    <svg
+      className="te-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: TE_ICONS[name] ?? '' }}
+    />
+  );
+}
+
+interface TechEnglishLevel {
+  title: string;
+  goal: string;
+  axes: { icon: string; label: string; text: string }[];
+  outcomes: string[];
+}
+
+function techEnglishLevels(locale: 'ar' | 'en'): TechEnglishLevel[] {
+  const ar = locale === 'ar';
+  return [
+    {
+      title: 'Level 1 — Tech English Starter',
+      goal: ar
+        ? 'الهدف العام: بناء أساس لغوي بسيط يمكّن الطالب من الفهم والتحدث في مواقف يومية وتقنية بسيطة.'
+        : 'General goal: build a simple linguistic foundation enabling the student to understand and speak in simple daily and technical situations.',
+      axes: ar
+        ? [
+            { icon: 'speak', label: 'Speaking', text: 'تقديم النفس، الهوايات، وصف الأشياء، طرح الأسئلة.' },
+            { icon: 'listen', label: 'Listening', text: 'محادثات بسيطة، كلمات أساسية، تدريب النطق.' },
+            { icon: 'read', label: 'Reading', text: 'كلمات وجمل قصيرة تقنية.' },
+            { icon: 'write', label: 'Writing', text: 'جمل بسيطة صحيحة.' },
+            { icon: 'vocab', label: 'المفردات التقنية', text: 'أساسيات التكنولوجيا، مكونات الكمبيوتر، الإنترنت، التطبيقات، الأجهزة.' },
+            { icon: 'flag', label: 'المشروع', text: 'تقديم وصفي قصير عن جهاز أو تطبيق.' },
+          ]
+        : [
+            { icon: 'speak', label: 'Speaking', text: 'Self-introduction, hobbies, describing things, asking and answering.' },
+            { icon: 'listen', label: 'Listening', text: 'Simple conversations, key words, pronunciation training.' },
+            { icon: 'read', label: 'Reading', text: 'Short technical words and sentences.' },
+            { icon: 'write', label: 'Writing', text: 'Simple correct sentences.' },
+            { icon: 'vocab', label: 'Technical vocabulary', text: 'Technology basics, computer components, internet, applications, devices.' },
+            { icon: 'flag', label: 'Project', text: 'A short descriptive presentation of a device or app.' },
+          ],
+      outcomes: ar
+        ? ['يقدم نفسه بثقة', 'يفهم محادثات قصيرة', 'يستخدم مفردات تقنية أساسية', 'يتعامل مع واجهات البرامج بالإنجليزية', 'يبني جملة بسيطة للتواصل']
+        : ['Introduces himself with confidence', 'Understands short conversations', 'Uses basic technical vocabulary', 'Handles software interfaces in English', 'Builds simple sentences for communication'],
+    },
+    {
+      title: 'Level 2 — Tech Explorer',
+      goal: ar
+        ? 'الهدف العام: نقل الطالب من فهم الكلمات إلى التواصل الحقيقي في مواقف يومية وتقنية.'
+        : 'General goal: move the student from understanding words to real communication in daily and technical situations.',
+      axes: ar
+        ? [
+            { icon: 'speak', label: 'Speaking', text: 'التعبير عن الرأي، شرح فكرة، وصف مشكلة، طلب المساعدة.' },
+            { icon: 'listen', label: 'Listening', text: 'فيديوهات قصيرة ومقاطع تقنية مبسطة.' },
+            { icon: 'read', label: 'Reading', text: 'نصوص قصيرة عن التكنولوجيا.' },
+            { icon: 'write', label: 'Writing', text: 'جمل وفقرات قصيرة.' },
+            { icon: 'vocab', label: 'المفردات التقنية', text: 'البرمجة، الذكاء الاصطناعي، الروبوتات، العالم الرقمي.' },
+            { icon: 'flag', label: 'المشروع', text: 'عرض تقديمي قصير لفكرة مشروع تقني.' },
+          ]
+        : [
+            { icon: 'speak', label: 'Speaking', text: 'Expressing opinion, explaining an idea, describing a problem, asking for help.' },
+            { icon: 'listen', label: 'Listening', text: 'Short videos and simplified technical clips.' },
+            { icon: 'read', label: 'Reading', text: 'Short texts about technology.' },
+            { icon: 'write', label: 'Writing', text: 'Short sentences and paragraphs.' },
+            { icon: 'vocab', label: 'Technical vocabulary', text: 'Programming, AI, robotics, the digital world.' },
+            { icon: 'flag', label: 'Project', text: 'A short English presentation of a technical project idea.' },
+          ],
+      outcomes: ar
+        ? ['يتحدث في مواقف يومية بثقة أكبر', 'يشرح فكرة تقنية بسيطة', 'يفهم محتوى تقني مبسطًا', 'يزيد من ثقته أثناء الكلام']
+        : ['Speaks in daily situations with more confidence', 'Explains a simple technical idea', 'Understands simplified technical content', 'Builds confidence while speaking'],
+    },
+    {
+      title: 'Level 3 — Future Tech Communicator',
+      goal: ar
+        ? 'الهدف العام: استخدام الإنجليزية للتعلم والتعاون داخل بيئة تقنية.'
+        : 'General goal: use English to learn and collaborate within a technical environment.',
+      axes: ar
+        ? [
+            { icon: 'speak', label: 'Speaking', text: 'عروض، مناقشات، تواصل داخل فريق.' },
+            { icon: 'listen', label: 'Listening', text: 'محاضرات ومقاطع تعليمية تقنية.' },
+            { icon: 'read', label: 'Reading', text: 'نصوص تعليمية ومقالات تقنية.' },
+            { icon: 'write', label: 'Writing', text: 'وصف مشروع، أفكار، رسائل بسيطة.' },
+            { icon: 'vocab', label: 'المفردات التقنية', text: 'الذكاء الاصطناعي، الأمن السيبراني، تطوير الويب، وظائف المستقبل.' },
+            { icon: 'flag', label: 'المشروع', text: 'عرض تقديمي جماعي لمشروع تقني.' },
+          ]
+        : [
+            { icon: 'speak', label: 'Speaking', text: 'Presentations, discussions, team communication.' },
+            { icon: 'listen', label: 'Listening', text: 'Lectures and simplified technical educational clips.' },
+            { icon: 'read', label: 'Reading', text: 'Educational texts and simplified technical articles.' },
+            { icon: 'write', label: 'Writing', text: 'Project description, ideas, simple messages.' },
+            { icon: 'vocab', label: 'Technical vocabulary', text: 'AI, cybersecurity, web development, future jobs.' },
+            { icon: 'flag', label: 'Project', text: 'A group English presentation of a technical project.' },
+          ],
+      outcomes: ar
+        ? ['يتحدث بطلاقة أفضل', 'يشرح مشاريع تقنية', 'يفهم المحتوى التعليمي الإنجليزي', 'يشارك في نقاشات بسيطة']
+        : ['Speaks with better fluency', 'Explains technical projects', 'Understands English educational content', 'Joins simple discussions'],
+    },
+    {
+      title: 'Level 4 — Tech Professional',
+      goal: ar
+        ? 'الهدف العام: تجهيز الطالب لاستخدام الإنجليزية في الدراسة والمستقبل التقني والمهني.'
+        : 'General goal: prepare the student to use English in study and the technical/professional future.',
+      axes: ar
+        ? [
+            { icon: 'speak', label: 'Speaking', text: 'عروض، مناقشات حل مشكلات، مناظرات.' },
+            { icon: 'listen', label: 'Listening', text: 'محاضرات، مقابلات، محتوى تقني متقدم.' },
+            { icon: 'read', label: 'Reading', text: 'مقالات تقنية، أدوات الذكاء الاصطناعي.' },
+            { icon: 'write', label: 'Writing', text: 'سيرة ذاتية، رسائل بريد، شرح أفكار ومشاريع.' },
+            { icon: 'briefcase', label: 'الإنجليزية المهنية', text: 'مهارات المقابلات، البريد الإلكتروني، السيرة الذاتية.' },
+            { icon: 'flag', label: 'المشروع النهائي', text: 'عرض تقني متكامل (فكرة + مشروع + شرح).' },
+          ]
+        : [
+            { icon: 'speak', label: 'Speaking', text: 'Presentations, problem-solving discussions, debates.' },
+            { icon: 'listen', label: 'Listening', text: 'Lectures, interviews, advanced technical content.' },
+            { icon: 'read', label: 'Reading', text: 'Technical articles, AI tools.' },
+            { icon: 'write', label: 'Writing', text: 'Simple CV, emails, explaining ideas and projects.' },
+            { icon: 'briefcase', label: 'Professional English', text: 'Interview skills, email communication, CV writing.' },
+            { icon: 'flag', label: 'Final project', text: 'An integrated technical presentation (idea + project + explanation).' },
+          ],
+      outcomes: ar
+        ? ['يتحدث بثقة في سياقات مهنية', 'يتعلم من مصادر تقنية أجنبية', 'يفهم مصطلحات البرمجة والذكاء الاصطناعي', 'يقدم أفكاره ومشاريعه بالإنجليزية', 'يمتلك أساسًا قويًا للمستقبل التقني']
+        : ['Speaks with confidence in professional contexts', 'Learns from foreign technical sources', 'Understands programming and AI terminology', 'Presents ideas and projects in English', 'Holds a strong foundation for the technical future'],
+    },
+  ];
+}
+
+function TechEnglishJourney({ locale, levels }: { locale: 'ar' | 'en'; levels: TechEnglishLevel[] }) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const track = section?.querySelector<HTMLElement>('.te-journey-track');
+    const sticky = section?.querySelector<HTMLElement>('.te-pin-sticky');
+    const panels = Array.from(section?.querySelectorAll<HTMLElement>('.te-journey-panel') ?? []);
+    if (!section || !track || !sticky) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const desktop = window.matchMedia('(min-width: 901px)');
+    let reveal: IntersectionObserver | undefined;
+    if (!reduceMotion.matches && 'IntersectionObserver' in window) {
+      panels.forEach((panel) => panel.classList.add('te-pending'));
+      reveal = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('te-arrived');
+          reveal?.unobserve(entry.target);
+        });
+      }, { threshold: 0.2 });
+      panels.forEach((panel) => reveal?.observe(panel));
+    }
+    const stepSize = () => (panels[0] ? panels[0].offsetWidth : 0);
+    const updateTrack = () => {
+      if (!section.classList.contains('te-pinned')) {
+        track.style.transform = '';
+        return;
+      }
+      const total = section.offsetHeight - window.innerHeight;
+      if (total <= 0) return;
+      const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / total));
+      const overflow = track.scrollWidth - sticky.clientWidth;
+      if (overflow <= 0) {
+        track.style.transform = '';
+        return;
+      }
+      const rtl = getComputedStyle(track).direction === 'rtl';
+      track.style.transform = `translateX(${(rtl ? 1 : -1) * progress * overflow}px)`;
+    };
+    const applyPin = () => {
+      const pinned = desktop.matches && !reduceMotion.matches;
+      section.classList.toggle('te-pinned', pinned);
+      if (!pinned) track.style.transform = '';
+      updateTrack();
+    };
+    const onNav = (event: Event) => {
+      const button = (event.currentTarget as HTMLElement);
+      const goingNext = button.dataset.teNav === 'next';
+      if (!section.classList.contains('te-pinned')) {
+        const rtl = getComputedStyle(track).direction === 'rtl';
+        const delta = goingNext === !rtl ? stepSize() : -stepSize();
+        track.scrollBy({ left: delta, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+        return;
+      }
+      const total = section.offsetHeight - window.innerHeight;
+      if (total <= 0) return;
+      const current = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / total));
+      const overflow = track.scrollWidth - sticky.clientWidth;
+      const step = overflow > 0 ? Math.min(1, stepSize() / overflow) : 0.25;
+      const target = Math.min(1, Math.max(0, current + (goingNext ? step : -step)));
+      const top = section.getBoundingClientRect().top + window.scrollY + target * total;
+      window.scrollTo({ top, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    };
+    applyPin();
+    window.addEventListener('scroll', updateTrack, { passive: true });
+    window.addEventListener('resize', applyPin);
+    const navButtons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-te-nav]'));
+    navButtons.forEach((button) => button.addEventListener('click', onNav));
+    return () => {
+      window.removeEventListener('scroll', updateTrack);
+      window.removeEventListener('resize', applyPin);
+      navButtons.forEach((button) => button.removeEventListener('click', onNav));
+      reveal?.disconnect();
+      track.style.transform = '';
+    };
+  }, []);
+
+  const isAr = locale === 'ar';
+  return (
+    <section className="te-journey" ref={sectionRef} aria-label={isAr ? 'تعرّف على الرحلة' : 'Meet the journey'}>
+      <div className="te-pin-sticky">
+        <div className="wrap te-journey-head">
+          <div>
+            <p className="eyebrow eyebrow-blue">
+              <span /> {isAr ? 'تعرّف على الرحلة' : 'MEET THE JOURNEY'}
+            </p>
+            <h2>{isAr ? (<>أربع محطات.<br />رحلة واحدة من A1 إلى B2.</>) : (<>Four stops.<br />One journey from A1 to B2.</>)}</h2>
+          </div>
+          <div className="te-journey-nav">
+            <button type="button" className="te-nav-btn" data-te-nav="prev" aria-label={isAr ? 'المحطة السابقة' : 'Previous stop'}>{isAr ? '→' : '←'}</button>
+            <button type="button" className="te-nav-btn" data-te-nav="next" aria-label={isAr ? 'المحطة التالية' : 'Next stop'}>{isAr ? '←' : '→'}</button>
+          </div>
+        </div>
+        <div className="te-journey-track">
+          {levels.map((level, index) => (
+            <article className="te-journey-panel" key={level.title}>
+              <div className="te-slide-text">
+                <span className="te-step-num">0{index + 1}</span>
+                <p className="te-goal">{level.goal}</p>
+                <ul className="te-axes">
+                  {level.axes.map((axis) => (
+                    <li key={axis.label}>
+                      <TeIcon name={axis.icon} />
+                      <div>
+                        <strong>{axis.label}</strong>
+                        <span>{axis.text}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="te-slide-visual">
+                <img src={techEnglishHero} alt={isAr ? 'طلاب يتعلمون الإنجليزية التقنية في TKA Egypt' : 'Students learning technical English at TKA Egypt'} loading="lazy" />
+                <ul className="te-outcomes">
+                  {level.outcomes.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: string) => string }) {
+  const isAr = locale === 'ar';
+  const levels = techEnglishLevels(locale);
+  const facts = isAr
+    ? [['12 شهرًا', 'مدة البرنامج'], ['4 مستويات', 'من A1 إلى B2'], ['3 شهور', 'لكل مستوى']]
+    : [['12 months', 'Program length'], ['4 levels', 'A1 to B2'], ['3 months', 'Per level']];
+  const assessment = isAr
+    ? [['تقييم القبول', 'تقييم مبدئي لتحديد المستوى اللغوي المناسب.'], ['تقييم داخل المستوى', 'متابعة مستمرة عبر الأنشطة والمشروعات.'], ['تقييم نهاية المستوى', 'اختبار ومشروع لتحديد جاهزية الطالب للانتقال.'], ['شروط الانتقال', 'اجتياز تقييم نهاية المستوى والالتزام بالحضور.']]
+    : [['Admission assessment', 'An initial assessment to determine the appropriate level.'], ['In-level assessment', 'Continuous follow-up through activities and projects.'], ['End-of-level assessment', 'A test and a project to confirm readiness to progress.'], ['Progression conditions', 'Passing the end-of-level assessment and attendance commitment.']];
+  const finalOutcomes = isAr
+    ? ['التحدث بثقة في المواقف اليومية والتقنية', 'التعلم من مصادر تقنية أجنبية', 'فهم مصطلحات البرمجة والذكاء الاصطناعي', 'تقديم أفكاره ومشاريعه بالإنجليزية', 'امتلاك أساس لغوي وتقني قوي للمستقبل']
+    : ['Speak with confidence in daily and technical situations', 'Learn from foreign technical sources', 'Understand programming and AI terminology', 'Present ideas and projects in English', 'Hold a strong linguistic and technical foundation for the future'];
+  return (
+    <div className="te-page">
+      <section className="section wrap">
+        <p className="eyebrow eyebrow-blue">
+          <span /> {isAr ? 'عن البرنامج' : 'ABOUT THE PROGRAM'}
+        </p>
+        <h2>{isAr ? (<>برنامج لغوي متخصص<br />يجسر بين الإنجليزية والتكنولوجيا.</>) : (<>A specialized language program<br />bridging English and technology.</>)}</h2>
+        <p className="intro-copy">
+          {isAr
+            ? 'Tech English Journey هو برنامج لغوي متخصص يجمع بين تعلم اللغة الإنجليزية والتأهيل التقني، ويصمم ليمنح الطالب أساسًا لغويًا قويًا موظفًا في مجال التكنولوجيا والبرمجة والذكاء الاصطناعي. ينتقل الطالب خلال البرنامج من مستوى A1 إلى B2 وفق الإطار الأوروبي المرجعي للغات (CEFR).'
+            : 'Tech English Journey is a specialized language program combining English learning with technical qualification, designed to give the student a strong linguistic foundation applied in technology, programming, and artificial intelligence. The student progresses from A1 to B2 per the CEFR framework.'}
+        </p>
+        <p className="intro-copy">
+          {isAr
+            ? 'الفئة المستهدفة: الطلاب والشباب المهتمون بالتكنولوجيا والراغبون في تطوير إنجليزية تقنية تؤهلهم للدراسة والمشروعات وسوق العمل المستقبلي. المتطلب المسبق: يخضع المتقدم لتقييم مبدئي لتحديد مستواه اللغوي، ويُحدد المستوى المناسب للالتحاق بناءً على نتيجة التقييم.'
+            : 'Target audience: students and youth interested in technology who wish to develop technical English qualifying them for study, projects, and the future job market. Prerequisite: the applicant undergoes an initial assessment to determine their linguistic level, and the appropriate level is set based on the result.'}
+        </p>
+        <div className="te-facts">
+          {facts.map(([value, label]) => (
+            <div key={label}>
+              <strong>{value}</strong>
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+        <Link className="inline-link" to={href('/programs')}>
+          {isAr ? 'العودة إلى كل البرامج' : 'Back to all programs'} <span aria-hidden="true">→</span>
+        </Link>
+      </section>
+
+      <TechEnglishJourney locale={locale} levels={levels} />
+
+      <section className="section wrap">
+        <p className="eyebrow eyebrow-blue">
+          <span /> {isAr ? 'المخرجات النهائية' : 'FINAL OUTCOMES'}
+        </p>
+        <h2 className="te-list-heading">{isAr ? 'بنهاية الرحلة يكون الطالب قادرًا على…' : 'By the end of the journey the student can…'}</h2>
+        <ul className="te-outcomes">
+          {finalOutcomes.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="section te-alt">
+        <div className="wrap">
+          <p className="eyebrow eyebrow-blue">
+            <span /> {isAr ? 'آلية التقييم والانتقال' : 'ASSESSMENT AND PROGRESSION'}
+          </p>
+          <h2>{isAr ? (<>تقييم واضح<br />وانتقال مدروس.</>) : (<>Clear assessment<br />and considered progression.</>)}</h2>
+          <div className="te-grid">
+            {assessment.map(([title, text]) => (
+              <article key={title}>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section callout">
+        <div className="wrap callout-inner">
+          <p className="eyebrow">
+            <span /> {isAr ? 'الخطوة التالية' : 'NEXT STEP'}
+          </p>
+          <h2>{isAr ? 'جاهز لتبدأ رحلة Tech English Journey؟' : 'Ready to start the Tech English Journey?'}</h2>
+          <p>{isAr ? 'ابدأ بتسجيلك وسنحدد مستواك اللغوي من خلال تقييم مبدئي.' : 'Start your registration and we will determine your language level through an initial assessment.'}</p>
+          <Link className="button button-light" to={href('/admissions?program=tech-english')}>
+            {isAr ? 'ابدأ التسجيل' : 'Start registration'} <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function ProgramDetailPage({ programId }: { programId: string }) {
   const { locale, href } = useLocale();
   const program = programs.find((p) => p.id === programId) || programs[0];
@@ -686,6 +1051,8 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
 
       {isTechMakers ? (
         <TechMakersContent locale={locale} href={href} />
+      ) : isTechEnglish ? (
+        <TechEnglishContent locale={locale} href={href} />
       ) : (
         <section className="section wrap program-detail">
           <p className="eyebrow eyebrow-blue">
@@ -766,6 +1133,36 @@ const COUNTRIES: { value: string; ar: string; en: string }[] = [
   { value: 'OTHER', ar: 'دولة أخرى', en: 'Other country' },
 ];
 
+// Admission validation rules (owner-directed, Nov 05, 2026).
+// The product brief defers age limits to the academy; the owner has now fixed
+// them at 8..30 for the registration form, so they live here and are mirrored in
+// the static renderer (web/pages.js).
+const MIN_AGE = 8;
+const MAX_AGE = 30;
+const NAME_PATTERN = /^[A-Za-z\s'-]+$/;
+// Egyptian mobile (010/011/012/015) or landline, optional +20 / 0020 / 0 prefix.
+const PHONE_PATTERN = /^(?:\+?20|0020|0)?(?:1[0125][0-9]{8}|[2-9][0-9]{7,8})$/;
+const NATIONAL_ID_PATTERN = /^[0-9]{14}$/;
+
+function computeAgeFromIso(iso: string): number | null {
+  if (!iso) return null;
+  const dob = new Date(iso);
+  if (Number.isNaN(dob.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const beforeBirthday =
+    today.getMonth() < dob.getMonth() ||
+    (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate());
+  if (beforeBirthday) age -= 1;
+  return age;
+}
+
+function isoYearsAgo(years: number): string {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - years);
+  return date.toISOString().slice(0, 10);
+}
+
 export function AdmissionsPage() {
   const { locale, href } = useLocale();
   const { user } = useAuth();
@@ -808,18 +1205,7 @@ export function AdmissionsPage() {
     };
   }, []);
 
-  const studentAge = (() => {
-    if (!birthDate) return null;
-    const dob = new Date(birthDate);
-    if (Number.isNaN(dob.getTime())) return null;
-    const today = new Date();
-    let age = today.getFullYear() - dob.getFullYear();
-    const beforeBirthday =
-      today.getMonth() < dob.getMonth() ||
-      (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate());
-    if (beforeBirthday) age -= 1;
-    return age;
-  })();
+  const studentAge = computeAgeFromIso(birthDate);
 
   const filteredCourses = courses.filter((c) => {
     if (studentAge === null) return true;
@@ -845,31 +1231,101 @@ export function AdmissionsPage() {
     }
   }
 
-  function nextStep() {
-    const panel = stepPanelRefs.current[step];
-    const fields = Array.from(
+  function panelFields(panel: HTMLDivElement | null) {
+    return Array.from(
       panel?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select,textarea') ?? [],
     );
-    const invalidFields = fields.filter((field) => !field.checkValidity());
+  }
+
+  /**
+   * Owner-directed field rules (Nov 05, 2026):
+   * full name >= 12 characters, student age 8..30, Egyptian phone format,
+   * valid email, national ID exactly 14 digits.
+   * These rules are stricter than the browser defaults, so each failure gets an
+   * explicit message instead of the generic "please complete" fallback.
+   */
+  function fieldErrorMessage(field: HTMLInputElement | HTMLSelectElement): string {
+    const ar = locale === 'ar';
+    const value = field.value.trim();
+    const customRules = ['student-name', 'dob', 'guardian-phone', 'whatsapp', 'national-id'];
+
+    // Fields without owner-specific rules (email, address, country, program) rely on
+    // the native constraint check alone — otherwise a valid value would report an error.
+    if (!customRules.includes(field.name) && field.checkValidity()) return '';
+
+    switch (field.name) {
+      case 'student-name': {
+        if (!value) return ar ? 'الاسم الثلاثي مطلوب.' : 'Full name is required.';
+        if (!NAME_PATTERN.test(value)) {
+          return ar ? 'الاسم الثلاثي بالحروف الإنجليزية فقط.' : 'Full name must use English letters only.';
+        }
+        if (value.length < 12) {
+          return ar ? 'الاسم الثلاثي لا يقل عن 12 حرفًا.' : 'Full name must be at least 12 characters.';
+        }
+        return '';
+      }
+      case 'dob': {
+        if (!value) return ar ? 'تاريخ الميلاد مطلوب.' : 'Date of birth is required.';
+        const age = computeAgeFromIso(value);
+        if (age === null) return ar ? 'تاريخ الميلاد غير صحيح.' : 'Date of birth is invalid.';
+        if (age < MIN_AGE || age > MAX_AGE) {
+          return ar
+            ? `عمر الطالب يجب أن يكون بين ${MIN_AGE} و${MAX_AGE} سنة (العمر المحسوب: ${age}).`
+            : `Student age must be between ${MIN_AGE} and ${MAX_AGE} (computed: ${age}).`;
+        }
+        return '';
+      }
+      case 'guardian-phone':
+      case 'whatsapp': {
+        if (!value) return ar ? 'رقم الهاتف مطلوب.' : 'Phone number is required.';
+        if (!PHONE_PATTERN.test(value)) {
+          return ar
+            ? 'رقم هاتف غير صحيح — مثال: 01012345678 أو +201012345678.'
+            : 'Invalid phone number — e.g. 01012345678 or +201012345678.';
+        }
+        return '';
+      }
+      case 'email':
+        return ar ? 'البريد الإلكتروني غير صحيح.' : 'Email address is not valid.';
+      case 'national-id': {
+        if (!value) return ar ? 'الرقم القومي مطلوب.' : 'National ID is required.';
+        if (!NATIONAL_ID_PATTERN.test(value)) {
+          return ar ? 'الرقم القومي يجب أن يكون 14 رقمًا.' : 'National ID must be exactly 14 digits.';
+        }
+        return '';
+      }
+      case 'address':
+        return ar ? 'يرجى إدخال العنوان التفصيلي.' : 'Please enter the detailed address.';
+      case 'country':
+        return ar ? 'يرجى اختيار الدولة.' : 'Please select a country.';
+      case 'program':
+        return ar ? 'يرجى اختيار البرنامج الدراسي.' : 'Please choose a program.';
+      default:
+        return ar ? 'قيمة غير صحيحة.' : 'Invalid value.';
+    }
+  }
+
+  function validatePanel(index: number): string[] {
+    const fields = panelFields(stepPanelRefs.current[index]);
+    const messages: string[] = [];
 
     fields.forEach((field) => {
-      field.classList.toggle('field-invalid', !field.checkValidity());
+      const valid = field.checkValidity() && fieldErrorMessage(field) === '';
+      field.classList.toggle('field-invalid', !valid);
+      if (!valid) {
+        const message = fieldErrorMessage(field);
+        if (message) messages.push(message);
+      }
     });
 
-    if (invalidFields.length > 0) {
-      const firstLabel =
-        invalidFields[0].closest('label')?.textContent?.trim().slice(0, 60) ??
-        (locale === 'ar' ? 'الحقول المطلوبة' : 'the required fields');
-      setStepError(
-        invalidFields.length === 1
-          ? locale === 'ar'
-            ? `يرجى إكمال: ${firstLabel}`
-            : `Please complete: ${firstLabel}`
-          : locale === 'ar'
-            ? `يرجى إكمال ${invalidFields.length} حقول مطلوبة، أولها: ${firstLabel}`
-            : `Please complete ${invalidFields.length} required fields, starting with: ${firstLabel}`,
-      );
-      focusFirstInvalid(panel ?? null);
+    return messages;
+  }
+
+  function nextStep() {
+    const messages = validatePanel(step);
+    if (messages.length > 0) {
+      setStepError(messages.join('\n'));
+      focusFirstInvalid(stepPanelRefs.current[step] ?? null);
       return;
     }
 
@@ -885,6 +1341,18 @@ export function AdmissionsPage() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
+
+    // Re-validate every step before sending: the visible step may be valid while an
+    // earlier one was edited after being completed.
+    for (let index = 0; index < STEPS.length; index += 1) {
+      const messages = validatePanel(index);
+      if (messages.length > 0) {
+        setStep(index);
+        setStepError(messages.join('\n'));
+        focusFirstInvalid(stepPanelRefs.current[index] ?? null);
+        return;
+      }
+    }
 
     const formData = new FormData(event.currentTarget);
     const courseId = String(formData.get('program') || '');
@@ -1047,15 +1515,25 @@ export function AdmissionsPage() {
                   type="text"
                   name="student-name"
                   required
+                  minLength={12}
                   autoComplete="name"
                   pattern="[A-Za-z\x20\x27\x2D]+"
-                  title={locale === 'ar' ? 'يرجى كتابة الاسم بالإنجليزية فقط' : 'English letters only'}
+                  title={locale === 'ar' ? 'الاسم بالإنجليزية، 12 حرفًا على الأقل' : 'English letters only, at least 12 characters'}
                   placeholder={locale === 'ar' ? 'مثال: Ahmed Mohamed Hassan' : 'e.g., Ahmed Mohamed Hassan'}
                 />
               </label>
               <label>
                 {locale === 'ar' ? 'تاريخ الميلاد' : 'Date of birth'}
-                <input type="date" name="dob" required value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
+                <input
+                  type="date"
+                  name="dob"
+                  required
+                  min={isoYearsAgo(MAX_AGE)}
+                  max={isoYearsAgo(MIN_AGE)}
+                  title={locale === 'ar' ? 'العمر بين 8 و30 سنة' : 'Age must be 8–30'}
+                  value={birthDate}
+                  onChange={(e) => setBirthDate(e.target.value)}
+                />
               </label>
             </div>
 
@@ -1077,11 +1555,31 @@ export function AdmissionsPage() {
             <div className="form-grid-2">
               <label>
                 {locale === 'ar' ? 'رقم هاتف ولي الأمر' : 'Guardian phone'}
-                <input type="tel" name="guardian-phone" required inputMode="tel" placeholder={locale === 'ar' ? 'مثال: 010######### أو +20…' : 'e.g., 010######### or +20…'} autoComplete="tel" />
+                <input
+                  type="tel"
+                  name="guardian-phone"
+                  required
+                  inputMode="tel"
+                  maxLength={16}
+                  pattern={PHONE_PATTERN.source}
+                  title={locale === 'ar' ? 'مثال: 01012345678 أو +201012345678' : 'e.g. 01012345678 or +201012345678'}
+                  placeholder={locale === 'ar' ? 'مثال: 01012345678 أو +201012345678' : 'e.g. 01012345678 or +201012345678'}
+                  autoComplete="tel"
+                />
               </label>
               <label>
                 {locale === 'ar' ? 'رقم WhatsApp للمتابعة' : 'WhatsApp for follow-up'}
-                <input type="tel" name="whatsapp" required inputMode="tel" placeholder={locale === 'ar' ? 'مثال: 010######### أو +20…' : 'e.g., 010######### or +20…'} autoComplete="tel" />
+                <input
+                  type="tel"
+                  name="whatsapp"
+                  required
+                  inputMode="tel"
+                  maxLength={16}
+                  pattern={PHONE_PATTERN.source}
+                  title={locale === 'ar' ? 'مثال: 01012345678 أو +201012345678' : 'e.g. 01012345678 or +201012345678'}
+                  placeholder={locale === 'ar' ? 'مثال: 01012345678 أو +201012345678' : 'e.g. 01012345678 or +201012345678'}
+                  autoComplete="tel"
+                />
               </label>
             </div>
           </div>
@@ -1111,6 +1609,7 @@ export function AdmissionsPage() {
                 required
                 inputMode="numeric"
                 pattern="[0-9]{14}"
+                minLength={14}
                 maxLength={14}
                 placeholder="29901011234567"
                 title={locale === 'ar' ? '14 رقماً' : '14 digits'}

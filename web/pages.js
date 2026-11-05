@@ -114,6 +114,19 @@ const PROGRAM_AGE = {
   "free-courses": [8, 99]
 };
 
+// Admission validation rules (owner-directed, Nov 05, 2026) — mirrored in
+// src/app/publicPages.tsx. Full name >= 12 chars, age 8..30, Egyptian phone,
+// valid email, national ID exactly 14 digits.
+const ADMISSIONS_MIN_AGE = 8;
+const ADMISSIONS_MAX_AGE = 30;
+const ADMISSIONS_PHONE_PATTERN = "(?:\\+?20|0020|0)?(?:1[0125][0-9]{8}|[2-9][0-9]{7,8})";
+
+function isoYearsAgo(years) {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - years);
+  return date.toISOString().slice(0, 10);
+}
+
 const ADMISSIONS_STEPS = [
   { id: "personal", ar: "البيانات الشخصية", en: "Personal details" },
   { id: "contact", ar: "بيانات التواصل", en: "Contact details" },
@@ -136,7 +149,7 @@ const ADMISSIONS_STEPPER_CSS = `<style>
 .step-actions .button,.step-actions .button-secondary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;font-size:13px;font-weight:800}
 .step-actions .button-secondary{border:1px solid var(--line,#e5e6e8);border-radius:6px;background:#fff;color:var(--ink,#191818);cursor:pointer}
 .step-actions .button-secondary:hover{border-color:var(--blue,#0846ed);color:var(--blue,#0846ed)}
-.form-message.is-error{margin:0;color:var(--danger,#dc2626);font-size:12px;font-weight:700;line-height:1.6}
+.form-message.is-error{margin:0;color:var(--danger,#dc2626);font-size:12px;font-weight:700;line-height:1.6;white-space:pre-line}
 .step-panel .field-invalid,.step-panel .field-invalid:focus{border-color:var(--danger,#dc2626)!important;box-shadow:0 0 0 3px rgba(220,38,38,.12)}
 @media(max-width:700px){.steps-progress{margin-bottom:14px}.steps-progress-name{font-size:12px}.step-actions{align-items:stretch}.step-actions .button,.step-actions .button-secondary{width:100%;max-width:none;justify-content:center}}
 </style>`;
@@ -213,16 +226,16 @@ function renderAdmissions() {
       <div class="step-panel" data-step="0" data-step-ar="البيانات الشخصية" data-step-en="Personal details">
         <h3 class="step-title">${isAr ? "البيانات الشخصية" : "Personal details"}</h3>
         <div style="${grid}">
-          <label>${t.studentName}<input type="text" name="student-name" required autoComplete="name" pattern="[A-Za-z\\s'\\-]+" placeholder="${t.studentNamePlaceholder}"></label>
-          <label>${t.dob}<input type="date" name="dob" required></label>
+          <label>${t.studentName}<input type="text" name="student-name" required minlength="12" autoComplete="name" pattern="[A-Za-z\\s'\\-]+" title="${isAr ? 'الاسم بالإنجليزية، 12 حرفًا على الأقل' : 'English letters only, at least 12 characters'}" placeholder="${t.studentNamePlaceholder}"></label>
+          <label>${t.dob}<input type="date" name="dob" required min="${isoYearsAgo(ADMISSIONS_MAX_AGE)}" max="${isoYearsAgo(ADMISSIONS_MIN_AGE)}" title="${isAr ? 'العمر بين 8 و30 سنة' : 'Age must be 8–30'}"></label>
         </div>
         <label>${t.country}<select name="country" required>${COUNTRIES.map((c) => `<option value="${c.value}">${isAr ? c.ar : c.en}</option>`).join("")}</select></label>
       </div>
       <div class="step-panel" data-step="1" data-step-ar="بيانات التواصل" data-step-en="Contact details" hidden>
         <h3 class="step-title">${isAr ? "بيانات التواصل" : "Contact details"}</h3>
         <div style="${grid}">
-          <label>${t.guardianPhone}<input type="tel" name="guardian-phone" required inputMode="tel" placeholder="${t.guardianPhonePlaceholder}"></label>
-          <label>${t.whatsapp}<input type="tel" name="whatsapp" required inputMode="tel" placeholder="${t.whatsappPlaceholder}"></label>
+          <label>${t.guardianPhone}<input type="tel" name="guardian-phone" required inputMode="tel" maxLength="16" pattern="${ADMISSIONS_PHONE_PATTERN}" title="${isAr ? 'مثال: 01012345678 أو +201012345678' : 'e.g. 01012345678 or +201012345678'}" placeholder="${t.guardianPhonePlaceholder}"></label>
+          <label>${t.whatsapp}<input type="tel" name="whatsapp" required inputMode="tel" maxLength="16" pattern="${ADMISSIONS_PHONE_PATTERN}" title="${isAr ? 'مثال: 01012345678 أو +201012345678' : 'e.g. 01012345678 or +201012345678'}" placeholder="${t.whatsappPlaceholder}"></label>
         </div>
       </div>
       <div class="step-panel" data-step="2" data-step-ar="العنوان والبريد الإلكتروني" data-step-en="Address & Email" hidden>
@@ -232,7 +245,7 @@ function renderAdmissions() {
       </div>
       <div class="step-panel" data-step="3" data-step-ar="المعرف الشخصي — رقم الهوية القومية" data-step-en="Student national ID" hidden>
         <h3 class="step-title">${isAr ? "المعرف الشخصي — رقم الهوية القومية" : "Student national ID"}</h3>
-        <label>${t.nationalId}<input type="text" name="national-id" required inputMode="numeric" pattern="[0-9]{14}" maxLength="14" placeholder="29901011234567" autoComplete="off"></label>
+        <label>${t.nationalId}<input type="text" name="national-id" required inputMode="numeric" pattern="[0-9]{14}" minlength="14" maxlength="14" placeholder="29901011234567" autoComplete="off"></label>
       </div>
       <div class="step-panel" data-step="4" data-step-ar="بيانات البرنامج والتسجيل" data-step-en="Program & enrollment" hidden>
         <h3 class="step-title">${isAr ? "بيانات البرنامج والتسجيل" : "Program & enrollment"}</h3>
@@ -314,6 +327,81 @@ function initAdmissionsStepper() {
     return Array.from(panel.querySelectorAll("input,select,textarea"));
   }
 
+  function fieldMessage(field) {
+    const value = (field.value || "").trim();
+    const customRules = ["student-name", "dob", "guardian-phone", "whatsapp", "national-id"];
+
+    // Fields without owner-specific rules (email, address, country, program) rely on
+    // the native constraint check alone.
+    if (!customRules.includes(field.name) && field.checkValidity()) return "";
+
+    switch (field.name) {
+      case "student-name": {
+        if (!value) return isAr ? "الاسم الثلاثي مطلوب." : "Full name is required.";
+        if (!/^[A-Za-z\s'\-]+$/.test(value)) {
+          return isAr ? "الاسم الثلاثي بالحروف الإنجليزية فقط." : "Full name must use English letters only.";
+        }
+        if (value.length < 12) {
+          return isAr ? "الاسم الثلاثي لا يقل عن 12 حرفًا." : "Full name must be at least 12 characters.";
+        }
+        return "";
+      }
+      case "dob": {
+        if (!value) return isAr ? "تاريخ الميلاد مطلوب." : "Date of birth is required.";
+        const age = computeAge(value);
+        if (age === null) return isAr ? "تاريخ الميلاد غير صحيح." : "Date of birth is invalid.";
+        if (age < ADMISSIONS_MIN_AGE || age > ADMISSIONS_MAX_AGE) {
+          return isAr
+            ? "عمر الطالب يجب أن يكون بين " + ADMISSIONS_MIN_AGE + " و" + ADMISSIONS_MAX_AGE + " سنة (العمر المحسوب: " + age + ")."
+            : "Student age must be between " + ADMISSIONS_MIN_AGE + " and " + ADMISSIONS_MAX_AGE + " (computed: " + age + ").";
+        }
+        return "";
+      }
+      case "guardian-phone":
+      case "whatsapp": {
+        if (!value) return isAr ? "رقم الهاتف مطلوب." : "Phone number is required.";
+        if (!new RegExp("^(?:" + ADMISSIONS_PHONE_PATTERN + ")$").test(value)) {
+          return isAr
+            ? "رقم هاتف غير صحيح — مثال: 01012345678 أو +201012345678."
+            : "Invalid phone number — e.g. 01012345678 or +201012345678.";
+        }
+        return "";
+      }
+      case "email":
+        return isAr ? "البريد الإلكتروني غير صحيح." : "Email address is not valid.";
+      case "national-id": {
+        if (!value) return isAr ? "الرقم القومي مطلوب." : "National ID is required.";
+        if (!/^[0-9]{14}$/.test(value)) {
+          return isAr ? "الرقم القومي يجب أن يكون 14 رقمًا." : "National ID must be exactly 14 digits.";
+        }
+        return "";
+      }
+      case "address":
+        return isAr ? "يرجى إدخال العنوان التفصيلي." : "Please enter the detailed address.";
+      case "country":
+        return isAr ? "يرجى اختيار الدولة." : "Please select a country.";
+      case "program":
+        return isAr ? "يرجى اختيار البرنامج الدراسي." : "Please choose a program.";
+      default:
+        return isAr ? "قيمة غير صحيحة." : "Invalid value.";
+    }
+  }
+
+  function validatePanel(index) {
+    const panel = panels[index];
+    const fields = panel ? panelFields(panel) : [];
+    const messages = [];
+
+    fields.forEach((field) => {
+      const message = fieldMessage(field);
+      const valid = field.checkValidity() && message === "";
+      field.classList.toggle("field-invalid", !valid);
+      if (!valid && message) messages.push(message);
+    });
+
+    return messages;
+  }
+
   function clearStepError() {
     if (!errorEl) return;
     errorEl.hidden = true;
@@ -366,31 +454,17 @@ function initAdmissionsStepper() {
 
   function advance(index) {
     if (index > currentStep) {
-      const panel = panels[currentStep];
-      const fields = panel ? panelFields(panel) : [];
-      const invalidFields = fields.filter((field) => !field.checkValidity());
-
-      fields.forEach((field) => {
-        field.classList.toggle("field-invalid", !field.checkValidity());
-      });
-
-      if (invalidFields.length > 0) {
-        const label = invalidFields[0].closest("label");
-        const labelText = (label ? label.textContent : "").trim().replace(/\s+/g, " ").slice(0, 60);
-        const fallback = isAr ? "الحقول المطلوبة" : "the required fields";
-        showStepError(
-          invalidFields.length === 1
-            ? (isAr ? "يرجى إكمال: " : "Please complete: ") + (labelText || fallback)
-            : (isAr
-                ? "يرجى إكمال " + invalidFields.length + " حقول مطلوبة، أولها: "
-                : "Please complete " + invalidFields.length + " required fields, starting with: ") +
-              (labelText || fallback)
-        );
-        invalidFields[0].focus();
-        invalidFields[0].scrollIntoView({ block: "center", behavior: "smooth" });
+      const messages = validatePanel(currentStep);
+      if (messages.length > 0) {
+        showStepError(messages.join("\n"));
+        const panel = panels[currentStep];
+        const firstInvalidField = panel ? panel.querySelector(".field-invalid") : null;
+        if (firstInvalidField) {
+          firstInvalidField.focus();
+          firstInvalidField.scrollIntoView({ block: "center", behavior: "smooth" });
+        }
         return;
       }
-
       clearStepError();
     }
     goTo(index);
@@ -407,6 +481,22 @@ function initAdmissionsStepper() {
       if (!stillInvalid) clearStepError();
     }
   });
+
+  form.addEventListener("submit", (event) => {
+    for (let index = 0; index < total; index += 1) {
+      const messages = validatePanel(index);
+      if (messages.length > 0) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        goTo(index);
+        showStepError(messages.join("\n"));
+        const panel = panels[index];
+        const firstInvalidField = panel ? panel.querySelector(".field-invalid") : null;
+        if (firstInvalidField) firstInvalidField.focus();
+        return;
+      }
+    }
+  }, true);
 
   prevBtn.addEventListener("click", () => {
     clearStepError();
