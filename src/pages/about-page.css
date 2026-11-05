@@ -30,6 +30,8 @@
 
 .about-story-msg + .about-story-msg {
   margin-top: 16px;
+  font-weight: 300;
+  color: var(--blue);
 }
 
 /* Section headings on this page are toned down from the shared
