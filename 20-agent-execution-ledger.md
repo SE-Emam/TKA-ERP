@@ -1983,3 +1983,14 @@
 
 **BLOCKERS**  
 لا يوجد. لضبط تشدد/موقع النص أكثر، تعديل `padding-block-start` بنسبة مضاعفات 6–8px بأمر مالك صريح.
+
+### [38-ABOUT-CEO-TECH-TITLE — COMMITTED 7b4888c] — تعديل صياغة إفادة المدير
+
+**RESULT**  
+- استجابةً لتوجيه المالك: في كلمة المدير داخل صفحة من نحن، حُوّلت عبارة «بصفتي مهندسًا وأبًا» إلى «بصفتي مهندس تقني وأبًا» وبالإنجليزية من `As an engineer and a parent` إلى `As a technical engineer and a parent` مع بقية النص بلا أي تغيير نحوي أو دلالي.
+
+**VALIDATION** (تشغيل حقيقي على الشجرة العاملة)  
+1. `npm run build` ➔ exit 0 (`✓ built in 976ms`).
+
+**BLOCKERS**  
+لا يوجد.
