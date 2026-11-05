@@ -39,6 +39,7 @@ Three governing rules:
 | `[31-ABOUT-PAGE-CENTER-STORY]` | `src/pages/about-page.css` | `main` | نفس المجموعة | مفتوح حسب السجل |
 | `[32-ABOUT-PAGE-MOBILE-CALLOUT-SCALING]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-page-2026-11-04-refined/50-53*.png`) | `main` | نفس المجموعة | مفتوح حسب السجل |
 | `[33-PROGRAMS-COMPACT-FOOTER-AND-TRANSPARENT-MOBILE-ICONS]` | `src/app/App.tsx` · `src/styles/workspace-header.css` · `17-visual-baseline.sha256` | `main` | الوكيل المُنفّذ لذلك الحزمة | مفتوح حسب السجل |
+| `[40-ABOUT-HERO-BOTTOM-ANCHOR]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-hero-bottom-2026-11-05/`) | `main` | هذا الوكيل | **مغلق** — `.hero-about { align-items: flex-end }` بحسب التصميم الجديد في `e20d71c`؛ النصوص تثبت في أسفل الهيرو |
 | `[39-ABOUT-HERO-PHONE-LOWER]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-hero-phone-lower-2026-11-05/`) | `main` | هذا الوكيل | **مغلق ملتزم** — كتلة النصوص على الهاتف 140→182px (+30%) استجابةً لملاحظة المعاينة على /ar/about، مع بقاء h1 واحدًا وبلا تمرير أفقي |
 | `[38-ABOUT-CEO-TECH-TITLE]` | `src/pages/AboutPage.tsx` (سطر عبارتين فقط) | `main` | هذا الوكيل | **مغلق** |
 | `[37-ABOUT-HERO-LOWER-VEIL]` | `src/pages/about-page.css` (+ `.impeccable/evidence/about-hero-lower-2026-11-05/`) | `main` | هذا الوكيل | **مغلق ملتزم** — كتلة النصوص والزر منخفضة للأسفل؛ التظليل قطري مرتبط بالنص خلف النصوص لإظهار أوجه الطلاب أعلى — التزم عبر بواباته |
