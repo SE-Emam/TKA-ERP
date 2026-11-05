@@ -732,3 +732,12 @@
     );
   }
 }
+
+/* --- About hero phone annotation: push copy block ~30% lower on phones ---
+   Owner preview annotation 2026-11-05 on /ar/about (.hero-content wrap):
+   padding-top 140px → 182px (≈ +30%). Tablet/desktop untouched. */
+@media (max-width: 700px) {
+  .about-page-root .hero .hero-content {
+    padding-block: 182px 52px;
+  }
+}
