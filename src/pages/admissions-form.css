@@ -13,3 +13,147 @@
     gap: 12px;
   }
 }
+
+/* --- Stepper (admission form wizard) --- */
+.steps-progress {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin: 4px 0 14px;
+  list-style: none;
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+.step-dot {
+  flex: 1 1 0;
+  min-width: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.step-dot .step-dot-index {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.step-dot:hover {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+
+.step-dot[aria-current="step"] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
+}
+
+.step-dot[aria-current="step"] .step-dot-index {
+  background: #ffffff;
+  color: var(--blue);
+}
+
+.step-dot[data-state="done"] {
+  border-color: rgba(8, 70, 237, 0.45);
+  color: var(--ink);
+}
+
+.step-dot[data-state="done"] .step-dot-index {
+  background: #e6efff;
+  color: var(--blue);
+}
+
+.step-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.step-panel[hidden] {
+  display: none;
+}
+
+.step-panel legend,
+.step-panel > .step-title {
+  margin: 0 0 8px;
+  font: 700 16px var(--font-ui);
+  color: var(--ink);
+}
+
+.step-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.step-actions .button {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 13px;
+  gap: 10px;
+}
+
+.step-actions .button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.step-actions .button-secondary:hover {
+  color: var(--blue);
+}
+
+@media (max-width: 700px) {
+  .steps-progress {
+    gap: 4px;
+  }
+  .step-dot {
+    font-size: 10px;
+    padding: 8px 2px 10px;
+    min-width: 60px;
+  }
+  .step-dot .step-dot-index {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+  .step-actions {
+    align-items: stretch;
+  }
+  .step-actions .button,
+  .step-actions .button-secondary {
+    width: 100%;
+    justify-content: center;
+  }
+}

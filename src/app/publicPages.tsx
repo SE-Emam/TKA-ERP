@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import heroTka from '../../web/assets/hero-tka.webp';
 import aboutHero from '../../web/assets/about-hero.webp';
+import techEnglishHero from '../../web/assets/tech-english-hero.webp';
 import { useLocale } from '../i18n/locale';
 import { useAuth } from '../features/auth/AuthProvider';
 import { supabase, isSupabaseConfigured } from '../lib/supabase/client';
@@ -413,20 +414,6 @@ function TechMakersTrackCard({
 function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: string) => string }) {
   const isAr = locale === 'ar';
 
-  const problemItems = isAr
-    ? [
-        ['01', 'التعقيد وعدم المناسبة للفئة العمرية', 'مناهج صعبة على الطفل، فلا يستوعبها ولا يستمتع بها.'],
-        ['02', 'الاعتماد على الحفظ بدلًا من الفهم', 'تكويد المعلومات دون فهم كيف تعمل أو لماذا.'],
-        ['03', 'التركيز على الأكواد فقط', 'أكواد بلا بناء شخصية أو مهارات حقيقية للطالب.'],
-        ['04', 'غياب المشاريع والتجربة الحقيقية', 'تعليم نظري لا يصل إلى تطبيق يلمسه الطالب.'],
-      ]
-    : [
-        ['01', 'Complex and not age-appropriate', 'Material that is hard for the child to absorb or enjoy.'],
-        ['02', 'Memorization instead of understanding', 'Storing syntax without understanding how or why it works.'],
-        ['03', 'Code-only focus', 'Code without building character or real student skills.'],
-        ['04', 'No real projects or practice', 'Theory that never reaches something the student can touch.'],
-      ];
-
   const featureItems = isAr
     ? [
         ['01', 'التعلم بالمشاريع', 'كل مرحلة تنتهي بمشروع تطبيقي، لا بمجرد دروس نظرية.'],
@@ -534,33 +521,6 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
           </Link>
         </div>
       </section>
-
-      {/* The problem it addresses */}
-      <section className="section wrap program-detail">
-        <div>
-          <h2>
-            {isAr ? (
-              <>
-                من مستخدم للتكنولوجيا
-                <br />
-                إلى صانع ومبتكر لها.
-              </>
-            ) : (
-              <>
-                From a technology user
-                <br />
-                into a maker of it.
-              </>
-            )}
-          </h2>
-          <p className="intro-copy">
-            {isAr
-              ? 'مع التطور السريع في التكنولوجيا والذكاء الاصطناعي، أصبح أغلب الأطفال يستخدمون التكنولوجيا يوميًا، لكن دون فهم حقيقي لطريقة عملها. كثير منهم يقضون ساعات طويلة في الألعاب ومشاهدة المحتوى والاستخدام العشوائي، دون تطوير مهارات حقيقية تساعدهم في المستقبل.'
-              : 'As technology and AI move fast, most children now use technology daily, yet without truly understanding how it works. Many spend long hours on games, content, and random use, without building real skills for the future.'}
-          </p>
-        </div>
-      </section>
-      {valuesGrid(problemItems)}
 
       {/* What sets the program apart */}
       <section className="section program-section">
@@ -697,6 +657,8 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
   const { locale, href } = useLocale();
   const program = programs.find((p) => p.id === programId) || programs[0];
   const isTechMakers = program.id === 'tech-makers';
+  const isTechEnglish = program.id === 'tech-english';
+  const heroImage = isTechEnglish ? techEnglishHero : heroTka;
 
   useEffect(() => {
     document.title = `${program.title[locale]} | TKA Egypt`;
@@ -706,7 +668,7 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
     <>
       <Hero
         className="hero-program"
-        image={heroTka}
+        image={heroImage}
         eyebrow={locale === 'ar' ? 'مسار تعليمي متميز' : 'TKA LEARNING PATHWAY'}
         title={program.title[locale]}
         copy={
@@ -751,6 +713,7 @@ interface LiveCourseOption {
   title: string;
   min_age: number | null;
   max_age: number | null;
+  mode: 'approval_required' | 'free';
 }
 
 type AdmissionNotice = { kind: 'success' | 'error'; message: string } | null;
@@ -807,6 +770,9 @@ export function AdmissionsPage() {
   const { locale, href } = useLocale();
   const { user } = useAuth();
 
+  const [step, setStep] = useState<number>(0);
+  const stepPanelRefs = useRef<(HTMLDivElement | null)[]>([null, null, null, null, null]);
+
   // Live course catalog (the admissions row must reference a real course id).
   const [courses, setCourses] = useState<LiveCourseOption[]>([]);
   const [coursesError, setCoursesError] = useState<string | null>(null);
@@ -826,8 +792,9 @@ export function AdmissionsPage() {
       try {
         const { data, error } = await supabase
           .from('courses')
-          .select('id, title, min_age, max_age')
-          .eq('published', true);
+          .select('id, title, min_age, max_age, mode')
+          .eq('published', true)
+          .eq('mode', 'approval_required');
         if (cancelled) return;
         if (error) throw error;
         setCourses((data as LiveCourseOption[]) ?? []);
@@ -859,6 +826,37 @@ export function AdmissionsPage() {
     if (c.max_age !== null && studentAge > c.max_age) return false;
     return true;
   });
+
+  const STEPS = [
+    { id: 'personal', ar: 'البيانات الشخصية', en: 'Personal details' },
+    { id: 'contact', ar: 'بيانات التواصل', en: 'Contact details' },
+    { id: 'address', ar: 'العنوان والبريد الإلكتروني', en: 'Address & Email' },
+    { id: 'id', ar: 'المعرف الشخصي — رقم الهوية القومية', en: 'Student National ID' },
+    { id: 'program', ar: 'بيانات البرنامج والتسجيل', en: 'Program & enrollment' },
+  ];
+
+  function focusFirstInvalid(panel: HTMLDivElement | null) {
+    if (!panel) return;
+    const invalid = panel.querySelector<HTMLInputElement | HTMLSelectElement>(':invalid');
+    if (invalid) {
+      invalid.reportValidity();
+      invalid.focus();
+    }
+  }
+
+  function nextStep() {
+    const panel = stepPanelRefs.current[step];
+    const ok = Array.from(panel?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select,textarea') ?? []).every((el) => el.checkValidity());
+    if (!ok) {
+      focusFirstInvalid(panel ?? null);
+      return;
+    }
+    setStep((n) => Math.min(n + 1, STEPS.length - 1));
+  }
+
+  function prevStep() {
+    setStep((n) => Math.max(n - 1, 0));
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -975,26 +973,53 @@ export function AdmissionsPage() {
         {notice && <StatusPanel kind={notice.kind === 'error' ? 'error' : 'success'} message={notice.message} />}
 
         <form className="panel-form" onSubmit={handleSubmit} autoComplete="off" noValidate={false}>
-          <div className="form-grid-2">
-            <label>
-              {locale === 'ar' ? 'الاسم الثلاثي للطالب (بالإنجليزية)' : 'Student full name (English)'}
-              <input
-                type="text"
-                name="student-name"
-                required
-                autoComplete="name"
-                pattern="[A-Za-z\x20\x27\x2D]+"
-                title={locale === 'ar' ? 'يرجى كتابة الاسم بالإنجليزية فقط' : 'English letters only'}
-                placeholder={locale === 'ar' ? 'مثال: Ahmed Mohamed Hassan' : 'e.g., Ahmed Mohamed Hassan'}
-              />
-            </label>
-            <label>
-              {locale === 'ar' ? 'تاريخ الميلاد' : 'Date of birth'}
-              <input type="date" name="dob" required value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
-            </label>
-          </div>
+          {/* Multi-step wizard: 5 steps per owner directive */}
+          <ol className="steps-progress" aria-label={locale === 'ar' ? 'تقدم التسجيل' : 'Registration progress'}>
+            {STEPS.map((stepItem, i) => (
+              <li key={stepItem.id}>
+                <button
+                  type="button"
+                  className="step-dot"
+                  aria-current={step === i ? 'step' : undefined}
+                  data-state={step > i ? 'done' : step === i ? 'current' : 'idle'}
+                  onClick={() => {
+                    if (i <= step) {
+                      setStep(i);
+                      return;
+                    }
+                    focusFirstInvalid(stepPanelRefs.current[step] ?? null);
+                  }}
+                >
+                  <span className="step-dot-index">{i + 1}</span>
+                  <span>{locale === 'ar' ? stepItem.ar : stepItem.en}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
 
-          <div className="form-grid-2">
+          {/* STEP 1 — Personal details (English name, DOB, country) */}
+          <div ref={(el) => { stepPanelRefs.current[0] = el; }} className="step-panel" hidden={step !== 0}>
+            <h3 className="step-title">{locale === 'ar' ? 'البيانات الشخصية' : 'Personal details'}</h3>
+
+            <div className="form-grid-2">
+              <label>
+                {locale === 'ar' ? 'الاسم الثلاثي للطالب (بالإنجليزية)' : 'Student full name (English)'}
+                <input
+                  type="text"
+                  name="student-name"
+                  required
+                  autoComplete="name"
+                  pattern="[A-Za-z\x20\x27\x2D]+"
+                  title={locale === 'ar' ? 'يرجى كتابة الاسم بالإنجليزية فقط' : 'English letters only'}
+                  placeholder={locale === 'ar' ? 'مثال: Ahmed Mohamed Hassan' : 'e.g., Ahmed Mohamed Hassan'}
+                />
+              </label>
+              <label>
+                {locale === 'ar' ? 'تاريخ الميلاد' : 'Date of birth'}
+                <input type="date" name="dob" required value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
+              </label>
+            </div>
+
             <label>
               {locale === 'ar' ? 'الدولة' : 'Country'}
               <select name="country" required defaultValue="EG">
@@ -1005,87 +1030,128 @@ export function AdmissionsPage() {
                 ))}
               </select>
             </label>
+          </div>
+
+          {/* STEP 2 — Contact details */}
+          <div ref={(el) => { stepPanelRefs.current[1] = el; }} className="step-panel" hidden={step !== 1}>
+            <h3 className="step-title">{locale === 'ar' ? 'بيانات التواصل' : 'Contact details'}</h3>
+            <div className="form-grid-2">
+              <label>
+                {locale === 'ar' ? 'رقم هاتف ولي الأمر' : 'Guardian phone'}
+                <input type="tel" name="guardian-phone" required inputMode="tel" placeholder={locale === 'ar' ? 'مثال: 010######### أو +20…' : 'e.g., 010######### or +20…'} autoComplete="tel" />
+              </label>
+              <label>
+                {locale === 'ar' ? 'رقم WhatsApp للمتابعة' : 'WhatsApp for follow-up'}
+                <input type="tel" name="whatsapp" required inputMode="tel" placeholder={locale === 'ar' ? 'مثال: 010######### أو +20…' : 'e.g., 010######### or +20…'} autoComplete="tel" />
+              </label>
+            </div>
+          </div>
+
+          {/* STEP 3 — Address & Email */}
+          <div ref={(el) => { stepPanelRefs.current[2] = el; }} className="step-panel" hidden={step !== 2}>
+            <h3 className="step-title">{locale === 'ar' ? 'العنوان والبريد الإلكتروني' : 'Address & Email'}</h3>
+            <label>
+              {locale === 'ar' ? 'العنوان التفصيلي' : 'Detailed address'}
+              <input type="text" name="address" required placeholder={locale === 'ar' ? 'المحافظة / المدينة / الشارع / رقم المبنى / علامة مميزة' : 'Governorate / City / Street / Building / Landmark'} autoComplete="street-address" />
+            </label>
             <label>
               {locale === 'ar' ? 'البريد الإلكتروني للطالب أو ولي الأمر' : 'Student or guardian email'}
               <input type="email" name="email" required autoComplete="email" />
             </label>
           </div>
 
-          <label>
-            {locale === 'ar' ? 'العنوان التفصيلي' : 'Detailed address'}
-            <input type="text" name="address" required placeholder={locale === 'ar' ? 'المحافظة / المدينة / الشارع / رقم المبنى / علامة مميزة' : 'Governorate / City / Street / Building / Landmark'} autoComplete="street-address" />
-          </label>
+          {/* STEP 4 — Student national ID */}
+          <div ref={(el) => { stepPanelRefs.current[3] = el; }} className="step-panel" hidden={step !== 3}>
+            <h3 className="step-title">{locale === 'ar' ? 'المعرف الشخصي — رقم الهوية القومية' : 'Student national ID'}</h3>
 
-          <div className="form-grid-2">
             <label>
-              {locale === 'ar' ? 'رقم هاتف ولي الأمر' : 'Guardian phone'}
-              <input type="tel" name="guardian-phone" required inputMode="tel" placeholder={locale === 'ar' ? 'مثال: 010#########@ أو +20…' : 'e.g., 010######### or +20…'} autoComplete="tel" />
-            </label>
-            <label>
-              {locale === 'ar' ? 'رقم WhatsApp للمتابعة' : 'WhatsApp for follow-up'}
-              <input type="tel" name="whatsapp" required inputMode="tel" placeholder={locale === 'ar' ? 'مثال: 010#########@ أو +20…' : 'e.g., 010######### or +20…'} autoComplete="tel" />
+              {locale === 'ar' ? 'الرقم القومي للطالب (14 رقماً)' : 'Student national ID (14 digits)'}
+              <input
+                type="text"
+                name="national-id"
+                required
+                inputMode="numeric"
+                pattern="[0-9]{14}"
+                maxLength={14}
+                placeholder="29901011234567"
+                title={locale === 'ar' ? '14 رقماً' : '14 digits'}
+                autoComplete="off"
+              />
             </label>
           </div>
 
-          <label>
-            {locale === 'ar' ? 'الرقم القومي للطالب (14 رقماً)' : 'Student national ID (14 digits)'}
-            <input
-              type="text"
-              name="national-id"
-              required
-              inputMode="numeric"
-              pattern="[0-9]{14}"
-              maxLength={14}
-              placeholder="29901011234567"
-              title={locale === 'ar' ? '14 رقماً' : '14 digits'}
-              autoComplete="off"
-            />
-          </label>
+          {/* STEP 5 — Program & enrollment */}
+          <div ref={(el) => { stepPanelRefs.current[4] = el; }} className="step-panel" hidden={step !== 4}>
+            <h3 className="step-title">{locale === 'ar' ? 'بيانات البرنامج والتسجيل' : 'Program & enrollment'}</h3>
 
-          <label>
-            {locale === 'ar' ? 'اختر البرنامج الدراسي' : 'Select Program'}
-            <select name="program" required defaultValue="">
-              <option value="" disabled>
-                {locale === 'ar'
-                  ? filteredCourses.length === 0
-                    ? studentAge !== null
-                      ? 'لا توجد كورسات مناسبة لعمرك حالياً'
-                      : 'لا توجد كورسات منشورة حالياً'
-                    : 'اختر برنامجًا...'
-                  : filteredCourses.length === 0
-                    ? studentAge !== null
-                      ? 'No courses match your age yet'
-                      : 'No published courses yet'
-                    : 'Choose a program...'}
-              </option>
-              {filteredCourses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                  {c.min_age !== null && c.max_age !== null
-                    ? ` (${locale === 'ar' ? `من ${c.min_age} إلى ${c.max_age} سنوات` : `ages ${c.min_age}–${c.max_age}`})`
-                    : ''}
+            <label>
+              {locale === 'ar' ? 'اختر البرنامج الدراسي' : 'Select Program'}
+              <select name="program" required defaultValue="">
+                <option value="" disabled>
+                  {locale === 'ar'
+                    ? filteredCourses.length === 0
+                      ? studentAge !== null
+                        ? 'لا توجد كورسات مناسبة لعمرك حالياً'
+                        : 'لا توجد كورسات منشورة حالياً'
+                      : 'اختر برنامجًا...'
+                    : filteredCourses.length === 0
+                      ? studentAge !== null
+                        ? 'No courses match your age yet'
+                        : 'No published courses yet'
+                      : 'Choose a program...'}
                 </option>
-              ))}
-            </select>
-          </label>
-          {studentAge !== null && (
-            <p className="form-footnote" style={{ marginTop: -6 }}>
-              {locale === 'ar'
-                ? `عُمر الطالب المحسوب: ${studentAge} سنة — تُعرض فقط الكورسات المناسبة لهذه الفئة العمرية.`
-                : `Computed student age: ${studentAge} — only age-eligible courses are listed.`}
-            </p>
-          )}
+                {filteredCourses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                    {c.min_age !== null && c.max_age !== null
+                      ? ` (${locale === 'ar' ? `من ${c.min_age} إلى ${c.max_age} سنوات` : `ages ${c.min_age}–${c.max_age}`})`
+                      : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {studentAge !== null && (
+              <p className="form-footnote" style={{ marginTop: -6 }}>
+                {locale === 'ar'
+                  ? `عُمر الطالب المحسوب: ${studentAge} سنة — تُعرض فقط الكورسات المناسبة لهذه الفئة العمرية.`
+                  : `Computed student age: ${studentAge} — only age-eligible courses are listed.`}
+              </p>
+            )}
+          </div>
+
           {coursesError && (
             <StatusPanel kind="error" message={`${locale === 'ar' ? 'تعذر قراءة كتالوج الكورسات' : 'Failed to load course catalog'}: ${coursesError}`} />
           )}
-          <button className="button button-blue" type="submit" disabled={submitting || submittedAdmissionId !== null}>
-            {submitting
-              ? locale === 'ar' ? 'جارٍ إرسال الطلب…' : 'Submitting…'
-              : submittedAdmissionId
-                ? locale === 'ar' ? 'تم استلام الطلب' : 'Application received'
-                : locale === 'ar' ? 'إرسال طلب الالتحاق' : 'Submit Application'}{' '}
-            <span aria-hidden="true">→</span>
-          </button>
+          <div className="step-actions">
+            {step > 0 && (
+              <button
+                className="button-secondary"
+                type="button"
+                onClick={prevStep}
+              >
+                <span aria-hidden="true">←</span> {locale === 'ar' ? 'السابق' : 'Previous'}
+              </button>
+            )}
+            {step < STEPS.length - 1 && (
+              <button
+                className="button button-blue"
+                type="button"
+                onClick={nextStep}
+              >
+                {locale === 'ar' ? 'التالي' : 'Next'} <span aria-hidden="true">→</span>
+              </button>
+            )}
+            {step === STEPS.length - 1 && (
+              <button className="button button-blue" type="submit" disabled={submitting || submittedAdmissionId !== null}>
+                {submitting
+                  ? locale === 'ar' ? 'جارٍ إرسال الطلب…' : 'Submitting…'
+                  : submittedAdmissionId
+                    ? locale === 'ar' ? 'تم استلام الطلب' : 'Application received'
+                    : locale === 'ar' ? 'إرسال طلب الالتحاق' : 'Submit Application'}{' '}
+                <span aria-hidden="true">→</span>
+              </button>
+            )}
+          </div>
         </form>
       </section>
     </>
