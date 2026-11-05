@@ -94,8 +94,8 @@ export function AboutPage() {
           </h1>
           <p className="hero-copy">
             {isAr
-              ? 'نجمع التعلم والتقنية معاً—لنساعد كل متعلم على تحويل الفضول إلى ثقة، والأفكار إلى عمل.'
-              : 'We bring learning and technology together—helping every learner turn curiosity into confidence and ideas into action.'}
+              ? 'نساعد كل طالب علي تحويل الفضول الي ثقة والأفكار إلي عمل مكلل بالطموحات لمستقبل افضل'
+              : 'We help every student turn curiosity into confidence and ideas into work fulfilled with ambition for a better future.'}
           </p>
           <div className="hero-actions">
             <Link className="button button-light" to={href('/programs')}>
