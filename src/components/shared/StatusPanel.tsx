@@ -15,8 +15,14 @@ export function StatusPanel({ kind, message }: StatusPanelProps) {
   const isError = kind === 'error';
   const displayMessage = isError ? humanizeErrorMessage(message, locale) : message;
 
+  const stateClass = isError ? ' is-error' : kind === 'success' ? ' is-success' : '';
+
   return (
-    <p className="form-message" role={isError ? 'alert' : 'status'} aria-live={isError ? 'assertive' : 'polite'}>
+    <p
+      className={`form-message${stateClass}`}
+      role={isError ? 'alert' : 'status'}
+      aria-live={isError ? 'assertive' : 'polite'}
+    >
       {displayMessage}
     </p>
   );

@@ -2190,3 +2190,26 @@
 2. Static mirror (served live from `/web/ar/admissions.html` and `/web/admissions.html`): same results, Arabic and English; submit button revealed only on step 5; course list = 5 options with no free programme; zero page errors.
 3. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK.
 4. `npm run typecheck` ➔ exit 0; `npm run build` ➔ exit 0; `npm test` ➔ 15/15 PASSED.
+
+### [43-ADMISSIONS-RED-ERROR-MESSAGES] — Validation and failure messages now render in red
+
+**RESULT**
+- Owner directive (Nov 05, 2026): "انشاء رسائل الخطاء تظهر باللون الاحمر".
+- Step validation no longer relies on the browser bubble alone. Pressing "التالي" with an incomplete or malformed field now prints an inline red message above the action row — e.g. "يرجى إكمال 2 حقول مطلوبة، أولها: الاسم الثلاثي (بالإنجليزية)" or "يرجى إكمال: الرقم القومي للطالب (14 رقماً)" — and outlines every invalid field in red. The message clears as soon as the fields become valid, and the step does not advance.
+- Submit-time failures ("backend not connected", "sign in required", "choose a program", course-catalog read failure) are now red as well, through a state class on the shared status panel rather than a page-local override.
+
+**CHANGES**
+1. `src/components/shared/StatusPanel.tsx`: adds `is-error` / `is-success` state classes; the component's props, imports and behaviour are otherwise untouched.
+2. `src/styles/tokens.css`: appended two scoped rules — `.form-message.is-error { color: var(--danger) }` and `.form-message.is-success { color: var(--success) }` — plus empty-state hiding. Uses the existing contract token `--danger: #dc2626`; no new palette entry.
+3. `src/pages/admissions-form.css`: `.field-invalid` red border + red focus ring, and a red `.form-message.is-error` style for the wizard.
+4. `src/app/publicPages.tsx`: `stepError` state, per-step invalid-field marking, label-aware bilingual message, error clearing on input, `noValidate` on the form (validation is now explicit, so hidden panels can no longer block submit silently).
+5. `web/pages.js` (protected — single fingerprint recompute): same behaviour in the static mirror — `[data-step-error]` alert node, `is-error` toggling, `.field-invalid` outline, message cleared when the panel becomes valid.
+6. `17-visual-baseline.sha256`: one line changed — `web/pages.js` → `ba01218bc4755b47f3efe064c7a66d1ea286401fba782978a5a7e93419092a50`; other 38 entries byte-identical.
+7. `.impeccable/evidence/admissions-red-errors-2026-11-05/`: red-state screenshots (React + static, AR + EN, desktop/phone, submit notice).
+
+**VALIDATION** (real runs, Playwright/Chromium)
+1. React: empty step 1 + "التالي" ➔ message visible, computed colour `rgb(220, 38, 38)`, `role="alert"`, first field border `rgb(220, 38, 38)`, focus moved to the field, panel count stays 1 (no advance). Typing a valid value clears the message.
+2. React: 10-digit national ID ➔ "يرجى إكمال: الرقم القومي للطالب (14 رقماً)" in red and the step stays at 4/5.
+3. React submit without session ➔ red `role="alert"` notice; zero page errors.
+4. Static mirror (AR desktop/phone, EN desktop): red message `rgb(220, 38, 38)` with class `form-message is-error`, red field border, no horizontal overflow, zero page errors; message disappears once the step's fields are valid.
+5. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK; `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 15/15 PASSED.

@@ -124,3 +124,18 @@
     width: 100%;
   }
 }
+
+/* Invalid state — pairs with the red step error message */
+.panel-form .field-invalid,
+.panel-form .field-invalid:focus {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+.panel-form .form-message.is-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
+}

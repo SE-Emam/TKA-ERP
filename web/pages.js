@@ -136,6 +136,8 @@ const ADMISSIONS_STEPPER_CSS = `<style>
 .step-actions .button,.step-actions .button-secondary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;font-size:13px;font-weight:800}
 .step-actions .button-secondary{border:1px solid var(--line,#e5e6e8);border-radius:6px;background:#fff;color:var(--ink,#191818);cursor:pointer}
 .step-actions .button-secondary:hover{border-color:var(--blue,#0846ed);color:var(--blue,#0846ed)}
+.form-message.is-error{margin:0;color:var(--danger,#dc2626);font-size:12px;font-weight:700;line-height:1.6}
+.step-panel .field-invalid,.step-panel .field-invalid:focus{border-color:var(--danger,#dc2626)!important;box-shadow:0 0 0 3px rgba(220,38,38,.12)}
 @media(max-width:700px){.steps-progress{margin-bottom:14px}.steps-progress-name{font-size:12px}.step-actions{align-items:stretch}.step-actions .button,.step-actions .button-secondary{width:100%;max-width:none;justify-content:center}}
 </style>`;
 
@@ -238,6 +240,7 @@ function renderAdmissions() {
         <p class="form-footnote" id="age-note" role="status" aria-live="polite" data-prefix="${t.ageNotePrefix}" data-suffix="${t.ageNoteSuffix}" data-empty="${t.emptyNoCoursesMatch}"></p>
         <p class="form-footnote">${t.demoNote}</p>
       </div>
+      <p class="form-message" data-step-error role="alert" hidden></p>
       <div class="step-actions">
         <button type="button" class="button-secondary" data-prev hidden>${isAr ? "السابق" : "Previous"}</button>
         <button type="button" class="button button-blue" data-next>${isAr ? "التالي" : "Next"} <span aria-hidden="true">→</span></button>
@@ -263,6 +266,7 @@ function initAdmissionsStepper() {
   const dob = form.querySelector('input[name="dob"]');
   const programSelect = form.querySelector('select[name="program"]');
   const note = form.querySelector("#age-note");
+  const errorEl = form.querySelector("[data-step-error]");
   const isAr = document.body.dataset.lang === "ar";
 
   if (!panels.length || !progressFill || !prevBtn || !nextBtn || !submitBtn) return;
@@ -306,9 +310,24 @@ function initAdmissionsStepper() {
         : (note.dataset.prefix || "") + age + (note.dataset.suffix || "");
   }
 
-  function firstInvalid() {
-    const panel = panels[currentStep];
-    return panel ? panel.querySelector("input:invalid, select:invalid, textarea:invalid") : null;
+  function panelFields(panel) {
+    return Array.from(panel.querySelectorAll("input,select,textarea"));
+  }
+
+  function clearStepError() {
+    if (!errorEl) return;
+    errorEl.hidden = true;
+    errorEl.textContent = "";
+    errorEl.classList.remove("is-error");
+    delete errorEl.dataset.step;
+  }
+
+  function showStepError(message) {
+    if (!errorEl) return;
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+    errorEl.classList.add("is-error");
+    errorEl.dataset.step = String(currentStep);
   }
 
   function renderStep() {
@@ -333,6 +352,7 @@ function initAdmissionsStepper() {
       );
     }
     progressFill.style.width = (stepNumber / total) * 100 + "%";
+    if (errorEl && errorEl.dataset.step && errorEl.dataset.step !== String(currentStep)) clearStepError();
     prevBtn.hidden = currentStep === 0;
     nextBtn.hidden = currentStep === total - 1;
     submitBtn.hidden = currentStep !== total - 1;
@@ -346,17 +366,52 @@ function initAdmissionsStepper() {
 
   function advance(index) {
     if (index > currentStep) {
-      const invalid = firstInvalid();
-      if (invalid) {
-        invalid.reportValidity();
-        invalid.focus();
+      const panel = panels[currentStep];
+      const fields = panel ? panelFields(panel) : [];
+      const invalidFields = fields.filter((field) => !field.checkValidity());
+
+      fields.forEach((field) => {
+        field.classList.toggle("field-invalid", !field.checkValidity());
+      });
+
+      if (invalidFields.length > 0) {
+        const label = invalidFields[0].closest("label");
+        const labelText = (label ? label.textContent : "").trim().replace(/\s+/g, " ").slice(0, 60);
+        const fallback = isAr ? "الحقول المطلوبة" : "the required fields";
+        showStepError(
+          invalidFields.length === 1
+            ? (isAr ? "يرجى إكمال: " : "Please complete: ") + (labelText || fallback)
+            : (isAr
+                ? "يرجى إكمال " + invalidFields.length + " حقول مطلوبة، أولها: "
+                : "Please complete " + invalidFields.length + " required fields, starting with: ") +
+              (labelText || fallback)
+        );
+        invalidFields[0].focus();
+        invalidFields[0].scrollIntoView({ block: "center", behavior: "smooth" });
         return;
       }
+
+      clearStepError();
     }
     goTo(index);
   }
 
-  prevBtn.addEventListener("click", () => goTo(currentStep - 1));
+  form.addEventListener("input", (event) => {
+    const field = event.target;
+    if (field && field.classList && field.checkValidity && field.checkValidity()) {
+      field.classList.remove("field-invalid");
+    }
+    if (errorEl && !errorEl.hidden) {
+      const panel = panels[currentStep];
+      const stillInvalid = panel ? panelFields(panel).some((item) => !item.checkValidity()) : false;
+      if (!stillInvalid) clearStepError();
+    }
+  });
+
+  prevBtn.addEventListener("click", () => {
+    clearStepError();
+    goTo(currentStep - 1);
+  });
   nextBtn.addEventListener("click", () => advance(currentStep + 1));
 
   if (dob) {

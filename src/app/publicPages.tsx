@@ -771,6 +771,7 @@ export function AdmissionsPage() {
   const { user } = useAuth();
 
   const [step, setStep] = useState<number>(0);
+  const [stepError, setStepError] = useState<string | null>(null);
   const stepPanelRefs = useRef<(HTMLDivElement | null)[]>([null, null, null, null, null]);
 
   // Live course catalog (the admissions row must reference a real course id).
@@ -837,24 +838,47 @@ export function AdmissionsPage() {
 
   function focusFirstInvalid(panel: HTMLDivElement | null) {
     if (!panel) return;
-    const invalid = panel.querySelector<HTMLInputElement | HTMLSelectElement>(':invalid');
+    const invalid = panel.querySelector<HTMLInputElement | HTMLSelectElement>('.field-invalid, :invalid');
     if (invalid) {
-      invalid.reportValidity();
       invalid.focus();
+      invalid.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
   }
 
   function nextStep() {
     const panel = stepPanelRefs.current[step];
-    const ok = Array.from(panel?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select,textarea') ?? []).every((el) => el.checkValidity());
-    if (!ok) {
+    const fields = Array.from(
+      panel?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select,textarea') ?? [],
+    );
+    const invalidFields = fields.filter((field) => !field.checkValidity());
+
+    fields.forEach((field) => {
+      field.classList.toggle('field-invalid', !field.checkValidity());
+    });
+
+    if (invalidFields.length > 0) {
+      const firstLabel =
+        invalidFields[0].closest('label')?.textContent?.trim().slice(0, 60) ??
+        (locale === 'ar' ? 'الحقول المطلوبة' : 'the required fields');
+      setStepError(
+        invalidFields.length === 1
+          ? locale === 'ar'
+            ? `يرجى إكمال: ${firstLabel}`
+            : `Please complete: ${firstLabel}`
+          : locale === 'ar'
+            ? `يرجى إكمال ${invalidFields.length} حقول مطلوبة، أولها: ${firstLabel}`
+            : `Please complete ${invalidFields.length} required fields, starting with: ${firstLabel}`,
+      );
       focusFirstInvalid(panel ?? null);
       return;
     }
+
+    setStepError(null);
     setStep((n) => Math.min(n + 1, STEPS.length - 1));
   }
 
   function prevStep() {
+    setStepError(null);
     setStep((n) => Math.max(n - 1, 0));
   }
 
@@ -972,7 +996,19 @@ export function AdmissionsPage() {
 
         {notice && <StatusPanel kind={notice.kind === 'error' ? 'error' : 'success'} message={notice.message} />}
 
-        <form className="panel-form" onSubmit={handleSubmit} autoComplete="off" noValidate={false}>
+        <form
+          className="panel-form"
+          onSubmit={handleSubmit}
+          autoComplete="off"
+          noValidate
+          onInput={(event) => {
+            const target = event.target as HTMLInputElement | HTMLSelectElement | null;
+            if (target && 'checkValidity' in target && target.checkValidity()) {
+              target.classList.remove('field-invalid');
+            }
+            if (stepError) setStepError(null);
+          }}
+        >
           {/* Progress bar: 5 steps per owner directive */}
           <div className="steps-progress" role="group" aria-label={locale === 'ar' ? 'تقدم التسجيل' : 'Registration progress'}>
             <div className="steps-progress-head">
@@ -1125,6 +1161,12 @@ export function AdmissionsPage() {
           {coursesError && (
             <StatusPanel kind="error" message={`${locale === 'ar' ? 'تعذر قراءة كتالوج الكورسات' : 'Failed to load course catalog'}: ${coursesError}`} />
           )}
+          {stepError && (
+            <p className="form-message is-error" role="alert">
+              {stepError}
+            </p>
+          )}
+
           <div className="step-actions">
             {step > 0 && (
               <button

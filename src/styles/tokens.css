@@ -321,3 +321,24 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* ==========================================================================
+   Form message states
+   Errors must read red, confirmations green, neutral notes stay blue.
+   Scoped to .form-message so no other surface changes colour.
+   ========================================================================== */
+
+.form-message.is-error {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.form-message.is-success {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.form-message.is-error:empty,
+.form-message.is-success:empty {
+  display: none;
+}
