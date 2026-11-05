@@ -6,6 +6,7 @@ import { useLocale } from '../i18n/locale';
 import { useAuth } from '../features/auth/AuthProvider';
 import { supabase, isSupabaseConfigured } from '../lib/supabase/client';
 import { StatusPanel } from '../components/shared/StatusPanel';
+import '../pages/admissions-form.css';
 
 export interface ProgramItem {
   id: string;
@@ -396,10 +397,8 @@ function TechMakersTrackCard({
       <div className="program-mark" aria-hidden="true">
         {mark}
       </div>
-      <p className="eyebrow eyebrow-blue">
-        {locale === 'ar' ? 'المسار' : 'TRACK'} · {ages}
-      </p>
       <h2>{title}</h2>
+      <p className="track-ages">{ages}</p>
       <p>{focus}</p>
       <Link
         className="inline-link"
@@ -504,9 +503,6 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
     <>
       {/* About this pathway */}
       <section className="section wrap program-detail">
-        <p className="eyebrow eyebrow-blue">
-          {isAr ? 'عن هذا المسار' : 'ABOUT THIS PATHWAY'}
-        </p>
         <div>
           <h2>
             {isAr ? (
@@ -541,9 +537,6 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
 
       {/* The problem it addresses */}
       <section className="section wrap program-detail">
-        <p className="eyebrow eyebrow-blue">
-          {isAr ? 'المشكلة التي يعالجها البرنامج' : 'THE PROBLEM IT ADDRESSES'}
-        </p>
         <div>
           <h2>
             {isAr ? (
@@ -573,9 +566,6 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
       <section className="section program-section">
         <div className="wrap section-heading">
           <div>
-            <p className="eyebrow eyebrow-blue">
-              {isAr ? 'ما الذي يميز البرنامج؟' : 'WHAT SETS IT APART'}
-            </p>
             <h2>{isAr ? 'سبعة أسس نبني عليها.' : 'Seven foundations we build on.'}</h2>
           </div>
         </div>
@@ -584,9 +574,6 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
 
       {/* Impact on the student */}
       <section className="section wrap program-detail">
-        <p className="eyebrow eyebrow-blue">
-          {isAr ? 'تأثير البرنامج على الطالب' : 'IMPACT ON THE STUDENT'}
-        </p>
         <div>
           <h2>
             {isAr ? (
@@ -616,9 +603,6 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
       <section className="section program-section">
         <div className="wrap section-heading">
           <div>
-            <p className="eyebrow eyebrow-blue">
-              {isAr ? 'المسارات العمرية' : 'AGE-BASED TRACKS'}
-            </p>
             <h2>
               {isAr
                 ? 'ثلاثة مسارات تعليمية متدرجة.'
@@ -676,9 +660,6 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
 
       {/* Learning methodology */}
       <section className="section wrap program-detail">
-        <p className="eyebrow eyebrow-blue">
-          {isAr ? 'منهجية التعلم' : 'HOW WE TEACH'}
-        </p>
         <div>
           <h2>
             {isAr ? (
@@ -702,9 +683,6 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
       {/* Closing call to action */}
       <section className="section callout">
         <div className="wrap callout-inner">
-          <p className="eyebrow">
-            {isAr ? 'الخطوة التالية' : 'NEXT STEP'}
-          </p>
           <h2>{isAr ? 'جاهز لتبدأ رحلة Tech Makers؟' : 'Ready to start the Tech Makers journey?'}</h2>
           <Link className="button button-light" to={href('/admissions?program=tech-makers')}>
             {isAr ? 'ابدأ التسجيل' : 'Start registration'} <span aria-hidden="true">→</span>
@@ -771,6 +749,8 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
 interface LiveCourseOption {
   id: string;
   title: string;
+  min_age: number | null;
+  max_age: number | null;
 }
 
 type AdmissionNotice = { kind: 'success' | 'error'; message: string } | null;
@@ -796,6 +776,33 @@ function humanizeAdmissionError(error: { message?: string } | null | undefined):
   };
 }
 
+// Admission form field set (per the discussion document, 01-product-brief.md).
+// NOTE: sensitive PII is collected for UI completeness but is intentionally NOT
+// written to the admissions register yet — the encrypted transmission path
+// (Edge Function + applicant_data_ciphertext) is a separate work order.
+// The submit handler records only the sanctioned columns (kind, course_id,
+// applicant_user_id, submitted_by).
+const COUNTRIES: { value: string; ar: string; en: string }[] = [
+  { value: 'EG', ar: 'جمهورية مصر العربية', en: 'Egypt' },
+  { value: 'SA', ar: 'المملكة العربية السعودية', en: 'Saudi Arabia' },
+  { value: 'AE', ar: 'الإمارات العربية المتحدة', en: 'United Arab Emirates' },
+  { value: 'KW', ar: 'الكويت', en: 'Kuwait' },
+  { value: 'QA', ar: 'قطر', en: 'Qatar' },
+  { value: 'BH', ar: 'البحرين', en: 'Bahrain' },
+  { value: 'OM', ar: 'عُمان', en: 'Oman' },
+  { value: 'JO', ar: 'الأردن', en: 'Jordan' },
+  { value: 'LB', ar: 'لبنان', en: 'Lebanon' },
+  { value: 'SY', ar: 'سوريا', en: 'Syria' },
+  { value: 'PS', ar: 'فلسطين', en: 'Palestine' },
+  { value: 'LY', ar: 'ليبيا', en: 'Libya' },
+  { value: 'TN', ar: 'تونس', en: 'Tunisia' },
+  { value: 'DZ', ar: 'الجزائر', en: 'Algeria' },
+  { value: 'MA', ar: 'المغرب', en: 'Morocco' },
+  { value: 'SD', ar: 'السودان', en: 'Sudan' },
+  { value: 'YE', ar: 'اليمن', en: 'Yemen' },
+  { value: 'OTHER', ar: 'دولة أخرى', en: 'Other country' },
+];
+
 export function AdmissionsPage() {
   const { locale, href } = useLocale();
   const { user } = useAuth();
@@ -806,6 +813,7 @@ export function AdmissionsPage() {
   const [notice, setNotice] = useState<AdmissionNotice>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedAdmissionId, setSubmittedAdmissionId] = useState<string | null>(null);
+  const [birthDate, setBirthDate] = useState<string>('');
 
   useEffect(() => {
     document.title = locale === 'ar' ? 'القبول والتسجيل | TKA Egypt' : 'Admissions | TKA Egypt';
@@ -816,7 +824,10 @@ export function AdmissionsPage() {
     let cancelled = false;
     (async () => {
       try {
-        const { data, error } = await supabase.from('courses').select('id, title').eq('published', true);
+        const { data, error } = await supabase
+          .from('courses')
+          .select('id, title, min_age, max_age')
+          .eq('published', true);
         if (cancelled) return;
         if (error) throw error;
         setCourses((data as LiveCourseOption[]) ?? []);
@@ -828,6 +839,26 @@ export function AdmissionsPage() {
       cancelled = true;
     };
   }, []);
+
+  const studentAge = (() => {
+    if (!birthDate) return null;
+    const dob = new Date(birthDate);
+    if (Number.isNaN(dob.getTime())) return null;
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const beforeBirthday =
+      today.getMonth() < dob.getMonth() ||
+      (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate());
+    if (beforeBirthday) age -= 1;
+    return age;
+  })();
+
+  const filteredCourses = courses.filter((c) => {
+    if (studentAge === null) return true;
+    if (c.min_age !== null && studentAge < c.min_age) return false;
+    if (c.max_age !== null && studentAge > c.max_age) return false;
+    return true;
+  });
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -936,44 +967,117 @@ export function AdmissionsPage() {
           </p>
           <div className="notice" style={{ marginTop: 20 }}>
             {locale === 'ar'
-              ? 'تتم مراجعة طلبات القبول واعتمادها من قبل إدارة الأكاديمية قبل تفعيل حساب الطالب ومجموعته الدراسية. يُسجَّل الطلب باسم حسابيك من المصادقة، ولا تُخزَّن بيانات الاتصال المدخلة هنا إلا عبر خدمة التشفير الموثوقة عند اعتمادها.'
-              : 'Applications are reviewed and approved by academy supervisors before activating student groups. The application is recorded under your signed-in account identity; submitted contact details are not stored in the register except through the trusted encrypted channel once approved.'}
+              ? 'تُسجَّل بيانات الكورس في سجل القبول باسمك الحالي من المصادقة فقط. الرقم القومي وأرقام التواصل والعنوان والبيانات الحساسة تُحفظ ولا تُرسل إلى سجل القبول حتى يُعتمد مسار الإرسال المشفّر المعتمد — ستتواصل معك الأكاديمية للتأكيد وإتمام التسجيل عند اعتماد الطلب.'
+              : 'Only the course record is saved in the admissions register under your current signed-in identity. National ID, contact numbers, address and sensitive data are held in the form and are NOT written until the approved encrypted submission path is activated — the academy will contact you to confirm and complete the registration once the application is approved.'}
           </div>
         </div>
 
         {notice && <StatusPanel kind={notice.kind === 'error' ? 'error' : 'success'} message={notice.message} />}
 
-        <form className="panel-form" onSubmit={handleSubmit}>
+        <form className="panel-form" onSubmit={handleSubmit} autoComplete="off" noValidate={false}>
+          <div className="form-grid-2">
+            <label>
+              {locale === 'ar' ? 'الاسم الثلاثي للطالب (بالإنجليزية)' : 'Student full name (English)'}
+              <input
+                type="text"
+                name="student-name"
+                required
+                autoComplete="name"
+                pattern="[A-Za-z\x20\x27\x2D]+"
+                title={locale === 'ar' ? 'يرجى كتابة الاسم بالإنجليزية فقط' : 'English letters only'}
+                placeholder={locale === 'ar' ? 'مثال: Ahmed Mohamed Hassan' : 'e.g., Ahmed Mohamed Hassan'}
+              />
+            </label>
+            <label>
+              {locale === 'ar' ? 'تاريخ الميلاد' : 'Date of birth'}
+              <input type="date" name="dob" required value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
+            </label>
+          </div>
+
+          <div className="form-grid-2">
+            <label>
+              {locale === 'ar' ? 'الدولة' : 'Country'}
+              <select name="country" required defaultValue="EG">
+                {COUNTRIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {locale === 'ar' ? c.ar : c.en}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {locale === 'ar' ? 'البريد الإلكتروني للطالب أو ولي الأمر' : 'Student or guardian email'}
+              <input type="email" name="email" required autoComplete="email" />
+            </label>
+          </div>
+
+          <label>
+            {locale === 'ar' ? 'العنوان التفصيلي' : 'Detailed address'}
+            <input type="text" name="address" required placeholder={locale === 'ar' ? 'المحافظة / المدينة / الشارع / رقم المبنى / علامة مميزة' : 'Governorate / City / Street / Building / Landmark'} autoComplete="street-address" />
+          </label>
+
+          <div className="form-grid-2">
+            <label>
+              {locale === 'ar' ? 'رقم هاتف ولي الأمر' : 'Guardian phone'}
+              <input type="tel" name="guardian-phone" required inputMode="tel" placeholder={locale === 'ar' ? 'مثال: 010#########@ أو +20…' : 'e.g., 010######### or +20…'} autoComplete="tel" />
+            </label>
+            <label>
+              {locale === 'ar' ? 'رقم WhatsApp للمتابعة' : 'WhatsApp for follow-up'}
+              <input type="tel" name="whatsapp" required inputMode="tel" placeholder={locale === 'ar' ? 'مثال: 010#########@ أو +20…' : 'e.g., 010######### or +20…'} autoComplete="tel" />
+            </label>
+          </div>
+
+          <label>
+            {locale === 'ar' ? 'الرقم القومي للطالب (14 رقماً)' : 'Student national ID (14 digits)'}
+            <input
+              type="text"
+              name="national-id"
+              required
+              inputMode="numeric"
+              pattern="[0-9]{14}"
+              maxLength={14}
+              placeholder="29901011234567"
+              title={locale === 'ar' ? '14 رقماً' : '14 digits'}
+              autoComplete="off"
+            />
+          </label>
+
           <label>
             {locale === 'ar' ? 'اختر البرنامج الدراسي' : 'Select Program'}
             <select name="program" required defaultValue="">
               <option value="" disabled>
                 {locale === 'ar'
-                  ? courses.length === 0
-                    ? 'لا توجد كورسات منشورة حالياً'
+                  ? filteredCourses.length === 0
+                    ? studentAge !== null
+                      ? 'لا توجد كورسات مناسبة لعمرك حالياً'
+                      : 'لا توجد كورسات منشورة حالياً'
                     : 'اختر برنامجًا...'
-                  : courses.length === 0
-                    ? 'No published courses yet'
+                  : filteredCourses.length === 0
+                    ? studentAge !== null
+                      ? 'No courses match your age yet'
+                      : 'No published courses yet'
                     : 'Choose a program...'}
               </option>
-              {courses.map((c) => (
+              {filteredCourses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title}
+                  {c.min_age !== null && c.max_age !== null
+                    ? ` (${locale === 'ar' ? `من ${c.min_age} إلى ${c.max_age} سنوات` : `ages ${c.min_age}–${c.max_age}`})`
+                    : ''}
                 </option>
               ))}
             </select>
           </label>
+          {studentAge !== null && (
+            <p className="form-footnote" style={{ marginTop: -6 }}>
+              {locale === 'ar'
+                ? `عُمر الطالب المحسوب: ${studentAge} سنة — تُعرض فقط الكورسات المناسبة لهذه الفئة العمرية.`
+                : `Computed student age: ${studentAge} — only age-eligible courses are listed.`}
+            </p>
+          )}
           {coursesError && (
             <StatusPanel kind="error" message={`${locale === 'ar' ? 'تعذر قراءة كتالوج الكورسات' : 'Failed to load course catalog'}: ${coursesError}`} />
           )}
-          <label>
-            {locale === 'ar' ? 'اسم الطالب بالكامل' : 'Student Full Name'}
-            <input type="text" name="student-name" required autoComplete="name" />
-          </label>
-          <label>
-            {locale === 'ar' ? 'البريد الإلكتروني للتواصل' : 'Contact Email'}
-            <input type="email" name="email" required autoComplete="email" />
-          </label>
           <button className="button button-blue" type="submit" disabled={submitting || submittedAdmissionId !== null}>
             {submitting
               ? locale === 'ar' ? 'جارٍ إرسال الطلب…' : 'Submitting…'
