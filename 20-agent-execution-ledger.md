@@ -1994,3 +1994,17 @@
 
 **BLOCKERS**  
 لا يوجد.
+
+### [39-ABOUT-HERO-PHONE-LOWER — COMMITTED] — تحريك كتلة النص في هيرو الهاتف للأسفل بنسبة ~30%
+
+**RESULT**  
+- استجابةً لملاحظة المعاينة المباشرة على `/ar/about` (تعليق على `.hero-content.wrap` «التحريك للاسفل 30%»): على هاتف ≤700px يرتفع `padding-block-start` من `140px` إلى `182px` (≈+30%). تابلت >700px وديسكتوب لم يتغيرا.
+- الغرض: مساحة أعلى للصورة الوجوهية وحفض ازدحام النص مع الوجه.
+
+**VALIDATION** (تشغيل حقيقي)  
+1. `npm run build` ➔ exit 0 (`✓ built in 862ms`).
+2. Chromium الحقيقي: `padding-block-start` المحسوب 182px على 390px و800px؛ `h1=1`؛ لا تمرير أفقي.
+3. اللقطات في `.impeccable/evidence/about-hero-phone-lower-2026-11-05/phone-{ar,en}.png`.
+
+**BLOCKERS**  
+لا يوجد — يبقى ضبط اللمسات الدقيقة بأيدي المالك.
