@@ -110,7 +110,7 @@ const PROGRAM_AGE = {
   "tech-makers": [8, 18],
   "techno-math": [10, 20],
   "tech-english": [8, 18],
-  "digitalization": [12, 25],
+  "digitalization": [20, 30],
   "free-courses": [8, 99]
 };
 

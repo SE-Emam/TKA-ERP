@@ -2266,3 +2266,25 @@
 3. Static mirror (`web/ar/admissions.html`, `web/admissions.html`): same order and same results; the list contains only approval-mode programs and reports each program's own window. Digitalization (12–25): 11 rejected, 20 accepted, 26 rejected; DOB bounds `2001-11-05` / `2014-11-05`.
 4. Phone (`12345` rejected, red `rgb(220, 38, 38)`), email and 14-digit national ID rules still enforced after the reorder; the full five-step flow reaches the submit button.
 5. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK; `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 15/15 PASSED.
+
+### [46-DIGITALIZATION-AGE-20-30] — Digitalization age band changed to 20–30 in the registration picker
+
+**RESULT**
+- Owner directive (Nov 05, 2026): "التحول الرقمي من ٢٠ الي ٣٠".
+- The static registration picker (`web/pages.js`, `PROGRAM_AGE`) now reports Digitalization as **20–30** instead of 12–25. The program-first wizard therefore constrains the date picker to `1996-11-05 … 2006-11-05` and validates against 20–30:
+  · age 19 rejected with the computed age and the range;
+  · ages 20 and 30 accepted;
+  · age 31 rejected.
+- The other programs are untouched: Tech Makers 8–18, Techno Math 10–20, Tech English 8–18; `free-courses` stays out of the picker.
+- Scope limit (honest): the React page reads `courses.min_age`/`max_age` from the live Supabase catalog, not from this map. The linked catalog currently publishes only `Demo Course 001` (8–18) and has no Digitalization course row, so the React picker cannot show 20–30 until a Digitalization course (or its `min_age`/`max_age`) is written to the database by the owner/DB path. No SQL migration was invented here because no such course row exists in the schema seed.
+
+**CHANGES**
+1. `web/pages.js` (protected — single fingerprint recompute): `"digitalization": [12, 25]` → `[20, 30]`; nothing else in the file changed.
+2. `17-visual-baseline.sha256`: only the `web/pages.js` line → `aa6543557212e2c5e0b8980f2002dba7d938c5218e964d2567c0026b764145e1`. The other 38 entries (including the pending `web/styles.css` line from another contributor) are unchanged.
+3. `.impeccable/evidence/admissions-digitalization-20-30-2026-11-05/`: AR desktop, EN tablet, AR phone screenshots of the 20–30 state and the boundary rejections.
+
+**VALIDATION** (real Playwright/Chromium runs against `http://127.0.0.1:8765`)
+1. Option text: "Digitalization (من 20 إلى 30 سنة)" / "Digitalization (ages 20–30)" at 1440, 768 and 390.
+2. Note and DOB bounds follow the selection: `min=1996-11-05`, `max=2006-11-05`.
+3. Boundaries: 19 rejected · **20 accepted** · **30 accepted** · 31 rejected, in AR and EN, with zero page errors and zero horizontal overflow.
+4. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK; `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 15/15 PASSED.
