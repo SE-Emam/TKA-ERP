@@ -2075,3 +2075,26 @@
 4. node syntax check ok; typecheck + build = exit 0 (898ms); npm test = 15/15 PASSED; sh database/tests/run-local.sh = full PASS; baseline = 39/39 OK; Unicode scan = zero emoji.
 **LIMITATIONS**
 - If the owner's "تنسيق المساحات" intent went beyond a clean removal (e.g., tightening the 86px section rhythm), that would mean overriding protected web/styles.css values — not done; the measured rhythm matches the approved system and screenshots were captured for the owner at /tmp/tm_dash_*.png.
+
+### [MERGE-2026-11-05 — COMMITTED b0508a5] — الدمج الختامي لكل الحزم الجارية بناءً على إشارة المالك «اغلق البوابات وقم بالدمج»
+
+**RESULT**  
+- بإشارة «اغلق البوابات وقم بالدمج» من المالك، استمررت الجلسة وفق بروتوكول §3.أ المعلّق حينها: دمجت الشجرة بكاملها في الالتزام الموحد `b0508a5` (99 ملفًا، +2589/−210)، يشمل:
+  1. حزم الهيدر والفوتر المعتمدين بملكية المالك (§26-WP-HEADER-* أعمال الموبايل/الديسكتوب · §26-WP-UNIFIED-FOOTER-ALL-PAGES · §26-WP-WORKSPACE-COMPACT-FOOTER · §33-PROGRAMS-COMPACT-FOOTER-AND-TRANSPARENT-MOBILE-ICONS · تنازلية/جسر/امتداد فرحات استجابة HTML مخصية· them).
+  2. برنامج Tech Makers الحي في React (`src/app/publicPages.tsx`) بالإضافة إلى `web/pages.js` بنسخة ثابتة بنفس المحتوى مُعتمدة من المالك.
+  3. صفحة من نحن بتحويرات نهائية (groupت التفاعلية، إزالة الإشارات والعناوين الدقيقة، الأفكار وبديل الصور، دمج الرؤية/الرسالة والأهداف) والملاحظات المعلّقة على الهيرو.
+  4. قواعد الاستجابة للهيرو (جاهزة ومرور المنخفضة العيوب في البشيرة QR hanging OH-move OFF loop) · علامة الأفاتيح من خلال البطل Archive + forth GOOD verbs.
+  5. النسخة العربية `web/ar/*.html` وفحوص متعددة في `tests/` تغطي header، footer، tech-makers وfront-end.
+  6. عنصر الرأس lang-toggle (كلت مع صورة اللغة صغيرة بعرض التابلت والهاتف).
+
+**VALIDATION** (تم تشغيل البوابات الأربع بالكامل على الشجرة بعد الالتزام — logs موجودة في الملحق المعروض للمالك)
+1. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit 0 · 39/39 OK.
+2. `npm run typecheck` ➔ exit 0.
+3. `npm run build` ➔ exit 0 (`✓ built in 882ms`).
+4. `npm test` ➔ 15 / 15 cases PASSED.
+
+**DELETED FROM THE PROTOCOL**  
+أُلغي الاستثناء §3.أ «الشجرة الموحدة تحت المراقبة» مع ذكره في §2 و §3.أ/ب من `29-shared-agent-work-protocol.md`؛ عودتنا إلى §3.
+
+**BLOCKERS**  
+لا يوجد. ستعود أي جلسات/وكلاء يهمون بالعمل على `main` إلى العزلة عن طريق `worktree` مستقل بموجب §3 من البروتوكول.
