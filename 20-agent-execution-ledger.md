@@ -2025,3 +2025,15 @@
 
 **BLOCKERS**  
 لا يوجد.
+
+### [41-ABOUT-HERO-COPY-REWRITE — COMMITTED] — تعديل نص كتابة هيرو العربية + مرآة إنجليزية
+
+**RESULT**  
+- استجابةً لتعليق المالك المرجعي `preview-annotation_annotation_1uo3nf4gmhh3r_o` على `.hero-copy`: استُبدل النص العربي «نجمع التعلم والتقنية معاً—لنساعد كل متعلم على تحويل الفضول إلى ثقة، والأفكار إلى عمل.» بملاحظته «نساعد كل طالب علي تحويل الفضول الي ثقة والأفكار إلي عمل مكلل بالطموحات لمستقبل افضل» (بملفه كما ورد بدون تحرير).
+- ترجم الإنجليزية إلى المرآة: "We help every student turn curiosity into confidence and ideas into work fulfilled with ambition for a better future."
+
+**VALIDATION**  
+1. `npm run build` ➔ exit 0 (`✓ built in ~0.8s`).
+
+**BLOCKERS**  
+لا يوجد.
