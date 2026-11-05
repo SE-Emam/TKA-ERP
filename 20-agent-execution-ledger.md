@@ -2243,6 +2243,28 @@
 5. All messages render red `rgb(220, 38, 38)`; no horizontal overflow at 1440/768/390; zero page errors in both implementations.
 6. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK; `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 15/15 PASSED.
 
+### [45-HERO-SHADE-DIRECTION] — Dark part of the hero shade anchored behind the text; direction-aware (RTL/LTR) and responsive across the three approved modes
+
+**RESULT**
+- Owner directive (Nov 05, 2026): "الطبقه الزرقاء اعلي صوره الهيرو واسفل النص يجب ان تكون الجزأ الداكن اسفل النص وتجاوب مع اتجاه اللغات والاوضاع في الشاشات المختلفه".
+- Before: `.hero-shade` used a fixed `linear-gradient(100deg, …)` — dark anchored left, fading right — regardless of page direction. On Arabic (RTL) pages the dark region sat opposite the text, hurting text contrast.
+- After:
+  · LTR unchanged: dark stays on the left behind left-aligned text.
+  · RTL (`[dir="rtl"]`, set on `<html>` by static pages and by `src/i18n/locale.tsx` at runtime): gradient mirrored to `260deg` so the dark region sits behind the right-aligned text; `.hero-home`'s lighter shade mirrored to `270deg`.
+  · Phone (≤700px, approved breakpoint only): shade becomes vertical (`180deg`, same color stops) so the dark region sits behind the full-width text with the image reading at the bottom; no new breakpoints added.
+  · Tablet (701–900px) keeps the desktop horizontal behavior, now direction-aware.
+
+**CHANGES**
+1. `web/styles.css` (protected — authorized by the owner directive above; single fingerprint recompute): added `[dir="rtl"] .hero-shade` and `[dir="rtl"] .hero-home .hero-shade` mirrors, and a ≤700px vertical shade rule covering both directions.
+2. `17-visual-baseline.sha256`: one line changed — `web/styles.css`; the other entries are byte-identical.
+3. `src/app/publicPages.tsx` (same session, related): React `Hero` now passes the image via the `--hero-image` custom property (the system pattern used by static pages and `src/pages/HomePage.tsx`/`AboutPage.tsx`) instead of an inline `backgroundImage` that was painted beneath `.hero-shade`, which hid the hero image entirely.
+
+**VALIDATION**
+1. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit 0.
+2. `npm run typecheck` ➔ exit 0 (TSX change from item 3).
+3. Vite serves updated `web/styles.css` (200) and `http://127.0.0.1:5173/ar/tech-english` (200).
+4. Limitation: browser tooling was not connected in this session, so RTL/LTR and phone/tablet/desktop rendering were verified by rule-specificity analysis, not screenshots; visual confirmation pending an attached browser.
+
 ### [45-ADMISSIONS-PROGRAM-FIRST-AGE] — Program selection becomes step 1; the accepted age window comes from the chosen program
 
 **RESULT**
@@ -2266,6 +2288,22 @@
 3. Static mirror (`web/ar/admissions.html`, `web/admissions.html`): same order and same results; the list contains only approval-mode programs and reports each program's own window. Digitalization (12–25): 11 rejected, 20 accepted, 26 rejected; DOB bounds `2001-11-05` / `2014-11-05`.
 4. Phone (`12345` rejected, red `rgb(220, 38, 38)`), email and 14-digit national ID rules still enforced after the reorder; the full five-step flow reaches the submit button.
 5. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK; `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 15/15 PASSED.
+
+### [46-HERO-SHADE-BOTTOM] — Amendment to [45]: owner rejected text-side anchoring; dark region is bottom-anchored below the hero text
+
+**RESULT**
+- Owner feedback (Nov 05, 2026): "مرفوض، التدرج الداكن ليس اسفل النص وعند التحريك يتجه الي اعلي، لذا مرفوض" — the [45] interpretation (dark behind the text, RTL/LTR mirrored) is rejected.
+- Final approved behavior: the shade is a bottom-anchored vertical scrim — dark at the bottom of the hero, fading upward to transparent — so the dark region sits below the hero text. Being vertical, it is inherently identical in RTL and LTR and unchanged across phone/tablet/desktop (no new breakpoints; the ≤700px override from [45] was removed).
+- Color stops are the system's original ones (`#061a54c9 / #071b528c / #08173d1c`); only the gradient axis changed. `.hero-home` keeps its lighter pair, also re-anchored to the bottom.
+
+**CHANGES**
+1. `web/styles.css` (protected — owner-directed amendment; single fingerprint recompute): `.hero-shade` → `linear-gradient(0deg, …)`; `.hero-home .hero-shade` → `linear-gradient(0deg,#071b5266,#071b5200 75%)`; removed the `[dir="rtl"]` mirror rules and the ≤700px shade override added in [45].
+2. `17-visual-baseline.sha256`: `web/styles.css` line updated again; other entries byte-identical.
+
+**VALIDATION**
+1. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit 0.
+2. Vite serves the updated stylesheet (200); `http://127.0.0.1:5173/ar/tech-english` (200).
+3. Browser tooling still not connected in this session — visual confirmation across modes pending.
 
 ### [46-DIGITALIZATION-AGE-20-30] — Digitalization age band changed to 20–30 in the registration picker
 
@@ -2318,3 +2356,52 @@
 
 **OPEN ITEM (not claimed as done)**
 - The migration was applied and tested on the local Postgres harness only. Pushing it to the linked project (`kkxqomcxiwbtswltcsdw`) needs a Supabase access token or DB password, neither of which exists in this environment (`supabase projects list` ➔ `AccessTokenRequiredError`; the pooler URL carries no password). Owner action: `supabase login` (or `export SUPABASE_ACCESS_TOKEN=…`) then `supabase db push`, or paste the migration in the SQL editor. Until then the live React picker still shows only the demo course.
+
+### [47-TE-JOURNEY-DECK] — "Meet the journey" rebuilt as an arrow-driven full-size deck (owner directive)
+
+**RESULT**
+- Owner directive (Nov 05, 2026): "مطلوب ضبط قسم تعرف علي الرحله كالتالي، البطاقه بكامل حجم القسم، تغيير البطاقه باستخدام الاسهم".
+- Before: the section pinned for 320vh and vertical scroll drove the track horizontally; arrows scrolled.
+- After: the section is one viewport-tall flex column — the active level card fills the whole section below the heading — and the arrow buttons are the card-switching mechanism, one full card per click. Prev/next disable at the ends (new `[disabled]` style, system colors only). The deck steps are measured in px (resize-aware) so side gutters stay exact in RTL and LTR; direction sets the sign. `prefers-reduced-motion: reduce` removes the slide transition (instant switch); without JS the base native scroll-snap strip still shows all four levels.
+
+**CHANGES**
+1. `web/tech-english.css`: `.te-journey` → full-height flex column with `.te-pin-sticky` as flex filler; track `flex:1` with panels `flex:0 0 100%`; removed the whole `.te-pinned` block; added `.te-slider` rules (`overflow:hidden`, transition under `no-preference` only) and `[disabled]` nav-button states.
+2. `src/app/publicPages.tsx` (React route): `TechEnglishJourney` rewritten — `useState` index + `useLayoutEffect` step measurement drive an inline `translateX(±index*step)`; arrows rendered with `disabled` bounds; reveal observer moved from per-panel to the section container (clipped cards never intersect, so per-panel reveals would never fire inside a transformed deck).
+3. `web/pages.js` (protected — same feature, owner-directed; single fingerprint recompute): `initTechEnglishEffects()` rewritten to the identical slider model (`.te-slider` class, px steps, disabled bounds, section-level reveal, resize re-apply). Per-stage images were already present in this file from the owner's own edits (stage1–stage4 assets exist in `web/assets/`).
+4. `17-visual-baseline.sha256`: `web/pages.js` line updated; other entries byte-identical.
+
+**VALIDATION**
+1. `node --check web/pages.js` ➔ OK; `npm run typecheck` ➔ exit 0.
+2. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ exit 0.
+3. Vite transform of `publicPages.tsx` (200, contains `te-slider`); React route and static page both 200.
+4. Limitation: browser tooling not connected this session — no click-through screenshots; behavior verified by code-path analysis (state bounds, RTL sign, reduced-motion media query).
+
+### [48-TE-JOURNEY-FULLWIDTH-FIX] — Fixed cards appearing under background and rendered each card alone at full container width (owner directive)
+
+**RESULT**
+- Owner directive (Nov 05, 2026): "ادخل صفحه اللغه الانجليزيه وعالج مشكله قسم MEET THE JOURNEY لان البطاقات فيها مشكلتين الاولي تظهر تحت الخلفيه ، ثانسا مستطيله وليست بكامل المساجه ، فيجب ان ظهر كل بطاقه بمفردها".
+- Root causes diagnosed:
+  1. Background occlusion / self-clipping: `.te-slider .te-journey-track` had both `overflow: hidden` and `transform`, causing transformed cards to get clipped by the track container and fall outside its bounds into the parent `#eff2ff` canvas; track padding also caused adjacent cards to peek in.
+  2. Non-full width / rectangular peeking: Tablet CSS had `.te-journey-panel { width: min(400px, 78vw); }`, preventing cards from taking full available space; even-numbered cards also used `background: var(--paper)` which blended with the page background.
+- Resolved:
+  · Introduced `<div class="wrap te-journey-viewport">` to isolate clipping (`overflow: hidden`) on the viewport container while leaving the transformed track (`overflow: visible`), eliminating occlusion and self-clipping.
+  · Removed the 400px tablet width constraint and set `.te-journey-panel` to 100% width across all three approved viewports (desktop >900px, tablet 701–900px, phone ≤700px).
+  · Set all cards to solid white surface `background: #fff` (`box-shadow: 0 10px 30px rgba(18,23,34,.05)`) so panels contrast cleanly against the `#eff2ff` section tint.
+  · Slider step measurement updated to use `viewport.clientWidth` (or `panel.offsetWidth`) dynamically on resize, ensuring each card aligns with zero peeking in both LTR (`-index * step`) and RTL (`+index * step`).
+  · Navigation buttons disable cleanly at bounds (card 0 disables Prev, card 4 disables Next).
+
+**CHANGES**
+1. `web/tech-english.css`: Added `.te-journey-viewport`, updated `.te-journey-track` to `overflow: visible`, made `.te-journey-panel` 100% width with `#fff` surface, and responsive single-column layouts for tablet and phone without altering approved breakpoints.
+2. `web/pages.js` (protected — owner-directed; fingerprint recomputed): Updated `renderTechEnglish` markup with `.te-journey-viewport`, and updated `initTechEnglishEffects` step measurement to use viewport width.
+3. `src/app/publicPages.tsx`: Updated `TechEnglishJourney` markup with `.te-journey-viewport` and updated `useLayoutEffect` to measure from `trackRef.current.parentElement`.
+4. `17-visual-baseline.sha256`: Updated sha256 for `web/pages.js` (`1ca9442cf75bfa4ef16709d894b04819db74eba0479fd974e0e27034249b5670`).
+5. `.impeccable/evidence/te-journey-fixed/`: Playwright verification screenshots and data across 8 scenarios (static + React in desktop 1440, tablet 768, phone 390 in EN and AR).
+
+**VALIDATION** (real runs)
+1. Playwright end-to-end verification across 8 scenarios:
+   - Desktop (1440px), Tablet (768px), Phone (390px) on both Static and React, English (LTR) and Arabic (RTL).
+   - In all 8 scenarios: Card 0 width matches viewport width (delta ≤ 2px), Card 1 is completely outside viewport with zero peeking, Card 2 active match after Next click, Next button disabled at Card 4, zero page errors, zero horizontal overflow.
+2. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK.
+3. `npm run typecheck` ➔ exit 0.
+4. `npm run build` ➔ exit 0.
+5. `npm test` ➔ 15/15 RLS tests passed.

@@ -728,7 +728,7 @@ function renderTechEnglish(program) {
   ];
   const stageImages = [
     "/web/assets/tech-english-stage1.webp",
-    "/web/assets/tech-english-hero.webp",
+    "/web/assets/tech-english-stage2.webp",
     "/web/assets/tech-english-stage3.webp",
     "/web/assets/tech-english-stage4.webp"
   ];
@@ -767,7 +767,9 @@ function renderTechEnglish(program) {
         <div><p class="eyebrow eyebrow-blue"><span></span> ${isAr ? "تعرّف على الرحلة" : "MEET THE JOURNEY"}</p><h2>${isAr ? "أربع محطات.<br>رحلة واحدة من A1 إلى B2." : "Four stops.<br>One journey from A1 to B2."}</h2></div>
         <div class="te-journey-nav"><button type="button" class="te-nav-btn" data-te-nav="prev" aria-label="${isAr ? "المحطة السابقة" : "Previous stop"}">${isAr ? "→" : "←"}</button><button type="button" class="te-nav-btn" data-te-nav="next" aria-label="${isAr ? "المحطة التالية" : "Next stop"}">${isAr ? "←" : "→"}</button></div>
       </div>
-      <div class="te-journey-track">${panels}</div>
+      <div class="wrap te-journey-viewport">
+        <div class="te-journey-track">${panels}</div>
+      </div>
     </div>
   </section>
   <section class="section wrap"><p class="eyebrow eyebrow-blue"><span></span> ${isAr ? "المخرجات النهائية" : "FINAL OUTCOMES"}</p><h2 class="te-list-heading">${isAr ? "بنهاية الرحلة يكون الطالب قادرًا على…" : "By the end of the journey the student can…"}</h2>${outcomeList(isAr
@@ -787,57 +789,40 @@ function initTechEnglishEffects() {
   const track = journey.querySelector(".te-journey-track");
   const panels = journey.querySelectorAll(".te-journey-panel");
   const stickyEl = journey.querySelector(".te-pin-sticky");
+  const viewport = journey.querySelector(".te-journey-viewport") || track.parentElement;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const desktop = matchMedia("(min-width: 901px)");
-  const stepSize = () => (panels[0] ? panels[0].offsetWidth : 0);
+  if (!track || !panels.length) return;
 
-  if (!reduceMotion.matches && "IntersectionObserver" in window) {
-    panels.forEach((panel) => panel.classList.add("te-pending"));
+  // Section-level arrival reveal (per-card reveals would fight the deck).
+  if (!reduceMotion.matches && "IntersectionObserver" in window && stickyEl) {
+    stickyEl.classList.add("te-pending");
     const reveal = new IntersectionObserver((entries) => entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
       entry.target.classList.add("te-arrived");
       reveal.unobserve(entry.target);
-    }), { threshold: 0.2 });
-    panels.forEach((panel) => reveal.observe(panel));
+    }), { threshold: 0.15 });
+    reveal.observe(stickyEl);
   }
 
-  const applyPin = () => {
-    const pinned = desktop.matches && !reduceMotion.matches;
-    journey.classList.toggle("te-pinned", pinned);
-    if (!pinned) track.style.transform = "";
-    updateTrack();
+  // Arrow-driven deck (.te-slider): one full card per click, step measured
+  // in px so the card width matches the viewport exactly; sign follows direction.
+  journey.classList.add("te-slider");
+  let index = 0;
+  const rtl = () => getComputedStyle(track).direction === "rtl";
+  const measureStep = () => (viewport ? viewport.clientWidth : (panels[0] ? panels[0].offsetWidth : 0));
+  const apply = () => {
+    track.style.transform = `translateX(${(rtl() ? 1 : -1) * index * measureStep()}px)`;
+    journey.querySelectorAll("[data-te-nav]").forEach((button) => {
+      button.disabled = button.dataset.teNav === "next" ? index === panels.length - 1 : index === 0;
+    });
   };
-  const updateTrack = () => {
-    if (!journey.classList.contains("te-pinned")) return;
-    const total = journey.offsetHeight - innerHeight;
-    if (total <= 0) return;
-    const progress = Math.min(1, Math.max(0, -journey.getBoundingClientRect().top / total));
-    const overflow = track.scrollWidth - stickyEl.clientWidth;
-    if (overflow <= 0) { track.style.transform = ""; return; }
-    const rtl = getComputedStyle(track).direction === "rtl";
-    track.style.transform = `translateX(${(rtl ? 1 : -1) * progress * overflow}px)`;
-  };
-  applyPin();
-  addEventListener("scroll", updateTrack, { passive: true });
-  addEventListener("resize", () => { applyPin(); });
-
   journey.querySelectorAll("[data-te-nav]").forEach((button) => button.addEventListener("click", () => {
-    const goingNext = button.dataset.teNav === "next";
-    if (!journey.classList.contains("te-pinned")) {
-      const rtl = getComputedStyle(track).direction === "rtl";
-      const delta = goingNext === !rtl ? stepSize() : -stepSize();
-      track.scrollBy({ left: delta, behavior: reduceMotion.matches ? "auto" : "smooth" });
-      return;
-    }
-    const total = journey.offsetHeight - innerHeight;
-    if (total <= 0) return;
-    const current = Math.min(1, Math.max(0, -journey.getBoundingClientRect().top / total));
-    const overflow = track.scrollWidth - stickyEl.clientWidth;
-    const step = overflow > 0 ? Math.min(1, stepSize() / overflow) : 0.25;
-    const target = Math.min(1, Math.max(0, current + (goingNext ? step : -step)));
-    const top = journey.getBoundingClientRect().top + scrollY + target * total;
-    scrollTo({ top, behavior: reduceMotion.matches ? "auto" : "smooth" });
+    const delta = button.dataset.teNav === "next" ? 1 : -1;
+    index = Math.min(panels.length - 1, Math.max(0, index + delta));
+    apply();
   }));
+  addEventListener("resize", apply);
+  apply();
 }
 
 function renderProgram(program) {

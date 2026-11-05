@@ -1,9 +1,10 @@
-import { useEffect, useState, useRef, type ReactNode } from 'react';
+import { useEffect, useState, useRef, useLayoutEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import heroTka from '../../web/assets/hero-tka.webp';
 import aboutHero from '../../web/assets/about-hero.webp';
 import techEnglishHero from '../../web/assets/tech-english-hero.webp';
 import techEnglishStage1 from '../../web/assets/tech-english-stage1.webp';
+import techEnglishStage2 from '../../web/assets/tech-english-stage2.webp';
 import techEnglishStage3 from '../../web/assets/tech-english-stage3.webp';
 import techEnglishStage4 from '../../web/assets/tech-english-stage4.webp';
 import { useLocale } from '../i18n/locale';
@@ -809,85 +810,47 @@ function techEnglishLevels(locale: 'ar' | 'en'): TechEnglishLevel[] {
 
 function TechEnglishJourney({ locale, levels }: { locale: 'ar' | 'en'; levels: TechEnglishLevel[] }) {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [index, setIndex] = useState(0);
+  const [step, setStep] = useState(0);
 
+  // Section-level arrival reveal only; per-card reveals would fight the
+  // transformed deck (cards clipped outside the track never intersect).
   useEffect(() => {
-    const section = sectionRef.current;
-    const track = section?.querySelector<HTMLElement>('.te-journey-track');
-    const sticky = section?.querySelector<HTMLElement>('.te-pin-sticky');
-    const panels = Array.from(section?.querySelectorAll<HTMLElement>('.te-journey-panel') ?? []);
-    if (!section || !track || !sticky) return;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const desktop = window.matchMedia('(min-width: 901px)');
-    let reveal: IntersectionObserver | undefined;
-    if (!reduceMotion.matches && 'IntersectionObserver' in window) {
-      panels.forEach((panel) => panel.classList.add('te-pending'));
-      reveal = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add('te-arrived');
-          reveal?.unobserve(entry.target);
-        });
-      }, { threshold: 0.2 });
-      panels.forEach((panel) => reveal?.observe(panel));
-    }
-    const stepSize = () => (panels[0] ? panels[0].offsetWidth : 0);
-    const updateTrack = () => {
-      if (!section.classList.contains('te-pinned')) {
-        track.style.transform = '';
-        return;
-      }
-      const total = section.offsetHeight - window.innerHeight;
-      if (total <= 0) return;
-      const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / total));
-      const overflow = track.scrollWidth - sticky.clientWidth;
-      if (overflow <= 0) {
-        track.style.transform = '';
-        return;
-      }
-      const rtl = getComputedStyle(track).direction === 'rtl';
-      track.style.transform = `translateX(${(rtl ? 1 : -1) * progress * overflow}px)`;
+    const sticky = sectionRef.current?.querySelector<HTMLElement>('.te-pin-sticky');
+    if (!sticky) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    sticky.classList.add('te-pending');
+    const reveal = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('te-arrived');
+        reveal.unobserve(entry.target);
+      });
+    }, { threshold: 0.15 });
+    reveal.observe(sticky);
+    return () => reveal.disconnect();
+  }, []);
+
+  // Arrow-driven deck: one full card per click. The step is the measured
+  // card/viewport width so each card fills the space cleanly; sign follows direction.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const viewport = trackRef.current?.parentElement;
+      const panel = trackRef.current?.querySelector<HTMLElement>('.te-journey-panel');
+      setStep(viewport ? viewport.clientWidth : (panel ? panel.offsetWidth : 0));
     };
-    const applyPin = () => {
-      const pinned = desktop.matches && !reduceMotion.matches;
-      section.classList.toggle('te-pinned', pinned);
-      if (!pinned) track.style.transform = '';
-      updateTrack();
-    };
-    const onNav = (event: Event) => {
-      const button = (event.currentTarget as HTMLElement);
-      const goingNext = button.dataset.teNav === 'next';
-      if (!section.classList.contains('te-pinned')) {
-        const rtl = getComputedStyle(track).direction === 'rtl';
-        const delta = goingNext === !rtl ? stepSize() : -stepSize();
-        track.scrollBy({ left: delta, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
-        return;
-      }
-      const total = section.offsetHeight - window.innerHeight;
-      if (total <= 0) return;
-      const current = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / total));
-      const overflow = track.scrollWidth - sticky.clientWidth;
-      const step = overflow > 0 ? Math.min(1, stepSize() / overflow) : 0.25;
-      const target = Math.min(1, Math.max(0, current + (goingNext ? step : -step)));
-      const top = section.getBoundingClientRect().top + window.scrollY + target * total;
-      window.scrollTo({ top, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
-    };
-    applyPin();
-    window.addEventListener('scroll', updateTrack, { passive: true });
-    window.addEventListener('resize', applyPin);
-    const navButtons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-te-nav]'));
-    navButtons.forEach((button) => button.addEventListener('click', onNav));
-    return () => {
-      window.removeEventListener('scroll', updateTrack);
-      window.removeEventListener('resize', applyPin);
-      navButtons.forEach((button) => button.removeEventListener('click', onNav));
-      reveal?.disconnect();
-      track.style.transform = '';
-    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
   }, []);
 
   const isAr = locale === 'ar';
+  const count = levels.length;
+  const offset = (isAr ? 1 : -1) * index * step;
+
   return (
-    <section className="te-journey" ref={sectionRef} aria-label={isAr ? 'تعرّف على الرحلة' : 'Meet the journey'}>
+    <section className="te-journey te-slider" ref={sectionRef} aria-label={isAr ? 'تعرّف على الرحلة' : 'Meet the journey'}>
       <div className="te-pin-sticky">
         <div className="wrap te-journey-head">
           <div>
@@ -897,41 +860,61 @@ function TechEnglishJourney({ locale, levels }: { locale: 'ar' | 'en'; levels: T
             <h2>{isAr ? (<>أربع محطات.<br />رحلة واحدة من A1 إلى B2.</>) : (<>Four stops.<br />One journey from A1 to B2.</>)}</h2>
           </div>
           <div className="te-journey-nav">
-            <button type="button" className="te-nav-btn" data-te-nav="prev" aria-label={isAr ? 'المحطة السابقة' : 'Previous stop'}>{isAr ? '→' : '←'}</button>
-            <button type="button" className="te-nav-btn" data-te-nav="next" aria-label={isAr ? 'المحطة التالية' : 'Next stop'}>{isAr ? '←' : '→'}</button>
+            <button
+              type="button"
+              className="te-nav-btn"
+              data-te-nav="prev"
+              aria-label={isAr ? 'المحطة السابقة' : 'Previous stop'}
+              disabled={index === 0}
+              onClick={() => setIndex((i) => Math.max(0, i - 1))}
+            >
+              {isAr ? '→' : '←'}
+            </button>
+            <button
+              type="button"
+              className="te-nav-btn"
+              data-te-nav="next"
+              aria-label={isAr ? 'المحطة التالية' : 'Next stop'}
+              disabled={index === count - 1}
+              onClick={() => setIndex((i) => Math.min(count - 1, i + 1))}
+            >
+              {isAr ? '←' : '→'}
+            </button>
           </div>
         </div>
-        <div className="te-journey-track">
-          {levels.map((level, index) => {
-            const stageImg = [techEnglishStage1, techEnglishHero, techEnglishStage3, techEnglishStage4][index] || techEnglishHero;
-            return (
-            <article className="te-journey-panel" key={level.title}>
-              <div className="te-slide-text">
-                <span className="te-step-num">0{index + 1}</span>
-                <p className="te-goal">{level.goal}</p>
-                <ul className="te-axes">
-                  {level.axes.map((axis) => (
-                    <li key={axis.label}>
-                      <TeIcon name={axis.icon} />
-                      <div>
-                        <strong>{axis.label}</strong>
-                        <span>{axis.text}</span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="te-slide-visual">
-                <img src={stageImg} alt={isAr ? 'طلاب يتعلمون الإنجليزية التقنية في TKA Egypt' : 'Students learning technical English at TKA Egypt'} loading="lazy" />
-                <ul className="te-outcomes">
-                  {level.outcomes.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            </article>
-            );
-          })}
+        <div className="wrap te-journey-viewport">
+          <div className="te-journey-track" ref={trackRef} style={{ transform: `translateX(${offset}px)` }}>
+            {levels.map((level, index) => {
+              const stageImg = [techEnglishStage1, techEnglishStage2, techEnglishStage3, techEnglishStage4][index] || techEnglishHero;
+              return (
+              <article className="te-journey-panel" key={level.title}>
+                <div className="te-slide-text">
+                  <span className="te-step-num">0{index + 1}</span>
+                  <p className="te-goal">{level.goal}</p>
+                  <ul className="te-axes">
+                    {level.axes.map((axis) => (
+                      <li key={axis.label}>
+                        <TeIcon name={axis.icon} />
+                        <div>
+                          <strong>{axis.label}</strong>
+                          <span>{axis.text}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="te-slide-visual">
+                  <img src={stageImg} alt={isAr ? 'طلاب يتعلمون الإنجليزية التقنية في TKA Egypt' : 'Students learning technical English at TKA Egypt'} loading="lazy" />
+                  <ul className="te-outcomes">
+                    {level.outcomes.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
