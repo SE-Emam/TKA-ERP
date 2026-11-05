@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import heroTka from '../../web/assets/hero-tka.webp';
 import aboutHero from '../../web/assets/about-hero.webp';
 import techEnglishHero from '../../web/assets/tech-english-hero.webp';
+import techEnglishStage1 from '../../web/assets/tech-english-stage1.webp';
+import techEnglishStage3 from '../../web/assets/tech-english-stage3.webp';
+import techEnglishStage4 from '../../web/assets/tech-english-stage4.webp';
 import { useLocale } from '../i18n/locale';
 import { useAuth } from '../features/auth/AuthProvider';
 import { supabase, isSupabaseConfigured } from '../lib/supabase/client';
@@ -76,7 +79,10 @@ interface HeroProps {
 
 function Hero({ eyebrow, title, copy, image, action, className = '' }: HeroProps) {
   return (
-    <section className={`hero ${className}`} style={{ backgroundImage: `url("${image}")` }}>
+    <section
+      className={`hero ${className}`}
+      style={{ '--hero-image': `url('${image}')` } as React.CSSProperties}
+    >
       <div className="hero-shade" />
       <div className="hero-content wrap">
         {eyebrow && (
@@ -896,7 +902,9 @@ function TechEnglishJourney({ locale, levels }: { locale: 'ar' | 'en'; levels: T
           </div>
         </div>
         <div className="te-journey-track">
-          {levels.map((level, index) => (
+          {levels.map((level, index) => {
+            const stageImg = [techEnglishStage1, techEnglishHero, techEnglishStage3, techEnglishStage4][index] || techEnglishHero;
+            return (
             <article className="te-journey-panel" key={level.title}>
               <div className="te-slide-text">
                 <span className="te-step-num">0{index + 1}</span>
@@ -914,7 +922,7 @@ function TechEnglishJourney({ locale, levels }: { locale: 'ar' | 'en'; levels: T
                 </ul>
               </div>
               <div className="te-slide-visual">
-                <img src={techEnglishHero} alt={isAr ? 'طلاب يتعلمون الإنجليزية التقنية في TKA Egypt' : 'Students learning technical English at TKA Egypt'} loading="lazy" />
+                <img src={stageImg} alt={isAr ? 'طلاب يتعلمون الإنجليزية التقنية في TKA Egypt' : 'Students learning technical English at TKA Egypt'} loading="lazy" />
                 <ul className="te-outcomes">
                   {level.outcomes.map((item) => (
                     <li key={item}>{item}</li>
@@ -922,7 +930,8 @@ function TechEnglishJourney({ locale, levels }: { locale: 'ar' | 'en'; levels: T
                 </ul>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
@@ -1035,13 +1044,23 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
         className="hero-program"
         image={heroImage}
         eyebrow={locale === 'ar' ? 'مسار تعليمي متميز' : 'TKA LEARNING PATHWAY'}
-        title={program.title[locale]}
+        title={
+          isTechEnglish
+            ? locale === 'ar'
+              ? 'رحلة الإنجليزية التقنية (Tech English Journey)'
+              : program.title[locale]
+            : program.title[locale]
+        }
         copy={
           isTechMakers
             ? locale === 'ar'
               ? 'نبني جيلًا يفهم التكنولوجيا، ويفكّر منطقيًا، ويستخدم الذكاء الاصطناعي بوعي وإبداع.'
               : 'We build a generation that understands technology, thinks logically, and uses AI with awareness and creativity.'
-            : program.summary[locale]
+            : isTechEnglish
+              ? locale === 'ar'
+                ? 'English for Future Technology — برنامج متكامل لبناء الإنجليزية التقنية: 12 شهرًا / 4 مستويات / 3 شهور لكل مستوى.'
+                : 'English for Future Technology — an integrated program to build technical English: 12 months / 4 levels / 3 months per level.'
+              : program.summary[locale]
         }
         action={{
           href: href(`/admissions?program=${program.id}`),
@@ -1134,11 +1153,9 @@ const COUNTRIES: { value: string; ar: string; en: string }[] = [
 ];
 
 // Admission validation rules (owner-directed, Nov 05, 2026).
-// The product brief defers age limits to the academy; the owner has now fixed
-// them at 8..30 for the registration form, so they live here and are mirrored in
-// the static renderer (web/pages.js).
-const MIN_AGE = 8;
-const MAX_AGE = 30;
+// Age bounds come from the selected programme (`courses.min_age`/`max_age`),
+// not from a global constant; the rest of the rules are fixed here and mirrored
+// in the static renderer (web/pages.js).
 const NAME_PATTERN = /^[A-Za-z\s'-]+$/;
 // Egyptian mobile (010/011/012/015) or landline, optional +20 / 0020 / 0 prefix.
 const PHONE_PATTERN = /^(?:\+?20|0020|0)?(?:1[0125][0-9]{8}|[2-9][0-9]{7,8})$/;
@@ -1178,6 +1195,7 @@ export function AdmissionsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submittedAdmissionId, setSubmittedAdmissionId] = useState<string | null>(null);
   const [birthDate, setBirthDate] = useState<string>('');
+  const [selectedCourseId, setSelectedCourseId] = useState<string>('');
 
   useEffect(() => {
     document.title = locale === 'ar' ? 'القبول والتسجيل | TKA Egypt' : 'Admissions | TKA Egypt';
@@ -1205,21 +1223,28 @@ export function AdmissionsPage() {
     };
   }, []);
 
-  const studentAge = computeAgeFromIso(birthDate);
+  // Preselect the programme when arriving from a programme page (?program=id),
+  // matching the static renderer. The age window follows that selection.
+  useEffect(() => {
+    if (selectedCourseId || courses.length === 0) return;
+    const fromQuery = new URLSearchParams(window.location.search).get('program') || '';
+    if (fromQuery && courses.some((course) => course.id === fromQuery)) {
+      setSelectedCourseId(fromQuery);
+    }
+  }, [courses, selectedCourseId]);
 
-  const filteredCourses = courses.filter((c) => {
-    if (studentAge === null) return true;
-    if (c.min_age !== null && studentAge < c.min_age) return false;
-    if (c.max_age !== null && studentAge > c.max_age) return false;
-    return true;
-  });
+  // The selected programme drives the age window, so the whole list stays
+  // selectable and the age rule is explained on the personal-details step.
+  const selectedCourse = courses.find((c) => c.id === selectedCourseId) ?? null;
 
+  // Owner directive (Nov 05, 2026): the programme comes first, because the age
+  // window is now defined by the selected programme, not by a global 8–30 rule.
   const STEPS = [
+    { id: 'program', ar: 'بيانات البرنامج والتسجيل', en: 'Program & enrollment' },
     { id: 'personal', ar: 'البيانات الشخصية', en: 'Personal details' },
     { id: 'contact', ar: 'بيانات التواصل', en: 'Contact details' },
     { id: 'address', ar: 'العنوان والبريد الإلكتروني', en: 'Address & Email' },
     { id: 'id', ar: 'المعرف الشخصي — رقم الهوية القومية', en: 'Student National ID' },
-    { id: 'program', ar: 'بيانات البرنامج والتسجيل', en: 'Program & enrollment' },
   ];
 
   function focusFirstInvalid(panel: HTMLDivElement | null) {
@@ -1267,11 +1292,30 @@ export function AdmissionsPage() {
       case 'dob': {
         if (!value) return ar ? 'تاريخ الميلاد مطلوب.' : 'Date of birth is required.';
         const age = computeAgeFromIso(value);
-        if (age === null) return ar ? 'تاريخ الميلاد غير صحيح.' : 'Date of birth is invalid.';
-        if (age < MIN_AGE || age > MAX_AGE) {
+        if (age === null || age < 0) return ar ? 'تاريخ الميلاد غير صحيح.' : 'Date of birth is invalid.';
+        if (age > 100) return ar ? 'تاريخ الميلاد غير صحيح.' : 'Date of birth is invalid.';
+
+        const course = selectedCourse;
+        if (!course) {
+          // The programme step comes first, so this should be unreachable.
+          return ar ? 'يرجى اختيار البرنامج أولًا.' : 'Please choose a programme first.';
+        }
+
+        const minAge = course.min_age;
+        const maxAge = course.max_age;
+        const belowMin = minAge !== null && age < minAge;
+        const aboveMax = maxAge !== null && age > maxAge;
+
+        if (belowMin || aboveMax) {
+          const range =
+            minAge !== null && maxAge !== null
+              ? ar ? `من ${minAge} إلى ${maxAge} سنة` : `${minAge}–${maxAge} years`
+              : minAge !== null
+                ? ar ? `من ${minAge} سنة فأكثر` : `${minAge} years and above`
+                : ar ? `حتى ${maxAge} سنة` : `up to ${maxAge} years`;
           return ar
-            ? `عمر الطالب يجب أن يكون بين ${MIN_AGE} و${MAX_AGE} سنة (العمر المحسوب: ${age}).`
-            : `Student age must be between ${MIN_AGE} and ${MAX_AGE} (computed: ${age}).`;
+            ? `عمر الطالب ${age} سنة، والبرنامج المختار (${course.title}) يقبل ${range}.`
+            : `Student age is ${age}, while ${course.title} accepts ${range}.`;
         }
         return '';
       }
@@ -1299,7 +1343,13 @@ export function AdmissionsPage() {
       case 'country':
         return ar ? 'يرجى اختيار الدولة.' : 'Please select a country.';
       case 'program':
-        return ar ? 'يرجى اختيار البرنامج الدراسي.' : 'Please choose a program.';
+        return courses.length === 0
+          ? ar
+            ? 'لا توجد برامج منشورة للتسجيل حاليًا.'
+            : 'No published programmes are open for registration yet.'
+          : ar
+            ? 'يرجى اختيار البرنامج الدراسي.'
+            : 'Please choose a programme.';
       default:
         return ar ? 'قيمة غير صحيحة.' : 'Invalid value.';
     }
@@ -1504,8 +1554,67 @@ export function AdmissionsPage() {
             </div>
           </div>
 
-          {/* STEP 1 — Personal details (English name, DOB, country) */}
+          {/* STEP 1 — Program & enrollment (owner directive: programme first, because it defines the age window) */}
           <div ref={(el) => { stepPanelRefs.current[0] = el; }} className="step-panel" hidden={step !== 0}>
+            <h3 className="step-title">{locale === 'ar' ? 'بيانات البرنامج والتسجيل' : 'Program & enrollment'}</h3>
+
+            <label>
+              {locale === 'ar' ? 'اختر البرنامج التدريبي أولًا' : 'Choose the training programme first'}
+              <select
+                name="program"
+                required
+                value={selectedCourseId}
+                onChange={(e) => setSelectedCourseId(e.target.value)}
+              >
+                <option value="" disabled>
+                  {courses.length === 0
+                    ? locale === 'ar'
+                      ? 'لا توجد برامج منشورة للتسجيل حاليًا'
+                      : 'No published programmes are open for registration yet'
+                    : locale === 'ar'
+                      ? 'اختر برنامجًا...'
+                      : 'Choose a programme...'}
+                </option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                    {c.min_age !== null && c.max_age !== null
+                      ? ` (${locale === 'ar' ? `من ${c.min_age} إلى ${c.max_age} سنوات` : `ages ${c.min_age}–${c.max_age}`})`
+                      : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <p className="form-footnote" style={{ marginTop: -6 }}>
+              {selectedCourse
+                ? locale === 'ar'
+                  ? `البرنامج المختار يقبل: ${
+                      selectedCourse.min_age !== null && selectedCourse.max_age !== null
+                        ? `من ${selectedCourse.min_age} إلى ${selectedCourse.max_age} سنة`
+                        : selectedCourse.min_age !== null
+                          ? `${selectedCourse.min_age} سنة فأكثر`
+                          : selectedCourse.max_age !== null
+                            ? `حتى ${selectedCourse.max_age} سنة`
+                            : 'جميع الأعمار'
+                    } — سيُتحقق من عمر الطالب في الخطوة التالية.`
+                  : `Selected programme accepts: ${
+                      selectedCourse.min_age !== null && selectedCourse.max_age !== null
+                        ? `${selectedCourse.min_age}–${selectedCourse.max_age} years`
+                        : selectedCourse.min_age !== null
+                          ? `${selectedCourse.min_age} years and above`
+                          : selectedCourse.max_age !== null
+                            ? `up to ${selectedCourse.max_age} years`
+                            : 'all ages'
+                    } — the student age is checked in the next step.`
+                : locale === 'ar'
+                  ? 'اختيار البرنامج يحدد نطاق العمر المقبول في الخطوة التالية.'
+                  : 'The programme you pick defines the accepted age range used in the next step.'}
+            </p>
+          </div>
+
+          {/* STEP 2 — Personal details (English name, DOB, country) */}
+          <div ref={(el) => { stepPanelRefs.current[1] = el; }} className="step-panel" hidden={step !== 1}>
             <h3 className="step-title">{locale === 'ar' ? 'البيانات الشخصية' : 'Personal details'}</h3>
 
             <div className="form-grid-2">
@@ -1528,9 +1637,29 @@ export function AdmissionsPage() {
                   type="date"
                   name="dob"
                   required
-                  min={isoYearsAgo(MAX_AGE)}
-                  max={isoYearsAgo(MIN_AGE)}
-                  title={locale === 'ar' ? 'العمر بين 8 و30 سنة' : 'Age must be 8–30'}
+                  min={selectedCourse?.max_age != null ? isoYearsAgo(selectedCourse.max_age) : undefined}
+                  max={selectedCourse?.min_age != null ? isoYearsAgo(selectedCourse.min_age) : undefined}
+                  title={
+                    selectedCourse
+                      ? locale === 'ar'
+                        ? `البرنامج المختار يقبل ${
+                            selectedCourse.min_age !== null && selectedCourse.max_age !== null
+                              ? `من ${selectedCourse.min_age} إلى ${selectedCourse.max_age} سنة`
+                              : selectedCourse.min_age !== null
+                                ? `${selectedCourse.min_age} سنة فأكثر`
+                                : `حتى ${selectedCourse.max_age} سنة`
+                          }`
+                        : `The selected programme accepts ${
+                            selectedCourse.min_age !== null && selectedCourse.max_age !== null
+                              ? `${selectedCourse.min_age}–${selectedCourse.max_age} years`
+                              : selectedCourse.min_age !== null
+                                ? `${selectedCourse.min_age} years and above`
+                                : `up to ${selectedCourse.max_age} years`
+                          }`
+                      : locale === 'ar'
+                        ? 'اختر البرنامج أولًا لتحديد نطاق العمر'
+                        : 'Choose the programme first to set the age range'
+                  }
                   value={birthDate}
                   onChange={(e) => setBirthDate(e.target.value)}
                 />
@@ -1547,10 +1676,36 @@ export function AdmissionsPage() {
                 ))}
               </select>
             </label>
+
+            <p className="form-footnote" style={{ marginTop: -6 }}>
+              {selectedCourse
+                ? locale === 'ar'
+                  ? `يُقبل العمر ${
+                      selectedCourse.min_age !== null && selectedCourse.max_age !== null
+                        ? `من ${selectedCourse.min_age} إلى ${selectedCourse.max_age} سنة`
+                        : selectedCourse.min_age !== null
+                          ? `${selectedCourse.min_age} سنة فأكثر`
+                          : selectedCourse.max_age !== null
+                            ? `حتى ${selectedCourse.max_age} سنة`
+                            : 'في جميع الأعمار'
+                    } حسب البرنامج المختار (${selectedCourse.title}).`
+                  : `Accepted age: ${
+                      selectedCourse.min_age !== null && selectedCourse.max_age !== null
+                        ? `${selectedCourse.min_age}–${selectedCourse.max_age} years`
+                        : selectedCourse.min_age !== null
+                          ? `${selectedCourse.min_age} years and above`
+                          : selectedCourse.max_age !== null
+                            ? `up to ${selectedCourse.max_age} years`
+                            : 'all ages'
+                    } for the selected programme (${selectedCourse.title}).`
+                : locale === 'ar'
+                  ? 'لم يُحدد برنامج بعد — ارجع للخطوة السابقة واختر البرنامج لتحديد نطاق العمر.'
+                  : 'No programme selected yet — go back one step and choose a programme to set the age range.'}
+            </p>
           </div>
 
-          {/* STEP 2 — Contact details */}
-          <div ref={(el) => { stepPanelRefs.current[1] = el; }} className="step-panel" hidden={step !== 1}>
+          {/* STEP 3 — Contact details */}
+          <div ref={(el) => { stepPanelRefs.current[2] = el; }} className="step-panel" hidden={step !== 2}>
             <h3 className="step-title">{locale === 'ar' ? 'بيانات التواصل' : 'Contact details'}</h3>
             <div className="form-grid-2">
               <label>
@@ -1584,8 +1739,8 @@ export function AdmissionsPage() {
             </div>
           </div>
 
-          {/* STEP 3 — Address & Email */}
-          <div ref={(el) => { stepPanelRefs.current[2] = el; }} className="step-panel" hidden={step !== 2}>
+          {/* STEP 4 — Address & Email */}
+          <div ref={(el) => { stepPanelRefs.current[3] = el; }} className="step-panel" hidden={step !== 3}>
             <h3 className="step-title">{locale === 'ar' ? 'العنوان والبريد الإلكتروني' : 'Address & Email'}</h3>
             <label>
               {locale === 'ar' ? 'العنوان التفصيلي' : 'Detailed address'}
@@ -1597,8 +1752,8 @@ export function AdmissionsPage() {
             </label>
           </div>
 
-          {/* STEP 4 — Student national ID */}
-          <div ref={(el) => { stepPanelRefs.current[3] = el; }} className="step-panel" hidden={step !== 3}>
+          {/* STEP 5 — Student national ID */}
+          <div ref={(el) => { stepPanelRefs.current[4] = el; }} className="step-panel" hidden={step !== 4}>
             <h3 className="step-title">{locale === 'ar' ? 'المعرف الشخصي — رقم الهوية القومية' : 'Student national ID'}</h3>
 
             <label>
@@ -1616,45 +1771,6 @@ export function AdmissionsPage() {
                 autoComplete="off"
               />
             </label>
-          </div>
-
-          {/* STEP 5 — Program & enrollment */}
-          <div ref={(el) => { stepPanelRefs.current[4] = el; }} className="step-panel" hidden={step !== 4}>
-            <h3 className="step-title">{locale === 'ar' ? 'بيانات البرنامج والتسجيل' : 'Program & enrollment'}</h3>
-
-            <label>
-              {locale === 'ar' ? 'اختر البرنامج الدراسي' : 'Select Program'}
-              <select name="program" required defaultValue="">
-                <option value="" disabled>
-                  {locale === 'ar'
-                    ? filteredCourses.length === 0
-                      ? studentAge !== null
-                        ? 'لا توجد كورسات مناسبة لعمرك حالياً'
-                        : 'لا توجد كورسات منشورة حالياً'
-                      : 'اختر برنامجًا...'
-                    : filteredCourses.length === 0
-                      ? studentAge !== null
-                        ? 'No courses match your age yet'
-                        : 'No published courses yet'
-                      : 'Choose a program...'}
-                </option>
-                {filteredCourses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                    {c.min_age !== null && c.max_age !== null
-                      ? ` (${locale === 'ar' ? `من ${c.min_age} إلى ${c.max_age} سنوات` : `ages ${c.min_age}–${c.max_age}`})`
-                      : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {studentAge !== null && (
-              <p className="form-footnote" style={{ marginTop: -6 }}>
-                {locale === 'ar'
-                  ? `عُمر الطالب المحسوب: ${studentAge} سنة — تُعرض فقط الكورسات المناسبة لهذه الفئة العمرية.`
-                  : `Computed student age: ${studentAge} — only age-eligible courses are listed.`}
-              </p>
-            )}
           </div>
 
           {coursesError && (

@@ -115,10 +115,9 @@ const PROGRAM_AGE = {
 };
 
 // Admission validation rules (owner-directed, Nov 05, 2026) — mirrored in
-// src/app/publicPages.tsx. Full name >= 12 chars, age 8..30, Egyptian phone,
-// valid email, national ID exactly 14 digits.
-const ADMISSIONS_MIN_AGE = 8;
-const ADMISSIONS_MAX_AGE = 30;
+// src/app/publicPages.tsx. Full name >= 12 chars, Egyptian phone, valid email,
+// national ID exactly 14 digits. Age bounds come from the selected programme
+// (`data-min-age` / `data-max-age` on each option), not from a global constant.
 const ADMISSIONS_PHONE_PATTERN = "(?:\\+?20|0020|0)?(?:1[0125][0-9]{8}|[2-9][0-9]{7,8})";
 
 function isoYearsAgo(years) {
@@ -127,12 +126,14 @@ function isoYearsAgo(years) {
   return date.toISOString().slice(0, 10);
 }
 
+// Owner directive (Nov 05, 2026): the programme comes first, because the age
+// window is now defined by the selected programme, not by a global 8–30 rule.
 const ADMISSIONS_STEPS = [
+  { id: "program", ar: "بيانات البرنامج والتسجيل", en: "Program & enrollment" },
   { id: "personal", ar: "البيانات الشخصية", en: "Personal details" },
   { id: "contact", ar: "بيانات التواصل", en: "Contact details" },
   { id: "address", ar: "العنوان والبريد الإلكتروني", en: "Address & Email" },
-  { id: "id", ar: "المعرف الشخصي — رقم الهوية القومية", en: "Student national ID" },
-  { id: "program", ar: "بيانات البرنامج والتسجيل", en: "Program & enrollment" }
+  { id: "id", ar: "المعرف الشخصي — رقم الهوية القومية", en: "Student national ID" }
 ];
 
 const ADMISSIONS_STEPPER_CSS = `<style>
@@ -187,12 +188,13 @@ function renderAdmissions() {
     whatsapp: isAr ? "رقم WhatsApp للمتابعة" : "WhatsApp for follow-up",
     whatsappPlaceholder: isAr ? "مثال: 010######### أو +20…" : "e.g., 010######### or +20…",
     nationalId: isAr ? "الرقم القومي للطالب (14 رقماً)" : "Student national ID (14 digits)",
-    program: isAr ? "اختر البرنامج الدراسي" : "Select Program",
-    chooseCourse: isAr ? "اختر برنامجًا..." : "Choose a program...",
+    program: isAr ? "اختر البرنامج التدريبي أولًا" : "Choose the training programme first",
+    chooseCourse: isAr ? "اختر برنامجًا..." : "Choose a programme...",
     submit: isAr ? "إرسال طلب الالتحاق" : "Submit Application",
-    ageNotePrefix: isAr ? "عُمر الطالب المحسوب: " : "Computed student age: ",
-    ageNoteSuffix: isAr ? " سنة — تُعرض فقط الكورسات المناسبة لهذه الفئة العمرية." : " — only age-eligible courses are listed.",
-    emptyNoCoursesMatch: isAr ? "لا توجد كورسات مناسبة لعمرك حاليًا" : "No courses match your age yet",
+    noPrograms: isAr ? "لا توجد برامج منشورة للتسجيل حاليًا" : "No published programmes are open for registration yet",
+    programHintEmpty: isAr
+      ? "اختيار البرنامج يحدد نطاق العمر المقبول في الخطوة التالية."
+      : "The programme you pick defines the accepted age range used in the next step.",
     submitting: isAr ? "جارٍ الإرسال…" : "Submitting…",
     submitted: isAr ? "تم استلام الطلب" : "Application received",
     demoNote: isAr
@@ -206,7 +208,7 @@ function renderAdmissions() {
     .map((program) => {
       const [minA, maxA] = PROGRAM_AGE[program.id] || [8, 99];
       const ageText = isAr ? `من ${minA} إلى ${maxA} سنة` : `ages ${minA}–${maxA}`;
-      return `<option value="${program.id}"${selected === program.id ? " selected" : ""} data-min-age="${minA}" data-max-age="${maxA}">${program.title} (${ageText})</option>`;
+      return `<option value="${program.id}"${selected === program.id ? " selected" : ""} data-title="${program.title}" data-min-age="${minA}" data-max-age="${maxA}">${program.title} (${ageText})</option>`;
     })
     .join("");
 
@@ -223,35 +225,36 @@ function renderAdmissions() {
           <span class="steps-progress-fill" data-progress-fill style="width:${100 / ADMISSIONS_STEPS.length}%"></span>
         </div>
       </div>
-      <div class="step-panel" data-step="0" data-step-ar="البيانات الشخصية" data-step-en="Personal details">
+      <div class="step-panel" data-step="0" data-step-ar="بيانات البرنامج والتسجيل" data-step-en="Program & enrollment">
+        <h3 class="step-title">${isAr ? "بيانات البرنامج والتسجيل" : "Program & enrollment"}</h3>
+        <label>${t.program}<select name="program" required data-program-select><option value="" disabled selected>${coursePool.length === 0 ? t.noPrograms : t.chooseCourse}</option>${courseOptions}</select></label>
+        <p class="form-footnote" id="age-note" role="status" aria-live="polite">${t.programHintEmpty}</p>
+        <p class="form-footnote">${t.demoNote}</p>
+      </div>
+      <div class="step-panel" data-step="1" data-step-ar="البيانات الشخصية" data-step-en="Personal details" hidden>
         <h3 class="step-title">${isAr ? "البيانات الشخصية" : "Personal details"}</h3>
         <div style="${grid}">
           <label>${t.studentName}<input type="text" name="student-name" required minlength="12" autoComplete="name" pattern="[A-Za-z\\s'\\-]+" title="${isAr ? 'الاسم بالإنجليزية، 12 حرفًا على الأقل' : 'English letters only, at least 12 characters'}" placeholder="${t.studentNamePlaceholder}"></label>
-          <label>${t.dob}<input type="date" name="dob" required min="${isoYearsAgo(ADMISSIONS_MAX_AGE)}" max="${isoYearsAgo(ADMISSIONS_MIN_AGE)}" title="${isAr ? 'العمر بين 8 و30 سنة' : 'Age must be 8–30'}"></label>
+          <label>${t.dob}<input type="date" name="dob" required data-dob-input title="${isAr ? 'اختر البرنامج أولًا لتحديد نطاق العمر' : 'Choose the programme first to set the age range'}"></label>
         </div>
         <label>${t.country}<select name="country" required>${COUNTRIES.map((c) => `<option value="${c.value}">${isAr ? c.ar : c.en}</option>`).join("")}</select></label>
+        <p class="form-footnote" id="age-range-note" role="status" aria-live="polite"></p>
       </div>
-      <div class="step-panel" data-step="1" data-step-ar="بيانات التواصل" data-step-en="Contact details" hidden>
+      <div class="step-panel" data-step="2" data-step-ar="بيانات التواصل" data-step-en="Contact details" hidden>
         <h3 class="step-title">${isAr ? "بيانات التواصل" : "Contact details"}</h3>
         <div style="${grid}">
           <label>${t.guardianPhone}<input type="tel" name="guardian-phone" required inputMode="tel" maxLength="16" pattern="${ADMISSIONS_PHONE_PATTERN}" title="${isAr ? 'مثال: 01012345678 أو +201012345678' : 'e.g. 01012345678 or +201012345678'}" placeholder="${t.guardianPhonePlaceholder}"></label>
           <label>${t.whatsapp}<input type="tel" name="whatsapp" required inputMode="tel" maxLength="16" pattern="${ADMISSIONS_PHONE_PATTERN}" title="${isAr ? 'مثال: 01012345678 أو +201012345678' : 'e.g. 01012345678 or +201012345678'}" placeholder="${t.whatsappPlaceholder}"></label>
         </div>
       </div>
-      <div class="step-panel" data-step="2" data-step-ar="العنوان والبريد الإلكتروني" data-step-en="Address & Email" hidden>
+      <div class="step-panel" data-step="3" data-step-ar="العنوان والبريد الإلكتروني" data-step-en="Address & Email" hidden>
         <h3 class="step-title">${isAr ? "العنوان والبريد الإلكتروني" : "Address & Email"}</h3>
         <label>${t.address}<input type="text" name="address" required autoComplete="street-address" placeholder="${t.addressPlaceholder}"></label>
         <label>${t.email}<input type="email" name="email" required autoComplete="email"></label>
       </div>
-      <div class="step-panel" data-step="3" data-step-ar="المعرف الشخصي — رقم الهوية القومية" data-step-en="Student national ID" hidden>
+      <div class="step-panel" data-step="4" data-step-ar="المعرف الشخصي — رقم الهوية القومية" data-step-en="Student national ID" hidden>
         <h3 class="step-title">${isAr ? "المعرف الشخصي — رقم الهوية القومية" : "Student national ID"}</h3>
         <label>${t.nationalId}<input type="text" name="national-id" required inputMode="numeric" pattern="[0-9]{14}" minlength="14" maxlength="14" placeholder="29901011234567" autoComplete="off"></label>
-      </div>
-      <div class="step-panel" data-step="4" data-step-ar="بيانات البرنامج والتسجيل" data-step-en="Program & enrollment" hidden>
-        <h3 class="step-title">${isAr ? "بيانات البرنامج والتسجيل" : "Program & enrollment"}</h3>
-        <label>${t.program}<select name="program" required><option value="" disabled selected>${t.chooseCourse}</option>${courseOptions}</select></label>
-        <p class="form-footnote" id="age-note" role="status" aria-live="polite" data-prefix="${t.ageNotePrefix}" data-suffix="${t.ageNoteSuffix}" data-empty="${t.emptyNoCoursesMatch}"></p>
-        <p class="form-footnote">${t.demoNote}</p>
       </div>
       <p class="form-message" data-step-error role="alert" hidden></p>
       <div class="step-actions">
@@ -279,6 +282,7 @@ function initAdmissionsStepper() {
   const dob = form.querySelector('input[name="dob"]');
   const programSelect = form.querySelector('select[name="program"]');
   const note = form.querySelector("#age-note");
+  const rangeNote = form.querySelector("#age-range-note");
   const errorEl = form.querySelector("[data-step-error]");
   const isAr = document.body.dataset.lang === "ar";
 
@@ -298,29 +302,64 @@ function initAdmissionsStepper() {
     return age;
   }
 
-  function applyAgeFilter() {
-    if (!dob || !programSelect || !note) return;
-    const age = computeAge(dob.value);
-    let eligible = 0;
+  function programAgeRange() {
+    if (!programSelect || !programSelect.value) return null;
+    const option = programSelect.options[programSelect.selectedIndex];
+    if (!option) return null;
+    const rawMin = option.dataset.minAge;
+    const rawMax = option.dataset.maxAge;
+    const min = rawMin === undefined || rawMin === "" ? null : Number(rawMin);
+    const max = rawMax === undefined || rawMax === "" ? null : Number(rawMax);
+    return {
+      min: Number.isFinite(min) ? min : null,
+      max: Number.isFinite(max) ? max : null,
+      title: option.dataset.title || option.textContent.replace(/\s*\([^)]*\)\s*$/, "").trim()
+    };
+  }
 
-    Array.from(programSelect.options).forEach((option) => {
-      if (!option.value) return;
-      const min = Number(option.dataset.minAge);
-      const max = Number(option.dataset.maxAge);
-      const ok = age === null || (age >= min && age <= max);
-      option.hidden = !ok;
-      option.disabled = !ok;
-      if (ok) eligible += 1;
-    });
-
-    if (age === null) {
-      note.textContent = "";
-      return;
+  function formatAgeRange(min, max) {
+    if (min !== null && max !== null) {
+      return isAr ? "من " + min + " إلى " + max + " سنة" : min + "–" + max + " years";
     }
-    note.textContent =
-      eligible === 0
-        ? note.dataset.empty || (isAr ? "لا توجد كورسات مناسبة لعمرك حالياً" : "No courses match your age yet")
-        : (note.dataset.prefix || "") + age + (note.dataset.suffix || "");
+    if (min !== null) return isAr ? min + " سنة فأكثر" : min + " years and above";
+    if (max !== null) return isAr ? "حتى " + max + " سنة" : "up to " + max + " years";
+    return isAr ? "جميع الأعمار" : "all ages";
+  }
+
+  // The selected programme defines the age window; the DOB picker is constrained
+  // to that window and the note explains it. No course is filtered out of the list.
+  function syncProgramRange() {
+    const range = programAgeRange();
+
+    if (dob) {
+      if (range && range.max !== null) dob.min = isoYearsAgo(range.max);
+      else dob.removeAttribute("min");
+      if (range && range.min !== null) dob.max = isoYearsAgo(range.min);
+      else dob.removeAttribute("max");
+      dob.title = range
+        ? (isAr ? "البرنامج المختار يقبل " + formatAgeRange(range.min, range.max) : "The selected programme accepts " + formatAgeRange(range.min, range.max))
+        : (isAr ? "اختر البرنامج أولًا لتحديد نطاق العمر" : "Choose the programme first to set the age range");
+    }
+
+    if (note) {
+      note.textContent = range
+        ? (isAr
+            ? "البرنامج المختار يقبل: " + formatAgeRange(range.min, range.max) + " — سيُتحقق من عمر الطالب في الخطوة التالية."
+            : "Programme accepts: " + formatAgeRange(range.min, range.max) + " — the student age is checked in the next step.")
+        : (isAr
+            ? "اختيار البرنامج يحدد نطاق العمر المقبول في الخطوة التالية."
+            : "The programme you pick defines the accepted age range used in the next step.");
+    }
+
+    if (rangeNote) {
+      rangeNote.textContent = range
+        ? (isAr
+            ? "يُقبل العمر " + formatAgeRange(range.min, range.max) + " حسب البرنامج المختار (" + range.title + ")."
+            : "Accepted age: " + formatAgeRange(range.min, range.max) + " for the selected programme (" + range.title + ").")
+        : (isAr
+            ? "لم يُحدد برنامج بعد — ارجع للخطوة السابقة واختر البرنامج لتحديد نطاق العمر."
+            : "No programme selected yet — go back one step and choose a programme to set the age range.");
+    }
   }
 
   function panelFields(panel) {
@@ -349,11 +388,17 @@ function initAdmissionsStepper() {
       case "dob": {
         if (!value) return isAr ? "تاريخ الميلاد مطلوب." : "Date of birth is required.";
         const age = computeAge(value);
-        if (age === null) return isAr ? "تاريخ الميلاد غير صحيح." : "Date of birth is invalid.";
-        if (age < ADMISSIONS_MIN_AGE || age > ADMISSIONS_MAX_AGE) {
+        if (age === null || age < 0 || age > 100) {
+          return isAr ? "تاريخ الميلاد غير صحيح." : "Date of birth is invalid.";
+        }
+        const range = programAgeRange();
+        if (!range) return isAr ? "يرجى اختيار البرنامج أولًا." : "Please choose a programme first.";
+        const belowMin = range.min !== null && age < range.min;
+        const aboveMax = range.max !== null && age > range.max;
+        if (belowMin || aboveMax) {
           return isAr
-            ? "عمر الطالب يجب أن يكون بين " + ADMISSIONS_MIN_AGE + " و" + ADMISSIONS_MAX_AGE + " سنة (العمر المحسوب: " + age + ")."
-            : "Student age must be between " + ADMISSIONS_MIN_AGE + " and " + ADMISSIONS_MAX_AGE + " (computed: " + age + ").";
+            ? "عمر الطالب " + age + " سنة، والبرنامج المختار (" + range.title + ") يقبل " + formatAgeRange(range.min, range.max) + "."
+            : "Student age is " + age + ", while " + range.title + " accepts " + formatAgeRange(range.min, range.max) + ".";
         }
         return "";
       }
@@ -380,8 +425,15 @@ function initAdmissionsStepper() {
         return isAr ? "يرجى إدخال العنوان التفصيلي." : "Please enter the detailed address.";
       case "country":
         return isAr ? "يرجى اختيار الدولة." : "Please select a country.";
-      case "program":
-        return isAr ? "يرجى اختيار البرنامج الدراسي." : "Please choose a program.";
+      case "program": {
+        const optionCount = programSelect
+          ? Array.from(programSelect.options).filter((option) => option.value).length
+          : 0;
+        if (optionCount === 0) {
+          return isAr ? "لا توجد برامج منشورة للتسجيل حاليًا." : "No published programmes are open for registration yet.";
+        }
+        return isAr ? "يرجى اختيار البرنامج الدراسي." : "Please choose a programme.";
+      }
       default:
         return isAr ? "قيمة غير صحيحة." : "Invalid value.";
     }
@@ -504,12 +556,11 @@ function initAdmissionsStepper() {
   });
   nextBtn.addEventListener("click", () => advance(currentStep + 1));
 
-  if (dob) {
-    dob.addEventListener("input", applyAgeFilter);
-    dob.addEventListener("change", applyAgeFilter);
+  if (programSelect) {
+    programSelect.addEventListener("change", syncProgramRange);
   }
 
-  applyAgeFilter();
+  syncProgramRange();
   renderStep();
 }
 
@@ -675,6 +726,12 @@ function renderTechEnglish(program) {
         : ["Speaks with confidence in professional contexts", "Learns from foreign technical sources", "Understands programming and AI terminology", "Presents ideas and projects in English", "Holds a strong foundation for the technical future"],
     },
   ];
+  const stageImages = [
+    "/web/assets/tech-english-stage1.webp",
+    "/web/assets/tech-english-hero.webp",
+    "/web/assets/tech-english-stage3.webp",
+    "/web/assets/tech-english-stage4.webp"
+  ];
   const panels = levels.map((level, index) => `
     <article class="te-journey-panel">
       <div class="te-slide-text">
@@ -683,7 +740,7 @@ function renderTechEnglish(program) {
         ${axesList(level.axes)}
       </div>
       <div class="te-slide-visual">
-        <img src="/web/assets/tech-english-hero.webp" alt="${isAr ? "طلاب يتعلمون الإنجليزية التقنية في TKA Egypt" : "Students learning technical English at TKA Egypt"}" loading="lazy">
+        <img src="${stageImages[index] || "/web/assets/tech-english-hero.webp"}" alt="${isAr ? "طلاب يتعلمون الإنجليزية التقنية في TKA Egypt" : "Students learning technical English at TKA Egypt"}" loading="lazy">
         ${outcomeList(level.outcomes)}
       </div>
     </article>`).join("");

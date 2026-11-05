@@ -2242,3 +2242,27 @@
 4. Email: `parent@@example` rejected; `parent@example.com` accepted. National ID: 13 digits rejected; 14 digits accepted.
 5. All messages render red `rgb(220, 38, 38)`; no horizontal overflow at 1440/768/390; zero page errors in both implementations.
 6. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK; `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 15/15 PASSED.
+
+### [45-ADMISSIONS-PROGRAM-FIRST-AGE] — Program selection becomes step 1; the accepted age window comes from the chosen program
+
+**RESULT**
+- Owner directive (Nov 05, 2026): "اجعلها مرتبطه بالبرنامج لذا يجب عند التسجيل بالنموذج يكون اختيار البرنامج التدريبي اولا".
+- The wizard order is now **program → personal → contact → address → national ID**. The program step is step 1 of 5 in both the React page and the static mirror; only one panel is visible at a time.
+- The global 8–30 constants were removed from both implementations. The accepted age is read from the selected course (`courses.min_age` / `max_age`; static options expose `data-min-age` / `data-max-age`). When a bound is `null` that side is unconstrained; the only remaining sanity check is a plausible date (0–100 years).
+- The date picker is constrained to the programme window (`min` = `max_age` years ago, `max` = `min_age` years ago) and recalculated whenever the programme changes. The program step and the personal step both state the selected programme's accepted range, so the rule is visible before the user types a date.
+- An out-of-range age is rejected with both numbers, e.g. "عمر الطالب 20 سنة، والبرنامج المختار (Tech Makers) يقبل من 8 إلى 18 سنة." — no silent coercion and no generic message.
+- Programs still come from the approved source: React queries `published = true AND mode = 'approval_required'`; the static mirror keeps `free-courses` out of the picker. The static list shows the real per-program windows (Tech Makers 8–18, Techno Math 10–20, Tech English 8–18, Digitalization 12–25).
+- Arriving from a program page (`?program=<id>`) preselects that program in React too, matching the static renderer's existing behaviour.
+
+**CHANGES**
+1. `src/app/publicPages.tsx`: `STEPS` reordered (program first); added `selectedCourseId` + `selectedCourse`; removed `MIN_AGE`/`MAX_AGE` and `filteredCourses`; `dob` rule rewritten against `selectedCourse.min_age`/`max_age`; program `<select>` bound to state and no longer filters options by age; program and personal steps show the accepted range; the date input's `min`/`max`/`title` follow the selected programme; `?program=` preselect effect.
+2. `web/pages.js` (protected — single fingerprint recompute, see below): mirrored order (`ADMISSIONS_STEPS`, panel `data-step` indices 0–4), removed the global age constants and the age-based option filtering, added `programAgeRange()` / `formatAgeRange()` / `syncProgramRange()`, `dob` rule reads the selected option's bounds, and the program step is now index 0.
+3. `17-visual-baseline.sha256`: only the `web/pages.js` line changed → `5c3e931d39ffb5aadc11d6df46351cce854c774c0d5e7c56cfc054e50a9f80b6`. The other 38 entries are byte-identical to HEAD. The in-working-tree `web/styles.css` line belongs to a different contributor's uncommitted work and was deliberately left out of this commit.
+4. `.impeccable/evidence/admissions-program-first-2026-11-05/`: React (AR desktop, AR tablet, EN phone) and static (AR desktop, EN tablet, AR phone) screenshots of the program-first step and the age rejection state.
+
+**VALIDATION** (real Playwright/Chromium runs)
+1. React (`vite preview`, live catalog): step 1 is "بيانات البرنامج والتسجيل" / "Program & enrollment" at 1440, 768 and 390, AR and EN; exactly one visible panel; Next without a program is blocked with "يرجى اختيار البرنامج الدراسي." / "Please choose a programme."
+2. React, Demo Course 001 (8–18): DOB bounds become `2008-11-05` / `2018-11-05`; ages 20, 19 and 7 are rejected on step 2 with the computed age and the program range; ages 18 and 8 advance to step 3. Zero page errors and zero horizontal overflow at all three widths.
+3. Static mirror (`web/ar/admissions.html`, `web/admissions.html`): same order and same results; the list contains only approval-mode programs and reports each program's own window. Digitalization (12–25): 11 rejected, 20 accepted, 26 rejected; DOB bounds `2001-11-05` / `2014-11-05`.
+4. Phone (`12345` rejected, red `rgb(220, 38, 38)`), email and 14-digit national ID rules still enforced after the reorder; the full five-step flow reaches the submit button.
+5. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK; `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 15/15 PASSED.
