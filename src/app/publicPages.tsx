@@ -1096,6 +1096,7 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
 
 interface LiveCourseOption {
   id: string;
+  slug: string;
   title: string;
   min_age: number | null;
   max_age: number | null;
@@ -1208,7 +1209,7 @@ export function AdmissionsPage() {
       try {
         const { data, error } = await supabase
           .from('courses')
-          .select('id, title, min_age, max_age, mode')
+          .select('id, slug, title, min_age, max_age, mode')
           .eq('published', true)
           .eq('mode', 'approval_required');
         if (cancelled) return;
@@ -1227,10 +1228,11 @@ export function AdmissionsPage() {
   // matching the static renderer. The age window follows that selection.
   useEffect(() => {
     if (selectedCourseId || courses.length === 0) return;
+    // Programme pages link with the static slug (e.g. ?program=digitalization);
+    // accept that slug as well as a raw course id.
     const fromQuery = new URLSearchParams(window.location.search).get('program') || '';
-    if (fromQuery && courses.some((course) => course.id === fromQuery)) {
-      setSelectedCourseId(fromQuery);
-    }
+    const match = courses.find((course) => course.id === fromQuery || course.slug === fromQuery);
+    if (match) setSelectedCourseId(match.id);
   }, [courses, selectedCourseId]);
 
   // The selected programme drives the age window, so the whole list stays

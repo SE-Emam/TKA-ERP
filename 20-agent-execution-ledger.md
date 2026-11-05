@@ -2288,3 +2288,33 @@
 2. Note and DOB bounds follow the selection: `min=1996-11-05`, `max=2006-11-05`.
 3. Boundaries: 19 rejected · **20 accepted** · **30 accepted** · 31 rejected, in AR and EN, with zero page errors and zero horizontal overflow.
 4. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK; `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 15/15 PASSED.
+
+### [47-PUBLIC-PROGRAM-CATALOG] — Seed the four public programs so React matches the static picker; Digitalization = 20–30
+
+**RESULT**
+- Gap closed in code: the React wizard reads its catalog from `public.courses`, but the linked project only carried synthetic `Demo Course *` rows, so no real program (and no Digitalization row) could ever appear there. `web/pages.js` had already moved Digitalization to 20–30; the database had nothing to move.
+- New idempotent migration `supabase/migrations/20261112000000_public_program_catalog.sql` upserts the four public programs and one approval-mode course per program, matched by slug:
+  · Tech Makers 8–18 · Techno Math 10–20 · Tech English 8–18 · **Digitalization 20–30**.
+  · `free-courses` is deliberately absent (free mode never appears in the registration picker).
+  · Re-running converges via `on conflict (slug) do update` — verified: 4 program rows / 4 course rows after a second apply.
+- Course slug equals the program slug, so the existing programme links (`/admissions?program=digitalization`) now preselect the right course. The React query also selects `slug` and the preselect accepts either a course id or a slug.
+- No RLS or privilege change: the existing `programs_public_read` / `courses_public_read` policies already expose published rows to `anon`, which is exactly what the picker needs.
+
+**CHANGES**
+1. `supabase/migrations/20261112000000_public_program_catalog.sql` (new): the catalog upsert described above, with the owner directive and the age bands documented inline.
+2. `src/app/publicPages.tsx`: `LiveCourseOption` gains `slug`; the courses query selects `slug`; the `?program=` preselect matches `id` or `slug`.
+3. `.impeccable/evidence/admissions-digitalization-20-30-2026-11-05/local-db-catalog-check.txt`: real local-Postgres output of the approvals-only catalog seen by `anon` plus the idempotency counts.
+4. `.impeccable/evidence/admissions-digitalization-20-30-2026-11-05/react-*.png`: React states after the catalog exists (AR desktop, EN tablet, AR phone).
+
+**VALIDATION** (real runs)
+1. `sh database/tests/run-local.sh` (local Postgres, all migrations + verification + payment race + RLS denials) ➔ "database verification passed" and every PASS line.
+2. Targeted local DB check (see evidence file), as `anon`:
+   `tech-makers 8-18` · `tech-english 8-18` · `techno-math 10-20` · `digitalization 20-30`, all `approval_required` and `published=true`; second apply keeps 4/4 rows.
+3. React (`vite preview`) against a catalog response identical to the migration rows:
+   · `/ar/admissions?program=digitalization` preselects "Digitalization (من 20 إلى 30 سنوات)" with DOB bounds `1996-11-05 … 2006-11-05`; 19 rejected, **20 accepted**, 31 rejected.
+   · `/admissions?program=tech-makers` preselects "Tech Makers (ages 8–18)"; 7 rejected, **8 accepted**, 19 rejected.
+   · 1440 / 768 / 390: zero page errors, zero horizontal overflow.
+4. `shasum -a 256 -c 17-visual-baseline.sha256` ➔ 39/39 OK (baseline untouched by this entry); `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 15/15 PASSED.
+
+**OPEN ITEM (not claimed as done)**
+- The migration was applied and tested on the local Postgres harness only. Pushing it to the linked project (`kkxqomcxiwbtswltcsdw`) needs a Supabase access token or DB password, neither of which exists in this environment (`supabase projects list` ➔ `AccessTokenRequiredError`; the pooler URL carries no password). Owner action: `supabase login` (or `export SUPABASE_ACCESS_TOKEN=…`) then `supabase db push`, or paste the migration in the SQL editor. Until then the live React picker still shows only the demo course.
