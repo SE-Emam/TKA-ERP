@@ -43,7 +43,7 @@ const pages: WorkspacePage[] = [
     navLabel: 'الرئيسية',
     title: 'مساحة الطالب',
     description: 'ملخص تسجيلاتك الدراسية وتقدمك الأكاديمي.',
-    notice: 'بيانات حية موصولة بقاعدة البيانات وفق سياسات RLS للطالب.',
+    notice: 'بيانات حية محمية وفق سياسات الوصول المعتمدة لحسابك.',
     isLiveBacked: true,
     cards: [
       { eyebrow: 'التسجيلات', title: 'الكورسات المسجلة', description: 'التسجيلات المعتمدة المرتبطة بحسابك الأكاديمي.' },
@@ -57,7 +57,7 @@ const pages: WorkspacePage[] = [
     navLabel: 'كورساتي',
     title: 'كورساتي وتسجيلاتي',
     description: 'سجل الكورسات وحالة كل تسجيل.',
-    notice: 'بيانات حية موصولة بجدول enrollments.',
+    notice: 'بيانات حية لتسجيلاتك وكورساتك المعتمدة.',
     isLiveBacked: true,
     cards: [{ eyebrow: 'حالة الوصول', title: 'التسجيل المعتمد', description: 'يُفتح محتوى الكورس وفق حالة التسجيل المعتمدة.' }],
   },
@@ -67,7 +67,7 @@ const pages: WorkspacePage[] = [
     navLabel: 'المحاضرات',
     title: 'المحاضرات والجدول',
     description: 'محاضرات المجموعات المسجلة وحالة الحضور.',
-    notice: 'بيانات حية موصولة بجدول attendance_records.',
+    notice: 'بيانات حية لسجل الحضور والغياب.',
     isLiveBacked: true,
     cards: [{ eyebrow: 'الحضور', title: 'سجل الحضور', description: 'حالات الحضور والغياب المعتمدة من المدرب.' }],
   },
@@ -77,7 +77,7 @@ const pages: WorkspacePage[] = [
     navLabel: 'التقدم والتقييم',
     title: 'التقدم والتقييمات',
     description: 'نتائج التقييمات المعتمدة ومسار المستوى.',
-    notice: 'بيانات حية موصولة بجدول assessments (الدرجات المعتمدة).',
+    notice: 'بيانات حية للتقييمات والدرجات المعتمدة.',
     isLiveBacked: true,
     cards: [
       { eyebrow: 'حد الاجتياز', title: '75% للتقييم النهائي', description: 'يُحفظ الاعتماد النهائي للمدرب كمرجع رسمي لاجتياز المستوى.' },
@@ -110,10 +110,10 @@ const pages: WorkspacePage[] = [
     navLabel: 'الرئيسية',
     title: 'مساحة المدرب',
     description: 'ملخص المجموعات والمواد المسندة والمهام التعليمية.',
-    notice: 'بيانات حية موصولة بإسنادات المدرب وجدول المجموعات.',
+    notice: 'بيانات حية للإسنادات والمجموعات المسندة إليك.',
     isLiveBacked: true,
     cards: [
-      { eyebrow: 'الإسناد', title: 'مجموعاتي المسندة', description: 'المجموعات والطلاب المسندين للمدرب عبر trainer_assignments.' },
+      { eyebrow: 'الإسناد', title: 'مجموعاتي المسندة', description: 'المجموعات والطلاب المسندون للمدرب وفق الإسناد المعتمد.' },
       { eyebrow: 'المحاضرات', title: 'الجدولة والرابط', description: 'محاضرات المجموعات المسندة ومواعيدها.' },
       { eyebrow: 'التقييم', title: 'الحضور والنتائج', description: 'إدخال واعتماد تقييمات الطلاب وحضور المحاضرات.' },
     ],
@@ -124,7 +124,7 @@ const pages: WorkspacePage[] = [
     navLabel: 'المجموعات',
     title: 'مجموعات المدرب',
     description: 'المجموعات المرتبطة بإسنادات المدرب النشطة.',
-    notice: 'بيانات حية موصولة بجدول groups عبر trainer_assignments.',
+    notice: 'بيانات حية للمجموعات المسندة للمدرب.',
     isLiveBacked: true,
     cards: [{ eyebrow: 'النطاق', title: 'الإسناد يحدد الوصول', description: 'لكل مدرب مادة أو تخصص محدد ضمن المجموعة.' }],
   },
@@ -134,7 +134,7 @@ const pages: WorkspacePage[] = [
     navLabel: 'المحاضرات',
     title: 'محاضرات المدرب',
     description: 'المحاضرات ومواعيدها وروابطها ضمن الإسناد.',
-    notice: 'بيانات حية موصولة بجدول lessons.',
+    notice: 'بيانات حية لجدول المحاضرات.',
     isLiveBacked: true,
     cards: [{ eyebrow: 'الجدول', title: 'المحاضرات المجدولة', description: 'جدول المحاضرات وحالتها الزمنية.' }],
   },
@@ -144,7 +144,7 @@ const pages: WorkspacePage[] = [
     navLabel: 'الحضور',
     title: 'الحضور والغياب',
     description: 'سجل حضور كل طالب لكل محاضرة.',
-    notice: 'بيانات حية موصولة بجدول attendance_records.',
+    notice: 'بيانات حية لسجل الحضور والغياب.',
     isLiveBacked: true,
     cards: [
       { eyebrow: 'الاعتذار', title: 'حد أقصى ثلاثة أعذار', description: 'تُطبق القاعدة عند حفظ السجل من خلال الخدمة المعتمدة.' },
@@ -157,7 +157,7 @@ const pages: WorkspacePage[] = [
     navLabel: 'التقييمات',
     title: 'التقييمات',
     description: 'التقييمات المسجلة من المدرب للطلاب.',
-    notice: 'بيانات حية موصولة بجدول assessments.',
+    notice: 'بيانات حية للتقييمات المعتمدة.',
     isLiveBacked: true,
     cards: [
       { eyebrow: 'النهائي', title: 'عتبة الاجتياز 75%', description: 'النتيجة النهائية المعتمدة تؤهل لإصدار الشهادة.' },
@@ -200,7 +200,7 @@ const pages: WorkspacePage[] = [
     navLabel: 'الرئيسية',
     title: 'مساحة ولي الأمر',
     description: 'ملخص لبيانات الطالب المرتبط فقط وفق سياسات الخصوصية.',
-    notice: 'بيانات حية موصولة عبر جدول guardian_links.',
+    notice: 'بيانات حية للطالب المرتبط بحسابك.',
     isLiveBacked: true,
     cards: [
       { eyebrow: 'النطاق', title: 'طالب مرتبط', description: 'يُعرض الطالب المرتبط بحسابك وفق التحقق الرسمي.' },
@@ -214,7 +214,7 @@ const pages: WorkspacePage[] = [
     navLabel: 'ملخص الطالب',
     title: 'ملخص الطالب المرتبط',
     description: 'بيانات وكورسات الطالب المرتبط بحسابك.',
-    notice: 'بيانات حية موصولة بجدول guardian_links و enrollments.',
+    notice: 'بيانات حية للطالب المرتبط وتسجيلاته الدراسية.',
     isLiveBacked: true,
     cards: [{ eyebrow: 'عرض آمن', title: 'حماية البيانات', description: 'تُعرض بيانات الطالب المرتبط فقط دون غيره.' }],
   },
@@ -224,7 +224,7 @@ const pages: WorkspacePage[] = [
     navLabel: 'الكورسات والإنجازات',
     title: 'كورسات وإنجازات الطالب',
     description: 'الكورسات المسجلة والمكتملة للطالب المرتبط.',
-    notice: 'بيانات حية موصولة بسجلات التسجيل الأكاديمية.',
+    notice: 'بيانات حية للتسجيلات الأكاديمية.',
     isLiveBacked: true,
     cards: [{ eyebrow: 'الكورسات', title: 'التسجيلات الدراسية', description: 'سجل البرامج والدورات التي يدرسها الطالب.' }],
   },
@@ -253,12 +253,12 @@ const pages: WorkspacePage[] = [
     role: 'supervisor',
     navLabel: 'الرئيسية',
     title: 'مساحة المشرف',
-    description: 'أعمال المشرف ضمن التفويضات والنطاقات المعتمدة (Supervisor Grants).',
-    notice: 'بيانات حية موصولة بجدول supervisor_grants و admissions.',
+    description: 'أعمال المشرف ضمن التفويضات والنطاقات المعتمدة.',
+    notice: 'بيانات حية للتفويضات وطلبات القبول ضمن نطاقك.',
     isLiveBacked: true,
     cards: [
       { eyebrow: 'الطلبات', title: 'مراجعة طلبات القبول', description: 'طلبات التسجيل المتاحة ضمن نطاق المشرف النشط.' },
-      { eyebrow: 'الصلاحيات', title: 'التفويضات النشطة', description: 'سجل Grants الممنوحة من المدير بحسب النطاق.' },
+      { eyebrow: 'الصلاحيات', title: 'التفويضات النشطة', description: 'سجل الصلاحيات الممنوحة من المدير بحسب النطاق.' },
       { eyebrow: 'المتابعة', title: 'الجودة والتشغيل', description: 'متابعة المجموعات والمسارات التدريبية.' },
     ],
   },
@@ -296,9 +296,9 @@ const pages: WorkspacePage[] = [
     path: '/supervisor/finance',
     role: 'supervisor',
     navLabel: 'المالية والتفويضات',
-    title: 'التفويضات والـ Grants',
+    title: 'التفويضات والصلاحيات',
     description: 'سجل صلاحيات المشرف ونطاقاتها الرسمية.',
-    notice: 'بيانات حية موصولة بجدول supervisor_grants.',
+    notice: 'بيانات حية للتفويضات المعتمدة ونطاقاتها.',
     isLiveBacked: true,
     cards: [{ eyebrow: 'التفويض', title: 'الصلاحيات المعتمدة', description: 'تفويضات المشرف الممنوحة من المدير العام.' }],
   },
@@ -420,7 +420,13 @@ function LiveDataTable({
 
 export function RoleWorkspace() {
   const { appPath, dir, href, locale, t } = useLocale();
-  const { user, userRole, userRoles } = useAuth();
+  const { user, userRole, userRoles, displayName } = useAuth();
+  // Show a person, not a raw e-mail address: the profile display name when
+  // present, otherwise the local part of the address.
+  const heroName =
+    displayName?.trim() ||
+    (user?.email ? user.email.split('@')[0] : '') ||
+    (locale === 'ar' ? 'مستخدم' : 'User');
   const page = pages.find((item) => item.path === appPath);
 
   // Live data states
@@ -819,7 +825,7 @@ export function RoleWorkspace() {
                       <img
                         className="sp-hero-avatar-img"
                         src={heroAvatar}
-                        alt={user.email || 'profile photo'}
+                        alt={heroName}
                       />
                     )}
                     <span className="sp-hero-avatar-fill" aria-hidden="true" />
@@ -827,7 +833,7 @@ export function RoleWorkspace() {
                       className="sp-hero-avatar-initials"
                       style={heroAvatar ? { display: 'none' } : undefined}
                     >
-                      {user.email ? user.email.charAt(0).toUpperCase() : 'U'}
+                      {heroName.charAt(0).toUpperCase()}
                     </span>
                     <span className="sp-hero-avatar-state" />
                     <button
@@ -844,7 +850,7 @@ export function RoleWorkspace() {
 
                   <div className="sp-hero-identity-info">
                     <div className="sp-hero-name-row">
-                      <h2 className="sp-hero-student-name" dir="ltr">{user.email}</h2>
+                      <h2 className="sp-hero-student-name">{heroName}</h2>
                       <span className="sp-hero-role-pill">{t(role.title)}</span>
                     </div>
                     <div className="sp-hero-meta-bar">

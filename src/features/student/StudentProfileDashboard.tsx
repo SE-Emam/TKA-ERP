@@ -692,8 +692,8 @@ export function StudentProfileDashboard() {
           <strong>{isAr ? 'بيانات حية موصولة' : 'Live Connected Data'}</strong>
           <span>
             {isAr
-              ? 'هذه المساحة موصولة بقاعدة البيانات الحية (Supabase). جميع المقررات، الحضور، التقييمات، والشهادات مسجلة ومعتمدة رسمياً.'
-              : 'This workspace is connected to the live database (Supabase). All courses, attendance, assessments, and certificates are officially recorded.'}
+              ? 'هذه المساحة موصولة بقاعدة بيانات المنصة. جميع المقررات، الحضور، التقييمات، والشهادات مسجلة ومعتمدة رسمياً.'
+              : 'This workspace is connected to the live platform database. All courses, attendance, assessments, and certificates are officially recorded.'}
           </span>
         </div>
 
@@ -707,8 +707,8 @@ export function StudentProfileDashboard() {
               <h4>{isAr ? 'تنبيه إداري ومالي: يوجد تعليق مالي نشط على الحساب' : 'Administrative & Financial Hold Notice'}</h4>
               <p>
                 {isAr
-                  ? `تم تقييد الوصول لقاعات البث التفاعلي في هذا الإصدار لوجود مستحقات معلقة (كود اللائحة: ${financialHold.reasonCode || 'غير محدد'}). راجع إدارة الشؤون المالية لتسوية الحساب واستئناف الوصول — لا يوجد قناة دفع رقمية منشورة حالياً في التطبيق.`
-                  : `Live classroom access is restricted due to suspended dues (Regulation code: ${financialHold.reasonCode || 'unspecified'}). Contact the finance department to settle the account; no digital payment channel is provisioned in-app.`}
+                  ? `تم تقييد الوصول لقاعات البث التفاعلي في هذا الإصدار لوجود مستحقات معلقة. راجع إدارة الشؤون المالية لتسوية الحساب واستئناف الوصول — لا توجد قناة دفع رقمية منشورة حالياً في التطبيق.`
+                  : `Live classroom access is restricted due to suspended dues. Contact the finance department to settle the account; no digital payment channel is provisioned in-app.`}
               </p>
             </div>
           </section>
@@ -765,7 +765,7 @@ export function StudentProfileDashboard() {
         <div className="sp-position-item">
           <p className="sp-position-label">{isAr ? 'المقررات المسجلة' : 'Enrolled Courses'}</p>
           <span className="sp-position-value is-accent">{stats.coursesCount}</span>
-          <p className="sp-position-note">{isAr ? 'تسجيلات معتمدة (enrollments)' : 'Approved enrollments'}</p>
+          <p className="sp-position-note">{isAr ? 'تسجيلات معتمدة' : 'Approved enrollments'}</p>
         </div>
         <div className="sp-position-item">
           <p className="sp-position-label">{isAr ? 'التقييمات المعتمدة' : 'Approved Assessments'}</p>
@@ -1046,7 +1046,7 @@ export function StudentProfileDashboard() {
               <h3 className="sp-tab-title">{isAr ? 'سجل المقررات والمسار الأكاديمي' : 'Courses & Academic Path Ledger'}</h3>
               <p className="sp-tab-desc">
                 {isAr
-                  ? 'تسجيلاتك المعتمدة مباشرة من جدول enrollments وبرامجها الأصلية دون مؤشرات تقديرية.'
+                  ? 'تسجيلاتك المعتمدة مباشرة من سجلاتك الأكاديمية وبرامجها الأصلية دون مؤشرات تقديرية.'
                   : 'Your official enrollments and their source programs — no fabricated metrics.'}
               </p>
             </div>

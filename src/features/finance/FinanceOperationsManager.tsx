@@ -5,6 +5,7 @@ import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
 import { IconCreditCard } from '../student/icons';
+import { humanizeErrorMessage } from '../../lib/errors';
 
 const ALLOWED_CURRENCIES = ['EGP', 'SAR', 'AED'] as const;
 type AllowedCurrency = (typeof ALLOWED_CURRENCIES)[number];
@@ -131,8 +132,8 @@ export function FinanceOperationsManager() {
       if (enrollOpts.length > 0 && !selectedEnrollmentId) {
         setSelectedEnrollmentId(enrollOpts[0].id);
       }
-    } catch (err: any) {
-      setError(err?.message || String(err));
+    } catch (err: unknown) {
+      setError(humanizeErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -187,10 +188,10 @@ export function FinanceOperationsManager() {
       });
 
       await loadData();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setAlertNotice({
         kind: 'error',
-        message: err?.message || (locale === 'ar' ? 'فشل إنشاء الاستحقاق المالي.' : 'Failed to create manual due.'),
+        message: humanizeErrorMessage(err),
       });
     } finally {
       setCreatingDue(false);
@@ -249,10 +250,10 @@ export function FinanceOperationsManager() {
 
       setPayingDue(null);
       await loadData();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setAlertNotice({
         kind: 'error',
-        message: err?.message || (locale === 'ar' ? 'فشل تسجيل السداد.' : 'Failed to record payment.'),
+        message: humanizeErrorMessage(err),
       });
     } finally {
       setSubmittingPayment(false);

@@ -57,11 +57,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const fetchedName = profileRes.data?.display_name ?? null;
+      // A failed role/profile read must not silently look like "no access":
+      // surface it so a signed-in user with a broken session is not mistaken
+      // for a visitor with no roles.
+      if (rolesRes.error || profileRes.error) {
+        console.error(
+          'auth: role or profile lookup failed',
+          rolesRes.error?.message ?? profileRes.error?.message,
+        );
+      }
       setUserRole(primaryRole);
       setUserRoles(fetchedRoles);
       setDisplayName(fetchedName);
       return { role: primaryRole, roles: fetchedRoles, displayName: fetchedName };
-    } catch {
+    } catch (error) {
+      // Only reachable when the client itself throws (network/DNS); logging the
+      // reason prevents a silent "no role" screen with no diagnosis.
+      console.error('auth: user data load failed', error instanceof Error ? error.message : String(error));
       setUserRole(null);
       setUserRoles([]);
       setDisplayName(null);
@@ -104,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     configured: Boolean(supabase),
     signIn: async (email, password) => {
-      if (!supabase) return { error: 'Supabase is not configured.', role: null, userRole: null };
+      if (!supabase) return { error: 'Sign-in is not configured on this build.', role: null, userRole: null };
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) return { error: error.message, role: null, userRole: null };
       let fetchedRole: string | null = null;

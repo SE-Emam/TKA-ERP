@@ -17,6 +17,8 @@ import './student-profile.css';
 
 const avatarKey = (userId?: string | null) => `tka.avatar.${userId ?? 'anon'}`;
 
+// Storage access is best-effort: private browsing or a storage quota error must
+// not break the profile UI, so these helpers degrade silently to "no avatar".
 export function readLocalAvatar(userId?: string | null): string | null {
   if (typeof window === 'undefined' || !userId) return null;
   try {

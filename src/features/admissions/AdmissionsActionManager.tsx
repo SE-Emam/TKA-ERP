@@ -260,7 +260,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
           <div>
             <strong>{title || t('طلبات القبول والتسكين الأكاديمي')}</strong>
             <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--muted)' }}>
-              {t('مراجعة الطلبات، تسكين المجموعات، وإجراءات الخادم الآمنة (RPCs).')}
+              {t('مراجعة الطلبات وتسكين المجموعات عبر إجراءات الخادم المعتمدة.')}
             </p>
           </div>
           <button
@@ -315,7 +315,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
                       </td>
                       <td>
                         <strong>{adm.course?.title || t('طلب عام')}</strong>
-                        <div style={{ fontSize: 11, color: 'var(--muted)' }}>{adm.kind}</div>
+                        <div style={{ fontSize: 11, color: 'var(--muted)' }}>{adm.kind === 'student_course' ? (locale === 'ar' ? 'التحاق طالب' : 'Student enrollment') : adm.kind === 'trainer_application' ? (locale === 'ar' ? 'طلب انضمام مدرب' : 'Trainer application') : (locale === 'ar' ? 'طلب' : 'Request')}</div>
                       </td>
                       <td>
                         <span

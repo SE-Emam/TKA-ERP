@@ -1,202 +1,277 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { useLocale } from '../../i18n/locale';
-import { IconAlertTriangle, IconCheck } from '../student/icons';
+import { IconAlertTriangle, IconAcademicBadge } from '../student/icons';
+import {
+  lookupCertificates,
+  maskNationalId,
+  isServiceUnavailable,
+  formatIssueDate,
+  type CertificateRow,
+  type LookupMode,
+} from './certificateLookupApi';
 import './certificate-lookup.css';
 
-interface CertificateResult {
-  certificate_number: string;
-  issued_at: string;
-  student_name: string;
-  course_name: string;
-  score?: number;
-}
-
 export function CertificateLookupPage() {
-  const { t, locale } = useLocale();
-  const [number, setNumber] = useState('');
-  const [result, setResult] = useState<CertificateResult | null>(null);
+  const { locale } = useLocale();
+  const isAr = locale === 'ar';
+
+  const [mode, setMode] = useState<LookupMode>('number');
+  const [value, setValue] = useState('');
+  const [results, setResults] = useState<CertificateRow[]>([]);
+  const [maskedId, setMaskedId] = useState('');
+  const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
+  const lastQuery = useRef<string>('');
 
   useEffect(() => {
-    document.title =
-      locale === 'ar' ? 'التحقق من الشهادات | TKA Egypt' : 'Certificate Verification | TKA Egypt';
-  }, [locale]);
+    document.title = isAr ? 'التحقق من الشهادات | TKA Egypt' : 'Certificate Verification | TKA Egypt';
+  }, [isAr]);
 
-  async function performLookup(certNum: string) {
-    if (!certNum.trim()) return;
+  // The verification service is not connected in this build. State that plainly
+  // instead of returning a fabricated "not found" answer.
+  const serviceConnected = Boolean(supabase);
+
+  async function performLookup(query: string, lookupMode: LookupMode) {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    lastQuery.current = trimmed;
     setError(null);
-    setResult(null);
+    setResults([]);
+    setMaskedId('');
+    setNotFound(false);
     setSearched(true);
     setBusy(true);
 
     try {
-      if (!supabase) throw new Error(t('خدمة Supabase غير متاحة حالياً.'));
-      const { data, error: rpcErr } = await supabase.rpc('public_certificate_lookup', {
-        p_certificate_number: certNum.trim(),
-      });
-      if (rpcErr) throw new Error(rpcErr.message);
-
-      const cert = Array.isArray(data) ? data[0] : data;
-      if (!cert || !cert.certificate_number) {
-        setError(
-          locale === 'ar'
-            ? 'لم يتم العثور على شهادة بهذا الرقم. يرجى التحقق من صحة الرقم وإعادة المحاولة.'
-            : 'No certificate found with this number. Please check the number and try again.',
+      if (!supabase) {
+        throw new Error(
+          isAr
+            ? 'خدمة التحقق غير متصلة في هذه النسخة التجريبية، لذا لا يمكن التحقق من الشهادات الآن. لم يُرسل أي رقم ولم يُحفظ.'
+            : 'The verification service is not connected in this preview, so certificates cannot be checked here. Nothing was sent or stored.',
         );
-      } else {
-        setResult(cert);
       }
-    } catch (e: any) {
-      setError(e?.message || String(e));
+
+      // A single narrow, server-side lookup returns only the public certificate
+      // fields of PUB-04; there is no direct table access from the client.
+      const outcome = await lookupCertificates(supabase, lookupMode, trimmed);
+      if (outcome.kind === 'unavailable') {
+        throw new Error(
+          isAr
+            ? 'خدمة التحقق من الشهادات غير مفعّلة بعد. لم يُرسل أي رقم ولم يُحفظ.'
+            : 'Certificate verification is not enabled yet. Nothing was sent or stored.',
+        );
+      }
+      if (outcome.kind === 'not_found') {
+        setNotFound(true);
+        return;
+      }
+      setResults(outcome.rows);
+      if (lookupMode === 'national-id') setMaskedId(maskNationalId(trimmed));
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : String(caught);
+      // Never surface a raw database string to the public page.
+      setError(
+        isServiceUnavailable(message)
+          ? isAr
+            ? 'خدمة التحقق من الشهادات غير مفعّلة بعد. لم يُرسل أي رقم ولم يُحفظ.'
+            : 'Certificate verification is not enabled yet. Nothing was sent or stored.'
+          : isAr
+            ? 'تعذّر إتمام التحقق الآن. يرجى المحاولة مرة أخرى بعد قليل.'
+            : 'Verification could not be completed right now. Please try again shortly.',
+      );
     } finally {
       setBusy(false);
     }
   }
 
   useEffect(() => {
-    try {
-      const searchParams = new URLSearchParams(window.location.search);
-      const queryCert = searchParams.get('cert') || searchParams.get('number');
-      if (queryCert) {
-        setNumber(queryCert);
-        performLookup(queryCert);
-      }
-    } catch {
-      // query param lookup optional
-    }
+    const params = new URLSearchParams(window.location.search);
+    const certParam = params.get('cert') || params.get('number');
+    if (!certParam) return;
+    setValue(certParam);
+    performLookup(certParam, 'number');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function onSubmit(event: FormEvent) {
+  function onSubmit(event: FormEvent) {
     event.preventDefault();
-    await performLookup(number);
+    performLookup(value, mode);
   }
+
+  function switchMode(next: LookupMode) {
+    setMode(next);
+    setValue('');
+    setResults([]);
+    setNotFound(false);
+    setError(null);
+    setSearched(false);
+    setMaskedId('');
+  }
+
+  const notFoundMessage = isAr ? 'لا توجد شهادة صادرة لهذا الرقم' : 'No certificate has been issued for this number';
 
   return (
     <>
       <section className="page-banner">
         <div className="wrap">
           <p className="eyebrow">
-            <span /> {locale === 'ar' ? 'الاستعلام العام' : 'PUBLIC VERIFICATION'}
+            <span aria-hidden="true" /> {isAr ? 'الاستعلام العام' : 'PUBLIC VERIFICATION'}
           </p>
-          <h1>{locale === 'ar' ? 'التحقق من صحة الشهادة' : 'Certificate Verification'}</h1>
+          <h1>{isAr ? 'التحقق من صحة الشهادة' : 'Certificate Verification'}</h1>
           <p>
-            {locale === 'ar'
-              ? 'خدمة عامة تتيح التحقق الفوري من صحة وموثوقية الشهادات الصادرة عن TKA Egypt.'
-              : 'A public service to instantly verify the authenticity of certificates issued by TKA Egypt.'}
+            {isAr
+              ? 'تتيح هذه الصفحة لحامل الشهادة أو جهة التحقق البحث بالرقم القومي أو برقم الشهادة، وتعرض بيانات الشهادة الصادرة فقط دون أي بيانات أخرى عن الطالب.'
+              : 'This page lets a certificate holder or a verifying party search by national ID or certificate number. It shows the issued certificate data only, never other student information.'}
           </p>
         </div>
       </section>
 
       <section className="section">
-        <div className="wrap" style={{ maxWidth: 640 }}>
+        <div className="wrap certificate-lookup">
           <form className="panel-form" onSubmit={onSubmit}>
+            <fieldset>
+              <legend>{isAr ? 'البحث باستخدام' : 'Search using'}</legend>
+              <label className="radio-row">
+                <input
+                  type="radio"
+                  name="lookup-mode"
+                  checked={mode === 'number'}
+                  onChange={() => switchMode('number')}
+                />
+                {isAr ? 'رقم الشهادة' : 'Certificate number'}
+              </label>
+              <label className="radio-row">
+                <input
+                  type="radio"
+                  name="lookup-mode"
+                  checked={mode === 'national-id'}
+                  onChange={() => switchMode('national-id')}
+                />
+                {isAr ? 'الرقم القومي' : 'National ID'}
+              </label>
+            </fieldset>
+
             <label>
-              {locale === 'ar' ? 'رقم الشهادة المعتمد' : 'Certificate Number'}
+              {mode === 'number'
+                ? isAr ? 'رقم الشهادة' : 'Certificate number'
+                : isAr ? 'الرقم القومي' : 'National ID'}
               <input
                 type="text"
-                value={number}
-                onChange={(e) => setNumber(e.target.value)}
-                placeholder={locale === 'ar' ? 'مثال: TKA-2026-0001 أو 400123' : 'e.g., TKA-2026-0001 or 400123'}
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                placeholder={mode === 'number' ? (isAr ? 'أدخل رقم الشهادة كما هو مدوّن عليها' : 'Enter the certificate number as printed') : isAr ? 'أدخل الرقم القومي' : 'Enter the national ID'}
+                inputMode={mode === 'national-id' ? 'numeric' : 'text'}
                 required
                 autoComplete="off"
+                spellCheck={false}
               />
             </label>
 
             {error && (
-              <div
-                role="alert"
-                style={{
-                  padding: '14px 18px',
-                  borderRadius: 8,
-                  background: 'var(--danger-bg)',
-                  border: '1px solid rgba(220, 38, 38, 0.25)',
-                  color: 'var(--danger)',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
+              <div className="certificate-alert" role="alert">
                 <IconAlertTriangle width={16} height={16} />
                 <span>{error}</span>
               </div>
             )}
 
-            {/* Public audit: the only verification input on this page is the certificate
-                number. There is intentionally NO lookup-type/“Search using” selector here
-                (the retired selector lived only in the legacy static preview web/pages.js,
-                which is fingerprint-protected and untouched). */}
-            <button className="certificate-verify-btn" type="submit" disabled={busy}>
-              {busy ? (locale === 'ar' ? 'جارٍ التحقق…' : 'Verifying…') : locale === 'ar' ? 'تحقق الآن' : 'Verify Now'}
+            {notFound && (
+              <div className="certificate-notfound" role="status">
+                <span>{notFoundMessage}</span>
+              </div>
+            )}
+
+
+            <button className="certificate-verify-btn" type="submit" disabled={busy || value.trim() === ''}>
+              {busy ? (isAr ? 'جارٍ التحقق…' : 'Verifying…') : isAr ? 'تحقق الآن' : 'Verify now'}
             </button>
+            {!serviceConnected && (
+              <p className="certificate-card-note">
+                {isAr
+                  ? 'خدمة التحقق الإلكترونية غير مفعّلة بعد. للتحقق من شهادة الآن، تواصل مع إدارة الأكاديمية.'
+                  : 'Online verification is not enabled yet. To verify a certificate now, contact the academy administration.'}
+              </p>
+            )}
           </form>
 
-          {result && (
-            <div
-              className="program-card"
-              style={{
-                marginTop: 28,
-                padding: '28px 32px',
-                border: '2px solid rgba(5, 150, 105, 0.3)',
-                background: '#ffffff',
-                boxShadow: '0 8px 24px rgba(5, 150, 105, 0.08)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: 32,
-                    height: 32,
-                    borderRadius: '50%',
-                    background: 'var(--success-bg)',
-                    color: 'var(--success)',
-                  }}
-                >
-                  <IconCheck width={16} height={16} strokeWidth={2.5} />
+          {searched && !busy && results.length > 0 && (
+            <div className="certificate-results">
+              <div className="certificate-results-head">
+                <span className="certificate-results-icon" aria-hidden="true">
+                  <IconAcademicBadge width={18} height={18} />
                 </span>
-                <span style={{ color: 'var(--success)', fontWeight: 800, fontSize: 15 }}>
-                  {locale === 'ar' ? 'شهادة معتمدة وموثقة' : 'Verified & Accredited Certificate'}
-                </span>
+                <div>
+                  <p className="certificate-results-title">
+                    {isAr ? 'شهادة صادرة من TKA Egypt' : 'Certificate issued by TKA Egypt'}
+                    {results.length > 1 ? ` — ${results.length}` : ''}
+                  </p>
+                  {maskedId && (
+                    <p className="certificate-results-meta">
+                      {isAr ? 'الرقم القومي: ' : 'National ID: '}
+                      <span dir="ltr">{maskedId}</span>
+                    </p>
+                  )}
+                </div>
               </div>
 
-              <div style={{ display: 'grid', gap: 14 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
-                  <span style={{ color: 'var(--muted)', fontSize: 13 }}>{locale === 'ar' ? 'اسم الطالب:' : 'Student Name:'}</span>
-                  <strong style={{ color: 'var(--ink)', fontSize: 14 }}>{result.student_name}</strong>
-                </div>
+              {results.map((certificate) => (
+                <article className="certificate-card" key={certificate.certificate_number}>
+                  <dl>
+                    <div>
+                      <dt>{isAr ? 'اسم الطالب' : 'Student name'}</dt>
+                      <dd>{certificate.student_name}</dd>
+                    </div>
+                    <div>
+                      <dt>{isAr ? 'الكورس' : 'Course'}</dt>
+                      <dd>{certificate.course_name}</dd>
+                    </div>
+                    <div>
+                      <dt>{isAr ? 'رقم الشهادة' : 'Certificate number'}</dt>
+                      <dd className="certificate-number" dir="ltr">
+                        {certificate.certificate_number}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{isAr ? 'تاريخ الإصدار' : 'Issue date'}</dt>
+                      <dd>{formatIssueDate(certificate.issued_at, locale)}</dd>
+                    </div>
+                  </dl>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
-                  <span style={{ color: 'var(--muted)', fontSize: 13 }}>{locale === 'ar' ? 'البرنامج / الدورة:' : 'Program / Course:'}</span>
-                  <strong style={{ color: 'var(--ink)', fontSize: 14 }}>{result.course_name}</strong>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
-                  <span style={{ color: 'var(--muted)', fontSize: 13 }}>{locale === 'ar' ? 'رقم الشهادة:' : 'Certificate Number:'}</span>
-                  <strong style={{ color: 'var(--blue)', fontSize: 14, fontFamily: 'monospace' }}>{result.certificate_number}</strong>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
-                  <span style={{ color: 'var(--muted)', fontSize: 13 }}>{locale === 'ar' ? 'تاريخ الإصدار:' : 'Issue Date:'}</span>
-                  <strong style={{ color: 'var(--ink)', fontSize: 14 }}>
-                    {result.issued_at ? new Date(result.issued_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—'}
-                  </strong>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ color: 'var(--muted)', fontSize: 13 }}>{locale === 'ar' ? 'حالة الاعتماد:' : 'Status:'}</span>
-                  <span className="badge-success">
-                    {locale === 'ar' ? 'معتمدة وصالحة' : 'Valid & Verified'}
-                  </span>
-                </div>
-              </div>
+                  <div className="certificate-card-actions">
+                    {certificate.document_url ? (
+                      <>
+                        <a className="certificate-action" href={certificate.document_url} target="_blank" rel="noreferrer">
+                          {isAr ? 'فتح الشهادة الرقمية' : 'Open digital certificate'}
+                        </a>
+                        <a
+                          className="certificate-action"
+                          href={certificate.document_url}
+                          download
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {isAr ? 'تنزيل / طباعة PDF' : 'Download / print PDF'}
+                        </a>
+                      </>
+                    ) : (
+                      <p className="certificate-card-note">
+                        {isAr
+                          ? 'ملف الشهادة الرقمية غير متاح في هذا السجل. يمكن للأكاديمية إرسال الأصل المطبوع بالبريد.'
+                          : 'The digital file is not available for this record. The academy can send the printed original by post.'}
+                      </p>
+                    )}
+                  </div>
+                </article>
+              ))}
             </div>
+          )}
+
+          {searched && !busy && results.length === 0 && !notFound && !error && serviceConnected && (
+            <p className="certificate-card-note">
+              {isAr ? 'لم تُعرض نتائج لهذا البحث.' : 'No results were returned for this search.'}
+            </p>
           )}
         </div>
       </section>

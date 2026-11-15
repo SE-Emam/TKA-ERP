@@ -170,7 +170,7 @@ export function SupervisorOperationsDesk() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <IconShieldCheck width={18} height={18} style={{ color: 'var(--blue)' }} />
           <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
-            {locale === 'ar' ? 'التفويضات التشغيلية النشطة (Grants):' : 'Active Operational Grants:'}
+            {locale === 'ar' ? 'التفويضات التشغيلية النشطة:' : 'Active Operational Grants:'}
           </span>
           {grants.length > 0 ? (
             grants.map((g) => (
@@ -185,7 +185,7 @@ export function SupervisorOperationsDesk() {
           )}
         </div>
         <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-          {locale === 'ar' ? 'حساب خاضع لحوكمة الأمان وRLS الخادمية' : 'Governed by server RLS'}
+          {locale === 'ar' ? 'حساب خاضع لحوكمة الأمان المعتمدة' : 'Governed by approved security rules'}
         </span>
       </div>
 
@@ -225,7 +225,7 @@ export function SupervisorOperationsDesk() {
           <span className="supervisor-position-value" style={{ color: '#0e9f6e' }}>
             {locale === 'ar' ? 'معتمد' : 'Accredited'}
           </span>
-          <p className="supervisor-position-note">{locale === 'ar' ? 'حوكمة أمان RLS خادمية' : 'Server RLS validated'}</p>
+          <p className="supervisor-position-note">{locale === 'ar' ? 'حوكمة أمان معتمدة' : 'Security governance verified'}</p>
         </div>
       </section>
 
@@ -407,11 +407,11 @@ export function SupervisorOperationsDesk() {
           {activeTab === 'grants' && (
             <div>
               <div className="supervisor-tab-header">
-                <h3 className="supervisor-tab-title">{locale === 'ar' ? 'سجل التفويضات الأكاديمية الرسمية (Supervisor Grants)' : 'Official Supervisor Grants'}</h3>
+                <h3 className="supervisor-tab-title">{locale === 'ar' ? 'سجل التفويضات الأكاديمية الرسمية' : 'Official Supervisor Grants'}</h3>
                 <p className="supervisor-tab-desc">
                   {locale === 'ar'
-                    ? 'بيان الصلاحيات الممنوحة من المدير العام للمشرف ونطاقاتها الرسمية الموثقة في قاعدة البيانات.'
-                    : 'Permissions and grants assigned by the administrator stored in supervisor_grants.'}
+                    ? 'بيان الصلاحيات الممنوحة من المدير العام للمشرف ونطاقاتها الرسمية المعتمدة.'
+                    : 'Permissions and grants assigned to the supervisor by the administrator.'}
                 </p>
               </div>
 
@@ -496,7 +496,7 @@ export function SupervisorOperationsDesk() {
             <div style={{ padding: '12px 14px', background: 'var(--paper)', borderRadius: 8, fontSize: 12, color: 'var(--muted)', marginBottom: 20 }}>
               <strong>{locale === 'ar' ? 'قاعدة التدقيق:' : 'Rule:'}</strong>{' '}
               {locale === 'ar'
-                ? 'الاعتماد يمر عبر إجراء RPC الآمن approve_lesson_attendance بحماية RLS.'
+                ? 'الاعتماد يمر عبر إجراء خادم آمن لحماية سجلات الحضور.'
                 : 'Executed via approve_lesson_attendance RPC.'}
             </div>
 

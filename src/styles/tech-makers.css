@@ -1,0 +1,32 @@
+/* Tech Makers track cards: the age range moved from the removed eyebrow
+   label into its own line under the track title (owner directive, Nov 2026).
+   Scoped to .track-ages only; inherits the official design tokens.
+   Selector specificity matches the official .program-card>p:not(.eyebrow)
+   rule so the age line reads as a secondary, brand-tinted meta line. */
+.program-card > p.track-ages {
+  margin: 6px 0 0;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.program-card > p.track-ages + p {
+  margin-top: 10px;
+}
+
+.program-card .tm-track-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 18px;
+  background: var(--paper);
+}
+
+.program-card .tm-track-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

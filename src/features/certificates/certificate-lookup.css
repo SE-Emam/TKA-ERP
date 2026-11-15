@@ -1,6 +1,12 @@
 /* Certificate verification — feature-scoped styles (CertificateLookupPage.tsx only).
-   Colors and motion copied from the shared site vocabulary (web/styles.css .login-button /
-   src/styles/tokens.css); no new brand palette introduced. */
+   Colors, radii and motion follow the shared site vocabulary (web/styles.css and
+   src/styles/tokens.css); no new brand palette is introduced here. */
+
+.certificate-lookup {
+  display: grid;
+  gap: 28px;
+  max-width: 720px;
+}
 
 .certificate-verify-btn {
   display: inline-flex;
@@ -35,4 +41,171 @@
   cursor: not-allowed;
   pointer-events: none;
   opacity: 0.7;
+}
+
+.certificate-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 18px;
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  border-radius: 8px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.certificate-alert svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.certificate-notfound {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f7f7f2;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.certificate-results {
+  display: grid;
+  gap: 16px;
+}
+
+.certificate-results-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.certificate-results-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.certificate-results-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.certificate-results-meta {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.certificate-card {
+  padding: 24px 26px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px #17191f0a;
+}
+
+.certificate-card dl {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.certificate-card dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.certificate-card dl > div:last-child {
+  border-bottom: 0;
+}
+
+.certificate-card dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.certificate-card dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: end;
+}
+
+.certificate-card dd.certificate-number {
+  color: var(--blue);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.certificate-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.certificate-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 18px;
+  border: 1px solid var(--blue);
+  border-radius: 999px;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.certificate-action:hover {
+  background: var(--blue);
+  color: #ffffff;
+}
+
+.certificate-card-note {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Phone <= 700px: stacked label/value pairs keep long Arabic names readable. */
+@media (max-width: 700px) {
+  .certificate-lookup {
+    max-width: none;
+  }
+
+  .certificate-card {
+    padding: 20px;
+  }
+
+  .certificate-card dl > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .certificate-card dd {
+    text-align: start;
+  }
+
+  .certificate-verify-btn {
+    justify-self: stretch;
+    justify-content: center;
+  }
 }

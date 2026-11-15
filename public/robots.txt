@@ -1,0 +1,7 @@
+# robots.txt — TKA Egypt
+# The Sitemap line is added by scripts/generate-sitemap.sh once the production
+# domain is fixed.
+
+User-agent: *
+Allow: /
+Sitemap: https://tka-egypt.com/sitemap.xml

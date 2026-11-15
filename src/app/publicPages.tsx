@@ -7,12 +7,16 @@ import techEnglishStage1 from '../../web/assets/tech-english-stage1.webp';
 import techEnglishStage2 from '../../web/assets/tech-english-stage2.webp';
 import techEnglishStage3 from '../../web/assets/tech-english-stage3.webp';
 import techEnglishStage4 from '../../web/assets/tech-english-stage4.webp';
+import techMakersTrack1 from '../../web/assets/tech-makers-track1.webp';
+import techMakersTrack2 from '../../web/assets/tech-makers-track2.webp';
+import techMakersTrack3 from '../../web/assets/tech-makers-track3.webp';
 import { useLocale } from '../i18n/locale';
 import { useAuth } from '../features/auth/AuthProvider';
 import { supabase, isSupabaseConfigured } from '../lib/supabase/client';
 import { StatusPanel } from '../components/shared/StatusPanel';
 import '../pages/admissions-form.css';
 import '../../web/tech-english.css';
+import { humanizeErrorMessage } from '../lib/errors';
 
 export interface ProgramItem {
   id: string;
@@ -385,6 +389,7 @@ export function ProgramsPage() {
 // generic placeholder. Uses the official web/styles.css classes only
 // (program-detail, about-values, program-grid/program-card, callout).
 function TechMakersTrackCard({
+  image,
   mark,
   ages,
   title,
@@ -393,6 +398,7 @@ function TechMakersTrackCard({
   locale,
   href,
 }: {
+  image?: string;
   mark: string;
   ages: string;
   title: string;
@@ -403,6 +409,11 @@ function TechMakersTrackCard({
 }) {
   return (
     <article className="program-card">
+      {image && (
+        <div className="tm-track-thumb">
+          <img src={image} alt={title} loading="lazy" />
+        </div>
+      )}
       <div className="program-mark" aria-hidden="true">
         {mark}
       </div>
@@ -580,6 +591,7 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
         </div>
         <div className="program-grid wrap">
           <TechMakersTrackCard
+            image={techMakersTrack1}
             mark="8–10"
             ages={isAr ? '8 – 10 سنوات' : '8 – 10 years'}
             title={isAr ? 'مسار المستكشفين – Explorers' : 'Explorers'}
@@ -593,6 +605,7 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
             href={href}
           />
           <TechMakersTrackCard
+            image={techMakersTrack2}
             mark="11–13"
             ages={isAr ? '11 – 13 سنة' : '11 – 13 years'}
             title={isAr ? 'مسار الصنّاع – Builders' : 'Builders'}
@@ -606,6 +619,7 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
             href={href}
           />
           <TechMakersTrackCard
+            image={techMakersTrack3}
             mark="14–16"
             ages={isAr ? '14 – 16 سنة' : '14 – 16 years'}
             title={isAr ? 'مسار المبتكرين – Innovators' : 'Innovators'}
@@ -686,6 +700,8 @@ function TeIcon({ name }: { name: string }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      // Static, module-local SVG map (TE_ICONS). Never pass caller or API
+      // content here: it is injected as raw HTML.
       dangerouslySetInnerHTML={{ __html: TE_ICONS[name] ?? '' }}
     />
   );
@@ -806,6 +822,54 @@ function techEnglishLevels(locale: 'ar' | 'en'): TechEnglishLevel[] {
         : ['Speaks with confidence in professional contexts', 'Learns from foreign technical sources', 'Understands programming and AI terminology', 'Presents ideas and projects in English', 'Holds a strong foundation for the technical future'],
     },
   ];
+}
+
+function TechEnglishTimeline({ locale, levels }: { locale: 'ar' | 'en'; levels: TechEnglishLevel[] }) {
+  const isAr = locale === 'ar';
+  const [index, setIndex] = useState(0);
+  const active = levels[index];
+  const cefr = ['A1', 'A2', 'B1', 'B2'];
+  const fillPct = levels.length > 1 ? (index / (levels.length - 1)) * 100 : 100;
+  const shortName = (title: string) => title.split(' — ').slice(1).join(' — ') || title;
+  return (
+    <section className="section wrap" aria-label={isAr ? 'خريطة الرحلة' : 'Journey map'}>
+      <p className="eyebrow eyebrow-blue">
+        <span /> {isAr ? 'خريطة الرحلة' : 'JOURNEY MAP'}
+      </p>
+      <div className="te-tl">
+        <div className="te-tl-rail" aria-hidden="true">
+          <span className="te-tl-fill" style={{ width: `${fillPct}%` }} />
+        </div>
+        <div className="te-tl-stations">
+          {levels.map((level, i) => (
+            <button
+              key={level.title}
+              type="button"
+              className={`te-tl-station${i === index ? ' is-active' : ''}`}
+              aria-pressed={i === index}
+              onClick={() => setIndex(i)}
+            >
+              <span className="te-tl-dot" aria-hidden="true" />
+              <span className="te-tl-num">0{i + 1}</span>
+              <span className="te-tl-name">{shortName(level.title)}</span>
+              <span className="te-tl-cefr">{cefr[i]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="te-tl-panels" aria-live="polite">
+          {levels.map((level, i) => (
+            <article key={level.title} className={`te-tl-panel${i === index ? ' is-active' : ''}`}>
+              <h3>{level.title}</h3>
+              <p>{level.goal}</p>
+              <p className="te-tl-meta">
+                <strong>{isAr ? '3 شهور' : '3 months'}</strong> {level.outcomes.slice(0, 2).join(' · ')}
+              </p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function TechEnglishJourney({ locale, levels }: { locale: 'ar' | 'en'; levels: TechEnglishLevel[] }) {
@@ -963,6 +1027,8 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
         </Link>
       </section>
 
+      <TechEnglishTimeline locale={locale} levels={levels} />
+
       <TechEnglishJourney locale={locale} levels={levels} />
 
       <section className="section wrap">
@@ -1090,7 +1156,7 @@ type AdmissionNotice = { kind: 'success' | 'error'; message: string } | null;
 
 // Humanize common server errors into plain Arabic guidance instead of raw English strings.
 function humanizeAdmissionError(error: { message?: string } | null | undefined): { ar: string; en: string } {
-  const raw = error?.message || '';
+  const raw = error && typeof error.message === 'string' ? error.message : '';
   if (/row-level security|42501|permission denied/i.test(raw)) {
     return {
       ar: 'غير مصرح بإرسال الطلب من هذا الحساب. سجّل الدخول بحساب المتقدم نفسه أو تواصل مع إدارة الأكاديمية.',
@@ -1198,8 +1264,8 @@ export function AdmissionsPage() {
         if (cancelled) return;
         if (error) throw error;
         setCourses((data as LiveCourseOption[]) ?? []);
-      } catch (err: any) {
-        if (!cancelled) setCoursesError(err?.message || String(err));
+      } catch (err: unknown) {
+        if (!cancelled) setCoursesError(humanizeErrorMessage(err));
       }
     })();
     return () => {
@@ -1449,8 +1515,10 @@ export function AdmissionsPage() {
             ? `تم استلام طلب التحاق بنجاح وحُفظ في سجل القبول رقم ${admissionId.slice(0, 8)}… — حالته الآن: بانتظار مراجعة لجنة القبول. سيتواصل المسؤول عبر قناة الاتصال المسجلة.`
             : `Application received and recorded in the admissions register (${admissionId.slice(0, 8)}…) — status: pending review. The admissions committee will contact you through the registered channel.`,
       });
-    } catch (err: any) {
-      const humanized = humanizeAdmissionError(err);
+    } catch (err: unknown) {
+      const humanized = humanizeAdmissionError(
+        err instanceof Error ? err : null,
+      );
       setNotice({
         kind: 'error',
         message:

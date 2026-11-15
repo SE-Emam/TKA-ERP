@@ -82,6 +82,43 @@
 body[data-page="tech-english"] .section h2,
 .te-page .section h2{font-size:clamp(24px,3vw,34px)}
 
+/* Journey map (te-tl): click-to-explore overview of the four levels.
+   A blue fill runs along the line to the active station; the summary card
+   crossfades. All motion lives under prefers-reduced-motion: no-preference;
+   without it every switch is instant. */
+.te-tl{margin-top:40px}
+.te-tl-rail{position:relative;height:2px;background:var(--line);border-radius:1px}
+.te-tl-fill{position:absolute;inset-block:0;inset-inline-start:0;width:0;background:var(--blue);border-radius:1px}
+.te-tl-stations{display:flex;justify-content:space-between;gap:8px;margin-top:-9px}
+.te-tl-station{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 6px;border:0;border-radius:10px;background:none;cursor:pointer;font-family:var(--font-ui);color:var(--muted)}
+.te-tl-station:focus-visible{outline:3px solid #0846ed30;outline-offset:2px}
+.te-tl-dot{width:16px;height:16px;box-sizing:border-box;border:2px solid var(--blue);border-radius:50%;background:#fff}
+.te-tl-station.is-active .te-tl-dot{background:var(--blue)}
+.te-tl-num{font:700 18px/1 var(--font-display);letter-spacing:-.02em;color:var(--blue)}
+.te-tl-name{font-size:11.5px;font-weight:700;color:var(--muted)}
+.te-tl-cefr{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--muted)}
+.te-tl-station.is-active .te-tl-name,
+.te-tl-station.is-active .te-tl-cefr{color:var(--ink)}
+.te-tl-station.is-active .te-tl-cefr{color:var(--blue)}
+.te-tl-panels{display:grid;margin-top:22px}
+.te-tl-panel{grid-area:1/1;margin:0;padding:clamp(20px,2.5vw,32px);border:1px solid var(--line);border-radius:18px;background:#fff;opacity:0;visibility:hidden;transform:translateY(10px)}
+.te-tl-panel.is-active{opacity:1;visibility:visible;transform:none}
+.te-tl-panel h3{margin:0;font-size:17px;font-weight:800;color:var(--ink)}
+.te-tl-panel p{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--muted)}
+.te-tl-panel .te-tl-meta{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px}
+.te-tl-panel .te-tl-meta strong{color:var(--blue);font-weight:800}
+
+@media (prefers-reduced-motion: no-preference){
+  .te-tl-fill{transition:width .5s ease}
+  .te-tl-panel{transition:opacity .45s ease,transform .45s ease,visibility 0s linear .45s}
+  .te-tl-panel.is-active{transition:opacity .45s ease,transform .45s ease,visibility 0s}
+  .te-tl-dot{transition:background-color .3s ease,transform .3s ease}
+  .te-tl-station:hover .te-tl-dot{transform:scale(1.12)}
+  .te-tl-station.is-active .te-tl-num{animation:te-tl-pop .35s ease}
+}
+
+@keyframes te-tl-pop{0%{transform:scale(.9)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+
 @media (max-width:900px){
   .te-facts strong{font-size:22px}
   .te-journey-panel{width:100%;grid-template-columns:1fr;gap:24px;padding:26px}
@@ -95,6 +132,10 @@ body[data-page="tech-english"] .section h2,
   .te-facts>div:first-child{border-top:0}
   .te-journey{padding-block:44px}
   .te-journey-panel{grid-template-columns:1fr;gap:18px;padding:20px}
+  .te-tl-stations{gap:4px}
+  .te-tl-station{gap:4px;padding:2px 3px}
+  .te-tl-num{font-size:15px}
+  .te-tl-name{font-size:10px}
   .te-axes{grid-template-columns:1fr;gap:10px}
   .te-slide-visual img{height:clamp(180px,30vh,280px)}
   .te-slide-visual .te-outcomes{grid-template-columns:1fr}

@@ -1,0 +1,29 @@
+/* Tech Makers — feature-scoped styles (TM page only).
+   Uses existing tokens from web/styles.css (--blue, --ink, --muted, --paper, etc.) */
+.program-card > p.track-ages {
+  margin: 6px 0 0;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.program-card > p.track-ages + p {
+  margin-top: 10px;
+}
+
+.program-card .tm-track-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 18px;
+  background: var(--paper);
+}
+
+.program-card .tm-track-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

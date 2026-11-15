@@ -1,0 +1,10 @@
+/* Accessibility corrections for the static pages.
+ *
+ * The footer tagline ("Learn, make, grow.") used #b9bfca on the brand blue
+ * (#0846ed): a contrast ratio of 3.65:1, below the WCAG AA 4.5:1 minimum for
+ * 13px text. web/styles.css is a protected file, so the correction lives in
+ * this feature-scoped stylesheet, injected for the /web/ pages only.
+ */
+.home-footer-frame .footer-brand p {
+  color: #d7dce8;
+}

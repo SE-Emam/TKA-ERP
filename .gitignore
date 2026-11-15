@@ -19,3 +19,9 @@ supabase/.temp/
 
 # Finder metadata
 .DS_Store
+
+# Local design-review evidence (screenshots, not source)
+.impeccable/
+
+# Local preview captures from design review (not source)
+preview-*.png

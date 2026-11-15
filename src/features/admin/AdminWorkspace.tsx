@@ -10,6 +10,7 @@ import { supabase } from '../../lib/supabase/client';
 import { useModalTrap } from '../../hooks/useModalTrap';
 import { IconCheckCircle, IconShieldCheck, IconUser, IconLogout, IconX } from '../student/icons';
 import './admin.css';
+import { humanizeErrorMessage } from '../../lib/errors';
 
 type AdminPage =
   | 'overview'
@@ -162,12 +163,12 @@ function Overview({ counts, error }: { counts: Record<string, number> | null; er
         <article className="program-card admin-info-card">
           <p className="eyebrow eyebrow-blue">{t('حالة الربط والبيانات')}</p>
           <h3>{t('اتصال حي بقاعدة البيانات')}</h3>
-          <p>{t('جميع الأرقام والجداول في هذه اللوحة موصولة مباشرة بـ Supabase وتخضع لسياسات RLS الـ 84 المعتمدة.')}</p>
+          <p>{t('جميع الأرقام في هذه اللوحة تُقرأ مباشرة من قاعدة البيانات وتخضع لسياسات حماية الصفوف المعتمدة.')}</p>
         </article>
         <article className="program-card admin-info-card">
           <p className="eyebrow eyebrow-blue">{t('الأمان وتفويض الخادم')}</p>
           <h3>{t('صلاحيات مقيدة وتدقيق')}</h3>
-          <p>{t('العمليات الحساسة تمر حصراً عبر إجراءات RPC معتمدة (SECURITY DEFINER) لمنع التلاعب وتجميد السجلات المعتمدة.')}</p>
+          <p>{t('العمليات الحساسة تمر حصراً عبر إجراءات خادم معتمدة لمنع التلاعب وتجميد السجلات المعتمدة.')}</p>
         </article>
       </div>
     </>
@@ -233,7 +234,7 @@ const SUPERVISOR_GRANTS_CATALOG = [
   {
     key: 'operations.view',
     title: 'استعراض سجل العمليات والتدقيق',
-    description: 'الاطلاع على audit_events لمراقبة نزاهة النظام التشغيلي.',
+    description: 'الاطلاع على سجل التدقيق لمراقبة نزاهة النظام التشغيلي.',
     defaultScope: 'all',
   },
   {
@@ -360,8 +361,8 @@ function UsersPage() {
         message: locale === 'ar' ? `تم إسناد الدور (${roleToAssign}) بنجاح للمستخدم.` : `Role (${roleToAssign}) successfully assigned.`,
       });
       await loadData();
-    } catch (err: any) {
-      setModalNotice({ kind: 'error', message: err.message || String(err) });
+    } catch (err: unknown) {
+      setModalNotice({ kind: 'error', message: humanizeErrorMessage(err) });
     } finally {
       setProcessing(false);
     }
@@ -382,8 +383,8 @@ function UsersPage() {
         message: locale === 'ar' ? `تم سحب الدور (${role}) بنجاح من المستخدم.` : `Role (${role}) successfully revoked.`,
       });
       await loadData();
-    } catch (err: any) {
-      setModalNotice({ kind: 'error', message: err.message || String(err) });
+    } catch (err: unknown) {
+      setModalNotice({ kind: 'error', message: humanizeErrorMessage(err) });
     } finally {
       setProcessing(false);
     }
@@ -406,8 +407,8 @@ function UsersPage() {
         message: locale === 'ar' ? `تم منح الإذن (${grantKey}) للمشرف بنجاح.` : `Permission (${grantKey}) granted successfully.`,
       });
       await loadData();
-    } catch (err: any) {
-      setModalNotice({ kind: 'error', message: err.message || String(err) });
+    } catch (err: unknown) {
+      setModalNotice({ kind: 'error', message: humanizeErrorMessage(err) });
     } finally {
       setProcessing(false);
     }
@@ -427,8 +428,8 @@ function UsersPage() {
         message: locale === 'ar' ? 'تم سحب الإذن بنجاح من المشرف.' : 'Permission successfully revoked.',
       });
       await loadData();
-    } catch (err: any) {
-      setModalNotice({ kind: 'error', message: err.message || String(err) });
+    } catch (err: unknown) {
+      setModalNotice({ kind: 'error', message: humanizeErrorMessage(err) });
     } finally {
       setProcessing(false);
     }
@@ -892,8 +893,8 @@ function CoursesPage() {
       setModalTitle('');
       setModalSlug('');
       await loadData();
-    } catch (err: any) {
-      setModalError(err.message || String(err));
+    } catch (err: unknown) {
+      setModalError(humanizeErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -1283,8 +1284,8 @@ function GroupsPage() {
       setCreateCode('');
       setCreateLevelName('');
       await loadData();
-    } catch (err: any) {
-      setCreateError(err.message || String(err));
+    } catch (err: unknown) {
+      setCreateError(humanizeErrorMessage(err));
     } finally {
       setCreateSubmitting(false);
     }
@@ -1316,8 +1317,8 @@ function GroupsPage() {
       });
       setAssignModalGroup(null);
       await loadData();
-    } catch (err: any) {
-      setAssignError(err.message || String(err));
+    } catch (err: unknown) {
+      setAssignError(humanizeErrorMessage(err));
     } finally {
       setAssignSubmitting(false);
     }
@@ -1349,8 +1350,8 @@ function GroupsPage() {
       });
       setScheduleModalGroup(null);
       await loadData();
-    } catch (err: any) {
-      setScheduleError(err.message || String(err));
+    } catch (err: unknown) {
+      setScheduleError(humanizeErrorMessage(err));
     } finally {
       setScheduleSubmitting(false);
     }
@@ -1924,7 +1925,7 @@ function FinancePage() {
         </article>
         <article className="program-card admin-info-card">
           <p className="eyebrow eyebrow-blue">{t('حالة التفويض')}</p>
-          <h3>{t('خضوع لسياسات RLS')}</h3>
+          <h3>{t('خضوع لسياسات الوصول')}</h3>
           <p>{t('كل إجراء مالي يتطلب grant ونطاقًا وحالة حساب صحيحة وتدقيقًا خادميًا.')}</p>
         </article>
       </div>
@@ -1965,8 +1966,8 @@ function OperationsPage() {
           ev.actor_id ? String(ev.actor_id).slice(0, 8) : '—',
         ]);
         setAudits(formatted);
-      } catch (err: any) {
-        if (!cancelled) setError(err.message || String(err));
+      } catch (err: unknown) {
+        if (!cancelled) setError(humanizeErrorMessage(err));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -1981,19 +1982,19 @@ function OperationsPage() {
   return (
     <div style={{ display: 'grid', gap: 24 }}>
       <LiveAdminTable
-        caption={t('سجل التدقيق المؤسسي والرقابة (audit_events)')}
+        caption={t('سجل التدقيق المؤسسي والرقابة')}
         columns={[t('معرف الحدث'), t('نوع الإجراء'), t('نوع الكائن'), t('معرف الكائن'), t('تاريخ الحدوث'), t('المسؤول')]}
         rows={audits}
         loading={loading}
         error={error}
-        emptyMessage={t('لا توجد أحداث تدقيق مسجلة حالياً في جدول audit_events — يتم تسجيل الأحداث الحساسة آلياً عبر triggers قاعدة البيانات.')}
+        emptyMessage={t('لا توجد أحداث تدقيق مسجلة حالياً — تُسجَّل الأحداث الحساسة آلياً في قاعدة البيانات.')}
       />
 
       <div className="admin-content-grid">
         <article className="program-card admin-info-card">
           <p className="eyebrow eyebrow-blue">{t('نزاهة سلسلة التدقيق')}</p>
           <h3>{t('تجميد وتوثيق غير قابل للتعديل')}</h3>
-          <p>{t('جميع العمليات الحساسة (تغيير الأدوار، منح التفويضات، اعتماد الحضور، السداد المالي) ترتبط بسجل تدقيق محمي بسياسات RLS.')}</p>
+          <p>{t('جميع العمليات الحساسة (تغيير الأدوار، منح التفويضات، اعتماد الحضور، السداد المالي) ترتبط بسجل تدقيق محمي بسياسات الوصول المعتمدة.')}</p>
         </article>
         <article className="program-card admin-info-card">
           <p className="eyebrow eyebrow-blue">{t('الأرشيف والاحتفاظ')}</p>
@@ -2009,7 +2010,7 @@ function ReportsPage() {
   const { t } = useLocale();
   return (
     <>
-      <StatusPanel kind="success" message={t('التقارير تستند إلى البيانات الحية المجمعة من قاعدة بيانات Supabase.')} />
+      <StatusPanel kind="success" message={t('التقارير تستند إلى البيانات الحية المجمعة من قاعدة بيانات المنصة.')} />
       <div className="admin-content-grid">
         <article className="program-card admin-info-card">
           <p className="eyebrow eyebrow-blue">{t('مصدر التقارير')}</p>
@@ -2029,9 +2030,9 @@ function ReportsPage() {
 function SettingsPage() {
   const { t } = useLocale();
   const settings = [
-    ['المصادقة (Supabase Auth)', 'موصولة ونشطة'],
-    ['قاعدة البيانات (PostgreSQL + RLS)', '84 سياسة RLS نشطة ومحققة'],
-    ['وحدة الشهادات (Google AutoCrat)', 'إصدار عبر Edge Function واستعلام عام RPC'],
+    ['المصادقة', 'موصولة ونشطة'],
+    ['قاعدة البيانات وحماية الصفوف', 'نشطة ومطبقة على كل الجداول'],
+    ['وحدة الشهادات', 'إصدار مركزي واستعلام عام'],
     ['التوقيت التشغيلي', 'توقيت القاهرة الرسمي (Africa/Cairo)'],
   ];
 
@@ -2052,7 +2053,12 @@ function SettingsPage() {
 
 export function AdminWorkspace() {
   const { appPath, dir, href, locale, t } = useLocale();
-  const { user, userRole, userRoles, signOut } = useAuth();
+  const { user, userRole, userRoles, signOut, displayName } = useAuth();
+  // Show an administrator name, not a raw e-mail address.
+  const heroName =
+    displayName?.trim() ||
+    (user?.email ? user.email.split('@')[0] : '') ||
+    (locale === 'ar' ? 'مدير النظام' : 'Administrator');
   const page = pages.find((item) => item.path === appPath);
 
   const [liveCounts, setLiveCounts] = useState<Record<string, number> | null>(null);
@@ -2179,14 +2185,14 @@ export function AdminWorkspace() {
                   <div className="sp-hero-avatar">
                     <span className="sp-hero-avatar-fill" aria-hidden="true" />
                     <span className="sp-hero-avatar-initials" style={{ display: 'block' }}>
-                      {user.email ? user.email.charAt(0).toUpperCase() : 'A'}
+                      {heroName.charAt(0).toUpperCase()}
                     </span>
                     <span className="sp-hero-avatar-state" />
                   </div>
 
                   <div className="sp-hero-identity-info">
                     <div className="sp-hero-name-row">
-                      <h2 className="sp-hero-student-name" dir="ltr">{user.email}</h2>
+                      <h2 className="sp-hero-student-name">{heroName}</h2>
                       <span className="sp-hero-role-pill">{locale === 'ar' ? 'مدير معتمد (Admin)' : 'Verified Admin'}</span>
                     </div>
                     <div className="sp-hero-meta-bar">

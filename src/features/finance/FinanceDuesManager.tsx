@@ -5,6 +5,7 @@ import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
 import { IconCreditCard } from '../student/icons';
+import { humanizeErrorMessage } from '../../lib/errors';
 
 interface EnrollmentOption {
   id: string;
@@ -116,8 +117,8 @@ export function FinanceDuesManager() {
       }));
 
       setDues(combinedDues);
-    } catch (err: any) {
-      setError(err?.message || String(err));
+    } catch (err: unknown) {
+      setError(humanizeErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -166,10 +167,13 @@ export function FinanceDuesManager() {
       });
 
       await loadData();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setToastNotice({
         kind: 'error',
-        message: err?.message || (locale === 'ar' ? 'فشل إنشاء الاستحقاق.' : 'Failed to create manual due.'),
+        // Keep the specific action wording, and append the humanised cause.
+        message:
+          (locale === 'ar' ? 'فشل إنشاء الاستحقاق. ' : 'Failed to create manual due. ') +
+          humanizeErrorMessage(err),
       });
     } finally {
       setSubmittingDue(false);
@@ -215,10 +219,10 @@ export function FinanceDuesManager() {
 
       setPaymentDue(null);
       await loadData();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setToastNotice({
         kind: 'error',
-        message: err?.message || (locale === 'ar' ? 'فشل تسجيل السداد.' : 'Failed to record payment.'),
+        message: humanizeErrorMessage(err),
       });
     } finally {
       setSubmittingPayment(false);

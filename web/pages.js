@@ -1,3 +1,4 @@
+import heroTka from './assets/hero-tka.webp';
 const programs = [
   { id: "tech-makers", title: "Tech Makers", summary: "Explore technology through guided practice, creative problem-solving, and projects.", mark: "TM" },
   { id: "techno-math", title: "Techno Math", summary: "Discover mathematical ideas through a practical, technology-connected learning path.", mark: "TM" },
@@ -21,7 +22,7 @@ function programLinks() {
 }
 
 function renderHeader() {
-  const logo = assetBase + "assets/logo-blue-header.png";
+  const logo = assetBase + "assets/logo-blue-header.webp";
   const wing = "/design-preview/assets/header-wing-white.png";
 
   headerRoot.innerHTML = `
@@ -56,7 +57,7 @@ function programCard(program) {
 function renderHome() {
   return `${hero({
     title: "We combine learning and technology<br>to build practical skills.",
-    image: "/web/assets/hero-tka.png",
+    image: heroTka,
     action: { href: "admissions.html", label: "Explore admissions" },
     className: "hero-home",
   })}
@@ -70,7 +71,7 @@ function renderAbout() {
     eyebrow: "ABOUT TKA EGYPT",
     title: "A place to learn.<br>A space to create.",
     copy: "We bring learning and technology together—helping every learner turn curiosity into confidence and ideas into action.",
-    image: "/web/assets/about-hero.png",
+    image: "/web/assets/about-hero.webp",
     action: { href: "programs.html", label: "Explore our programs" },
     className: "hero-about",
   })}
@@ -576,8 +577,9 @@ function valuesGrid(items) {
 // Tech Makers marketing page (owner-supplied Arabic copy, Nov 2026).
 // Mirrors the React /tech-makers page; renders for the English static page
 // and (via data-lang="ar") for /web/ar/tech-makers.html when its script loads.
-function techMakersTrackCard(isAr, mark, ages, title, focus, track) {
-  return `<article class="program-card"><div class="program-mark" aria-hidden="true">${mark}</div><h2>${title}</h2><p class="track-ages">${ages}</p><p>${focus}</p><a class="inline-link" href="admissions.html?program=tech-makers&track=${track}">${isAr ? "اكتشف المسار" : "Discover this track"} <span aria-hidden="true">→</span></a></article>`;
+function techMakersTrackCard(isAr, mark, ages, title, focus, track, image) {
+  const imgHtml = image ? `<div class="tm-track-thumb"><img src="${image}" alt="${title}" loading="lazy"></div>` : "";
+  return `<article class="program-card">${imgHtml}<div class="program-mark" aria-hidden="true">${mark}</div><h2>${title}</h2><p class="track-ages">${ages}</p><p>${focus}</p><a class="inline-link" href="admissions.html?program=tech-makers&track=${track}">${isAr ? "اكتشف المسار" : "Discover this track"} <span aria-hidden="true">→</span></a></article>`;
 }
 
 function techMakersSections(isAr) {
@@ -642,9 +644,9 @@ function techMakersSections(isAr) {
       ];
 
   const trackCards = [
-    ["8–10", isAr ? "8 – 10 سنوات" : "8 – 10 years", isAr ? "مسار المستكشفين – Explorers" : "Explorers", isAr ? "أساسيات التفكير الحسابي، البرمجة المرئية، مفاهيم مبسطة للذكاء الاصطناعي، الاستخدام الآمن والمسؤول للتكنولوجيا، ومشاريع صغيرة ممتعة." : "Foundations of computational thinking, visual programming, simplified AI concepts, safe and responsible tech use, and small fun projects.", "explorers"],
-    ["11–13", isAr ? "11 – 13 سنة" : "11 – 13 years", isAr ? "مسار الصنّاع – Builders" : "Builders", isAr ? "الانتقال إلى البرمجة النصية، تنمية مهارات حل المشكلات، بناء تطبيقات وألعاب بسيطة، استخدام أدوات الذكاء الاصطناعي، ومشاريع عملية متدرجة." : "Moving into text-based programming, problem-solving skills, building simple apps and games, using AI tools, and graded practical projects.", "builders"],
-    ["14–16", isAr ? "14 – 16 سنة" : "14 – 16 years", isAr ? "مسار المبتكرين – Innovators" : "Innovators", isAr ? "برمجة أكثر تقدمًا، ذكاء اصطناعي تطبيقي وعلوم بيانات، مشاريع واقعية، بناء سابقة أعمال، والاستعداد للمسابقات والتخصصات المستقبلية." : "More advanced programming, applied AI and data science, real-world projects, building a portfolio, and preparation for competitions and future specializations.", "innovators"],
+    ["8–10", isAr ? "8 – 10 سنوات" : "8 – 10 years", isAr ? "مسار المستكشفين – Explorers" : "Explorers", isAr ? "أساسيات التفكير الحسابي، البرمجة المرئية، مفاهيم مبسطة للذكاء الاصطناعي، الاستخدام الآمن والمسؤول للتكنولوجيا، ومشاريع صغيرة ممتعة." : "Foundations of computational thinking, visual programming, simplified AI concepts, safe and responsible tech use, and small fun projects.", "explorers", "/web/assets/tech-makers-track1.webp"],
+    ["11–13", isAr ? "11 – 13 سنة" : "11 – 13 years", isAr ? "مسار الصنّاع – Builders" : "Builders", isAr ? "الانتقال إلى البرمجة النصية، تنمية مهارات حل المشكلات، بناء تطبيقات وألعاب بسيطة، استخدام أدوات الذكاء الاصطناعي، ومشاريع عملية متدرجة." : "Moving into text-based programming, problem-solving skills, building simple apps and games, using AI tools, and graded practical projects.", "builders", "/web/assets/tech-makers-track2.webp"],
+    ["14–16", isAr ? "14 – 16 سنة" : "14 – 16 years", isAr ? "مسار المبتكرين – Innovators" : "Innovators", isAr ? "برمجة أكثر تقدمًا، ذكاء اصطناعي تطبيقي وعلوم بيانات، مشاريع واقعية، بناء سابقة أعمال، والاستعداد للمسابقات والتخصصات المستقبلية." : "More advanced programming, applied AI and data science, real-world projects, building a portfolio, and preparation for competitions and future specializations.", "innovators", "/web/assets/tech-makers-track3.webp"],
   ];
 
   return `
@@ -652,7 +654,7 @@ function techMakersSections(isAr) {
   <section class="section program-section"><div class="wrap section-heading"><div><h2>${isAr ? "سبعة أسس نبني عليها." : "Seven foundations we build on."}</h2></div></div>${valuesGrid(featureItems)}</section>
   <section class="section wrap program-detail"><div><h2>${isAr ? "مهارات تظهر<br>داخل الحصة وخارجها." : "Skills that show up<br>in class and beyond."}</h2><p class="intro-copy">${isAr ? "والأهم أن الطالب يبدأ في الشعور بقدرته على الابتكار والتفكير وصناعة شيء خاص به، بدلًا من مجرد استهلاك التكنولوجيا." : "Above all, the student starts to feel able to invent, to think, and to make something of his own, instead of merely consuming technology."}</p></div></section>
   ${valuesGrid(impactItems)}
-  <section class="section program-section"><div class="wrap section-heading"><div><h2>${isAr ? "ثلاثة مسارات تعليمية متدرجة." : "Three stepped learning tracks."}</h2></div></div><div class="program-grid wrap">${trackCards.map((card) => techMakersTrackCard(isAr, card[0], card[1], card[2], card[3], card[4])).join("")}</div><p class="wrap" style="color: var(--muted); font-size: 13px; margin-top: 20px;">${isAr ? "يُحدد قبول الطالب ومساره التعليمي بعد تقييم مبدئي لمستواه المعرفي والإدراكي." : "Admission and track placement follow an initial assessment of the student’s knowledge and cognitive level."}</p></section>
+  <section class="section program-section"><div class="wrap section-heading"><div><h2>${isAr ? "ثلاثة مسارات تعليمية متدرجة." : "Three stepped learning tracks."}</h2></div></div><div class="program-grid wrap">${trackCards.map((card) => techMakersTrackCard(isAr, card[0], card[1], card[2], card[3], card[4], card[5])).join("")}</div><p class="wrap" style="color: var(--muted); font-size: 13px; margin-top: 20px;">${isAr ? "يُحدد قبول الطالب ومساره التعليمي بعد تقييم مبدئي لمستواه المعرفي والإدراكي." : "Admission and track placement follow an initial assessment of the student’s knowledge and cognitive level."}</p></section>
   <section class="section wrap program-detail"><div><h2>${isAr ? "منهجية واضحة<br>تضع الطالب أولًا." : "A clear methodology,<br>student first."}</h2></div></section>
   ${valuesGrid(methodItems)}
   <section class="section callout"><div class="wrap callout-inner"><h2>${isAr ? "جاهز لتبدأ رحلة Tech Makers؟" : "Ready to start the Tech Makers journey?"}</h2><a class="button button-light" href="admissions.html?program=tech-makers">${isAr ? "ابدأ التسجيل" : "Start registration"} <span aria-hidden="true">→</span></a></div></section>`;
@@ -664,7 +666,7 @@ function renderTechMakers(program) {
     eyebrow: "TKA LEARNING PATHWAY",
     title: isAr ? "صناع التكنولوجيا (Tech Makers)" : program.title,
     copy: isAr ? "نبني جيلًا يفهم التكنولوجيا، ويفكّر منطقيًا، ويستخدم الذكاء الاصطناعي بوعي وإبداع." : "We build a generation that understands technology, thinks logically, and uses AI with awareness and creativity.",
-    image: "/web/assets/hero-tka.png",
+    image: heroTka,
     action: { href: "admissions.html?program=tech-makers", label: isAr ? "ابدأ التسجيل" : "Start registration" },
     className: "hero-program",
   })}${techMakersSections(isAr)}`;
@@ -752,15 +754,22 @@ function renderTechEnglish(program) {
     ? [["تقييم القبول", "تقييم مبدئي لتحديد المستوى اللغوي المناسب."], ["تقييم داخل المستوى", "متابعة مستمرة عبر الأنشطة والمشروعات."], ["تقييم نهاية المستوى", "اختبار ومشروع لتحديد جاهزية الطالب للانتقال."], ["شروط الانتقال", "اجتياز تقييم نهاية المستوى والالتزام بالحضور."]]
     : [["Admission assessment", "An initial assessment to determine the appropriate level."], ["In-level assessment", "Continuous follow-up through activities and projects."], ["End-of-level assessment", "A test and a project to confirm readiness to progress."], ["Progression conditions", "Passing the end-of-level assessment and attendance commitment."]]
   ).map((item) => `<article><h3>${item[0]}</h3><p>${item[1]}</p></article>`).join("");
+  const tlStations = levels.map((level, i) => {
+    const short = level.title.split(" — ").slice(1).join(" — ") || level.title;
+    return `<button type="button" class="te-tl-station${i === 0 ? " is-active" : ""}" aria-pressed="${i === 0}"><span class="te-tl-dot" aria-hidden="true"></span><span class="te-tl-num">0${i + 1}</span><span class="te-tl-name">${short}</span><span class="te-tl-cefr">${["A1", "A2", "B1", "B2"][i]}</span></button>`;
+  }).join("");
+  const tlPanels = levels.map((level, i) => `<article class="te-tl-panel${i === 0 ? " is-active" : ""}"><h3>${level.title}</h3><p>${level.goal}</p><p class="te-tl-meta"><strong>${isAr ? "3 شهور" : "3 months"}</strong> ${level.outcomes.slice(0, 2).join(" · ")}</p></article>`).join("");
+  const journeyMap = `<section class="section wrap" aria-label="${isAr ? "خريطة الرحلة" : "Journey map"}"><p class="eyebrow eyebrow-blue"><span></span> ${isAr ? "خريطة الرحلة" : "JOURNEY MAP"}</p><div class="te-tl"><div class="te-tl-rail" aria-hidden="true"><span class="te-tl-fill" style="width:0%"></span></div><div class="te-tl-stations">${tlStations}</div><div class="te-tl-panels" aria-live="polite">${tlPanels}</div></div></section>`;
   return `${hero({
     eyebrow: "TKA LEARNING PATHWAY",
     title: isAr ? "رحلة الإنجليزية التقنية (Tech English Journey)" : program.title,
     copy: isAr ? "English for Future Technology — برنامج متكامل لبناء الإنجليزية التقنية: 12 شهرًا / 4 مستويات / 3 شهور لكل مستوى." : "English for Future Technology — an integrated program to build technical English: 12 months / 4 levels / 3 months per level.",
-    image: "/web/assets/hero-tka.png",
+    image: heroTka,
     action: { href: "admissions.html?program=tech-english", label: isAr ? "ابدأ التسجيل" : "Start registration" },
     className: "hero-program",
   })}
   <section class="section wrap"><p class="eyebrow eyebrow-blue"><span></span> ${isAr ? "عن البرنامج" : "ABOUT THE PROGRAM"}</p><h2>${isAr ? "برنامج لغوي متخصص<br>يجسر بين الإنجليزية والتكنولوجيا." : "A specialized language program<br>bridging English and technology."}</h2><p class="intro-copy">${isAr ? "Tech English Journey هو برنامج لغوي متخصص يجمع بين تعلم اللغة الإنجليزية والتأهيل التقني، ويصمم ليمنح الطالب أساسًا لغويًا قويًا موظفًا في مجال التكنولوجيا والبرمجة والذكاء الاصطناعي. ينتقل الطالب خلال البرنامج من مستوى A1 إلى B2 وفق الإطار الأوروبي المرجعي للغات (CEFR)." : "Tech English Journey is a specialized language program combining English learning with technical qualification, designed to give the student a strong linguistic foundation applied in technology, programming, and artificial intelligence. The student progresses from A1 to B2 per the CEFR framework."}</p><p class="intro-copy">${isAr ? "الفئة المستهدفة: الطلاب والشباب المهتمون بالتكنولوجيا والراغبون في تطوير إنجليزية تقنية تؤهلهم للدراسة والمشروعات وسوق العمل المستقبلي. المتطلب المسبق: يخضع المتقدم لتقييم مبدئي لتحديد مستواه اللغوي، ويُحدد المستوى المناسب للالتحاق بناءً على نتيجة التقييم." : "Target audience: students and youth interested in technology who wish to develop technical English qualifying them for study, projects, and the future job market. Prerequisite: the applicant undergoes an initial assessment to determine their linguistic level, and the appropriate level is set based on the result."}</p><div class="te-facts">${facts}</div><a class="inline-link" href="programs.html">${isAr ? "العودة إلى كل البرامج" : "Back to all programs"} <span aria-hidden="true">→</span></a></section>
+  ${journeyMap}
   <section class="te-journey" aria-label="${isAr ? "تعرّف على الرحلة" : "Meet the journey"}">
     <div class="te-pin-sticky">
       <div class="wrap te-journey-head">
@@ -823,12 +832,29 @@ function initTechEnglishEffects() {
   }));
   addEventListener("resize", apply);
   apply();
+
+  // Journey map: click a station -> fill + summary crossfade.
+  const tl = document.querySelector(".te-tl");
+  if (tl) {
+    const tlStations = Array.from(tl.querySelectorAll(".te-tl-station"));
+    const tlPanels = Array.from(tl.querySelectorAll(".te-tl-panel"));
+    const tlFill = tl.querySelector(".te-tl-fill");
+    const setTl = (i) => {
+      tlStations.forEach((station, j) => {
+        station.classList.toggle("is-active", j === i);
+        station.setAttribute("aria-pressed", j === i ? "true" : "false");
+      });
+      tlPanels.forEach((panel, j) => panel.classList.toggle("is-active", j === i));
+      if (tlFill) tlFill.style.width = (tlStations.length > 1 ? (i / (tlStations.length - 1)) * 100 : 100) + "%";
+    };
+    tlStations.forEach((station, i) => station.addEventListener("click", () => setTl(i)));
+  }
 }
 
 function renderProgram(program) {
   if (program.id === "tech-makers") return renderTechMakers(program);
   if (program.id === "tech-english") return renderTechEnglish(program);
-  return `${hero({ eyebrow: "TKA LEARNING PATHWAY", title: program.title, copy: program.summary, image: "/web/assets/hero-tka.png", action: { href: "admissions.html?program=" + program.id, label: "Start registration" }, className: "hero-program" })}
+  return `${hero({ eyebrow: "TKA LEARNING PATHWAY", title: program.title, copy: program.summary, image: heroTka, action: { href: "admissions.html?program=" + program.id, label: "Start registration" }, className: "hero-program" })}
     <section class="section wrap program-detail"><p class="eyebrow eyebrow-blue"><span></span> ABOUT THIS PATHWAY</p><div><h2>Learning through practice.</h2><p class="intro-copy">This page introduces the ${program.title} pathway. Course content, eligibility, schedules, and other details will be published here when approved by TKA Egypt.</p><a class="inline-link" href="programs.html">Back to all programs <span aria-hidden="true">→</span></a></div></section>`;
 }
 
@@ -862,7 +888,7 @@ function renderFooter() {
   const switcherHref = isArabicPage
     ? (pageFile === 'index.html' ? '/' : (pageFile === 'about.html' ? '/about' : '/web/' + pageFile))
     : (pageFile === 'index.html' ? '/web/ar/index.html' : (pageFile === 'about.html' ? '/web/ar/about.html' : '/web/ar/' + pageFile));
-  footerRoot.innerHTML = `<div class="home-footer-frame"><footer class="site-footer"><div class="wrap footer-main"><div class="footer-brand"><a href="/" aria-label="TKA Egypt home"><img src="${assetBase}assets/logo-white-header.png" alt="TKA Egypt"></a><p>Learn, make, grow.</p></div><div class="footer-links"><div><p class="footer-label">EXPLORE</p><a href="/">Home</a><a href="/about">About us</a><a href="/web/programs.html">Programs</a></div><div><p class="footer-label">QUICK LINKS</p><a href="/web/admissions.html">Admissions</a><a href="/web/certificate.html">Certificate</a><a href="/web/login.html">Login</a></div></div></div><div class="wrap footer-bottom"><span>© ${new Date().getFullYear()} TKA Egypt</span><span>Learning with purpose. Building what’s next.</span><a href="/web/privacy.html">Privacy</a><a class="lang-switch" href="${switcherHref}" hreflang="${isArabicPage ? 'en' : 'ar'}">${switcherLabel}</a></div></footer></div>`;
+  footerRoot.innerHTML = `<div class="home-footer-frame"><footer class="site-footer"><div class="wrap footer-main"><div class="footer-brand"><a href="/" aria-label="TKA Egypt home"><img src="${assetBase}assets/logo-white-header.webp" alt="TKA Egypt"></a><p>Learn, make, grow.</p></div><div class="footer-links"><div><p class="footer-label">EXPLORE</p><a href="/">Home</a><a href="/about">About us</a><a href="/web/programs.html">Programs</a></div><div><p class="footer-label">QUICK LINKS</p><a href="/web/admissions.html">Admissions</a><a href="/web/certificate.html">Certificate</a><a href="/web/login.html">Login</a></div></div></div><div class="wrap footer-bottom"><span>© ${new Date().getFullYear()} TKA Egypt</span><span>Learning with purpose. Building what’s next.</span><a href="/web/privacy.html">Privacy</a><a class="lang-switch" href="${switcherHref}" hreflang="${isArabicPage ? 'en' : 'ar'}">${switcherLabel}</a></div></footer></div>`;
 }
 
 function initInteractions() {

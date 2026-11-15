@@ -1,24 +1,37 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import logo from '../../web/assets/logo-blue-header.png';
-import footerLogo from '../../web/assets/logo-white-header.png';
-import headerWingWhite from '../../web/assets/header-wing-white.png';
-import { AdminWorkspace } from '../features/admin/AdminWorkspace';
-import { CertificateLookupPage } from '../features/certificates/CertificateLookupPage';
+import logo from '../../web/assets/logo-blue-header.webp';
+import footerLogo from '../../web/assets/logo-white-header.webp';
+import headerWingWhite from '../../web/assets/header-wing-white.webp';
+import { StatusPanel } from '../components/shared/StatusPanel';
 import { AuthProvider, useAuth } from '../features/auth/AuthProvider';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ProtectedRoute } from '../features/auth/ProtectedRoute';
-import { RoleWorkspace } from '../features/workspaces/RoleWorkspace';
 import { detectLocale, isLocale, LocaleProvider, LOCALES, rememberLocale, useLocale } from '../i18n/locale';
+import { RouteSeo } from './RouteSeo';
 import { ui } from '../i18n/ui';
 import { HomePage } from '../pages/HomePage';
 import { AboutPage } from '../pages/AboutPage';
 import { authenticatedRoutes, programRoutes, publicRoutes } from './routeRegistry';
 import { programs } from './publicPages';
+// Route-level code splitting: the five protected workspaces and the certificate
+// lookup are separate chunks, so a visitor to the public pages never downloads
+// the workspace code (admin, supervisor, trainer, guardian and student desks).
+const AdminWorkspace = lazy(() =>
+  import('../features/admin/AdminWorkspace').then((m) => ({ default: m.AdminWorkspace })),
+);
+const RoleWorkspace = lazy(() =>
+  import('../features/workspaces/RoleWorkspace').then((m) => ({ default: m.RoleWorkspace })),
+);
+const CertificateLookupPage = lazy(() =>
+  import('../features/certificates/CertificateLookupPage').then((m) => ({ default: m.CertificateLookupPage })),
+);
+
 import '../i18n/language-switcher.css';
 import '../styles/header-responsive.css';
 import '../styles/workspace-footer.css';
 import '../styles/workspace-header.css';
+import '../styles/tech-makers.css';
 import { IconGlobe, IconLogout } from '../features/student/icons';
 
 /**
@@ -262,6 +275,16 @@ function AppShell() {
     </div>
 
       <main id="main-content" tabIndex={-1}>
+        <Suspense
+          fallback={
+            <div className="wrap" role="status" aria-live="polite">
+              <StatusPanel
+                kind="loading"
+                message={locale === 'ar' ? 'جارٍ تحميل الصفحة…' : 'Loading the page…'}
+              />
+            </div>
+          }
+        >
         <Routes location={{ ...location, pathname: appPath }}>
           <Route path="/" element={<HomePage />} />
           <Route path="/about" element={<AboutPage />} />
@@ -317,6 +340,7 @@ function AppShell() {
           />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </main>
 
       <div className="home-footer-frame home-footer-frame--compact">
@@ -366,6 +390,7 @@ function LocaleGate() {
 
   return (
     <LocaleProvider locale={segment} appPath={appPath}>
+      <RouteSeo />
       <AppShell />
     </LocaleProvider>
   );

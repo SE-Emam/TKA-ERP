@@ -1,0 +1,41 @@
+# TKA Egypt — routing rules
+#
+# Format: Cloudflare Pages and Netlify (_redirects).
+# The published product is the React application, so every path that is not a
+# real file is served by the app shell, and the legacy static URLs are
+# redirected to their React equivalents.
+
+# Legacy static pages (English) -> React routes
+/web/                  /en            301
+/web/index.html        /en            301
+/web/about.html        /en/about      301
+/web/programs.html     /en/programs   301
+/web/tech-makers.html  /en/tech-makers  301
+/web/techno-math.html  /en/techno-math  301
+/web/tech-english.html /en/tech-english 301
+/web/digitalization.html /en/digitalization 301
+/web/free-courses.html /en/free-courses 301
+/web/admissions.html   /en/admissions 301
+/web/certificate.html  /en/certificate 301
+/web/login.html        /en/login      301
+/web/privacy.html      /en/privacy    301
+
+# Legacy static pages (Arabic) -> React routes
+/web/ar/                  /ar            301
+/web/ar/index.html        /ar            301
+/web/ar/about.html        /ar/about      301
+/web/ar/programs.html     /ar/programs   301
+/web/ar/tech-makers.html  /ar/tech-makers  301
+/web/ar/techno-math.html  /ar/techno-math  301
+/web/ar/tech-english.html /ar/tech-english 301
+/web/ar/digitalization.html /ar/digitalization 301
+/web/ar/free-courses.html /ar/free-courses 301
+/web/ar/admissions.html   /ar/admissions 301
+/web/ar/certificate.html  /ar/certificate 301
+/web/ar/login.html        /ar/login      301
+/web/ar/privacy.html      /ar/privacy    301
+
+# React application: every remaining path is handled by the app router.
+# Static files (assets, images, fonts, robots.txt, sitemap.xml) are served
+# directly by the host before this rule applies.
+/*    /index.html   200

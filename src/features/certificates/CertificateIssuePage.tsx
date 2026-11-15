@@ -35,7 +35,7 @@ export function CertificateIssuePage() {
     }
     setBusy(true);
     try {
-      if (!supabase) throw new Error(t('خدمة Supabase غير متاحة حالياً.'));
+      if (!supabase) throw new Error(t('خدمة المنصة غير متاحة حالياً.'));
       const { data, error: fnError } = await supabase.functions.invoke('issue-certificate-google', {
         body: form,
       });

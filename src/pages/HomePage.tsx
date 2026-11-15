@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../i18n/locale';
-import heroTka from '../../web/assets/hero-tka.png';
+// Use the existing WebP variant: visually identical, 219 KB instead of 7 MB
+// (the PNG is the site's largest payload and its LCP element).
+import heroTka from '../../web/assets/hero-tka.webp';
 
 export function HomePage() {
   const { href, locale } = useLocale();
