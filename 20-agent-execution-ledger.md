@@ -2671,3 +2671,28 @@
 - Static Arabic home page renders English copy (renderHome has no Arabic branch). Needs owner copy, or the React /ar version which is fully Arabic.
 - sitemap.xml and the robots Sitemap line use the reserved documentation domain (www.tka-egypt.example); regenerate with the real domain: sh scripts/generate-sitemap.sh <base-url>.
 - Backend still unreachable; revoke still pending; migrations still deferred by owner decision.
+
+### [26-WP-REACT-ONLY-PUBLISHING-AND-DOMAIN] — React-only publication, tka-egypt.com wiring, hosting routing, runtime SEO, git commit
+**RESULT**
+- Owner decision: the project is React end to end, and the domain is tka-egypt.com (to be pointed after the upload).
+- Publishing unified on the React application: the legacy static pages and the design-preview stay in the repository as the protected visual contract but are no longer published (dist 25.9 MB -> 3.3 MB). Their URLs redirect permanently to the React routes through public/_redirects (Cloudflare Pages / Netlify) and vercel.json (Vercel), with an SPA fallback (/* /index.html 200) for the deep links. A single flag PUBLISH_LEGACY_STATIC_PAGES in vite.config.ts restores the old build.
+- Runtime SEO for the real domain: src/lib/seo.ts + src/app/RouteSeo.tsx apply title, description, canonical, Open Graph, Twitter card, hreflang alternates and the index rule per route and per language; the five workspaces and /login are noindex,nofollow. All copy is taken from the site's existing metadata and the program summaries.
+- public/sitemap.xml regenerated for tka-egypt.com with the 22 React routes and no protected route; public/robots.txt points at it; public/og-image.png (1200x630) generated from the site assets by scripts/generate-og-image.mjs.
+- Font and hero preloads injected at build time: the interface/display families differ between the Latin and RTL layouts, and the font swap was shifting the text (CLS 0.097 on /ar). CLS /en is now 0 and LCP improved from 4.8s to 4.1s.
+- B4 closed: the repository was committed in five logical commits (application and publishing, tests and database, scripts, documentation and audit trail, SEO and preloads); the working tree is clean. Local capture artifacts (.impeccable/, preview-*.png) are excluded through .gitignore; a secret scan over the committed content found nothing.
+**CHANGES**
+1. src/lib/seo.ts (new), src/app/RouteSeo.tsx (new), src/app/App.tsx (mounted RouteSeo).
+2. vite.config.ts (React-only inputs, legacy-asset exclusion, font and hero preload injection).
+3. public/_redirects, vercel.json, public/robots.txt, public/sitemap.xml, public/og-image.png (new); public/favicon.svg, favicon.ico, apple-touch-icon.png.
+4. scripts/generate-sitemap.sh (React routes), scripts/generate-og-image.mjs (new), scripts/verify-build-output.py (React-only policy).
+5. 33-software-engineering-qa-review.md updated; 20-agent-execution-ledger.md.
+**VALIDATION**
+1. Lighthouse on the production build (mobile emulation): /en performance 87, LCP 4.1s, CLS 0, a11y 100, SEO 100; /ar performance 85, LCP 4.1s, CLS 0.094, a11y 100, SEO 100.
+2. Browser check of the metadata on eight routes: canonical, og:url, og:image, robots and hreflang alternates verified per route and per language.
+3. npm run verify:build: React shell only, 22 sitemap routes, redirects present, entry bundle 153 KB, largest public asset 222 KB.
+4. Gates: typecheck 0 errors; test:unit 8/8; e2e public 59/59 against the production preview; local DB 8 PASS; baseline 39/39; workspace matrix still aborts honestly (backend NXDOMAIN).
+**REMAINING (owner)**
+- Restore the hosted Supabase project (the domain does not resolve).
+- Run the revoke script for the legacy certificate lookup.
+- Supply the copy for the three remaining programs.
+- Point tka-egypt.com at the deployment.
