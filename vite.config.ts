@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -111,6 +111,55 @@ export default defineConfig({
             },
           ],
         };
+      },
+    },
+{
+      name: 'preload-primary-fonts',
+      // The Arabic and English headings and body text wait for the webfonts,
+      // which caused small layout shifts (CLS 0.097 on /ar) and delayed the
+      // first text paint. Preload the two families used above the fold.
+      // The HTML file only exists once the bundle is written, so the links
+      // are injected afterwards.
+      async writeBundle(options, bundle) {
+        const directory = options.dir;
+        if (!directory) return;
+
+        // The interface and display fonts differ per direction: the Latin UI
+        // uses Parkinsans + HostGrotesk, the RTL UI uses Readex Pro +
+        // El Messiri (see src/styles/typography.css). The shell is shared
+        // between both languages, so all four families are preloaded to keep
+        // the first paint stable whichever locale is opened.
+        const wanted = ['parkinsans', 'host-grotesk', 'readex-pro', 'el-messiri'];
+        const fonts = Object.keys(bundle)
+          .filter((fileName) => fileName.endsWith('.woff2'))
+          .filter((fileName) => wanted.some((family) => fileName.includes(family)))
+          .sort();
+        if (!fonts.length) return;
+
+        // The home hero is a CSS background, so the browser only discovers it
+        // after the CSS and the application bundle are parsed. Preloading it
+        // lets the image download in parallel with the scripts.
+        const hero = Object.keys(bundle).find(
+          (fileName) => fileName.includes('hero-tka') && fileName.endsWith('.webp'),
+        );
+
+        const htmlPath = resolve(directory, 'index.html');
+        let html: string;
+        try {
+          html = await readFile(htmlPath, 'utf8');
+        } catch {
+          return;
+        }
+        if (html.includes('.woff2')) return;
+
+        const links = fonts
+          .map((fileName) => `    <link rel="preload" href="/${fileName}" as="font" type="font/woff2" crossorigin>`)
+          .concat(
+            hero ? [`    <link rel="preload" href="/${hero}" as="image" type="image/webp">`] : [],
+          )
+          .join('\n');
+
+        await writeFile(htmlPath, html.replace('  </head>', `${links}\n  </head>`), 'utf8');
       },
     },
     {
