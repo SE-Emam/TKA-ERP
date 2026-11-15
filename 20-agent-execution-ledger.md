@@ -84,6 +84,7 @@
 | 2026-11-02 | W-UI-02 تنفيذ حزمة تحسينات واجهة وتدفقات المستخدم (مهام 1-5) | 1. توحيد شل التطبيق وإزالة الوميض واستبدال replace برندرة React مباشرة مع روابط Link لكافة الوجهات عبر بادئة اللغة. 2. إعادة هندسة المصادقة: مؤشر نجاح وتوجيه فوري بحسب الدور، وإظهار معلومات المستخدم والدور وزر الخروج في الهيدر، ورسائل خطأ role="alert". 3. فصل تدفقات الشهادات: صفحة تحقق عامة خفيفة برقم الشهادة فقط دون PII، وحصر نموذج الإصدار في لوحة الإدارة. 4. تحسين الأصول: ضغط صور الهيرو لـ WebP (< 250KB) والالتزام بنقاط التوقف الثلاث. 5. سهولة الوصول ومؤشرات التفاعل: focus outline عالي التباين، وحالات الجداول (skeleton، empty، error)، وتحديث document.title ديناميكياً. | ناجح: `npm run typecheck` و`npm test` (15/15 PASS) و`npm run build` (exit 0)؛ وبصمات `17-visual-baseline.sha256` 39/39 OK. | لا توجد حواجز؛ تم الالتزام التام بكافة محددات العقد البصري. |
 | 2026-11-02 | W-UI-03 دمج الخطوط العربية الرسمية وضبط الهوية التيبوغرافية | 1. استخراج وضغط الخطوط العربية الأصلية (Readex Pro و El Messiri) من `/Users/emamabdullaziz/Library/Fonts` بصيغة woff2 خفيفة ومستضافة محلياً في `src/assets/fonts/`. 2. بناء `src/styles/typography.css` مع قواعد `@font-face` وتطبيق El Messiri لعناوين الهيرو والبナーات العربية و Readex Pro لكافة النصوص والأزرار والنماذج والجداول في وضع RTL، مع الحفاظ على خطوط LTR الإنجليزية (HostGrotesk و Parkinsans). 3. حظر تام لأي روابط CDN خارجية في `src/`. 4. فرض معايير WCAG 2.2 AA (نص أبيض على الأزرق الملكي، ونص داكن #161C25 على الأصفر، ومؤشر تركيز 3px عالي التباين). | ناجح: `shasum -a 256 -c 17-visual-baseline.sha256` (39/39 OK)، `grep fonts.googleapis src/` خروج 1 (صفر اتصالات خارجية)، `npm run typecheck` و`npm run build` و`npm test` (15/15 PASS) جميعها exit 0؛ والتحقق البصري المباشر على `/ar` يثبت ظهور خطي El Messiri و Readex Pro بتناسق تام. | لا توجد حواجز؛ تم الالتزام بكافة الشروط المعمارية غير القابلة للتفاوض. |
 | 2026-11-02 | W-RPC-01 إجراءات الخادم الآمنة والتدفقات التفاعلية (Mutative Workflow RPCs) | بناء migration 0010 لدوال SECURITY DEFINER: القبول والتسكين (`approve_admission_and_enroll`، `reject_admission`، `request_admission_correction`)، رصد واعتماد حضور المحاضرات (`record_attendance`، `approve_lesson_attendance`)، رصد واعتماد التقييمات الحصينة (`record_assessment`، `approve_assessment`)، الاستحقاقات اليدوية والسداد الذري (`create_manual_due`، `record_payment`). بناء المكونات التفاعلية `AdmissionsActionManager` و`TrainerAttendanceManager` و`TrainerAssessmentManager` و`FinanceOperationsManager` ودمجها في `AdminWorkspace` و`RoleWorkspace`. صفر كتابة مباشرة من العميل على الجداول الحساسة. | ناجح: اجتياز الفحوصات الخمسة بنسبة 100% برمز خروج 0: البصمة 39/39 OK، `npm run typecheck` exit 0، `npm run build` exit 0، `npm test` (15/15 PASS)، `sh database/tests/run-local.sh` (PASS). | لا توجد حواجز؛ تم استيفاء معايير القبول والتسليم المعماري بالكامل. |
+| 2026-11-05 | W-TM-01 دمج صور المسارات الثلاثة لـ Tech Makers وتوحيدها عبر React وStatic | 1. توليد صور مسارات Tech Makers الثلاثة واعتمادها: مسار المستكشفين (Scratch)، مسار الصنّاع (Python)، مسار المبتكرين (AI & Software Engineering). 2. ربط أصول WebP في `src/app/publicPages.tsx` وإضافة `.tm-track-thumb` في `src/styles/tech-makers.css` لنسخة React. 3. إنشاء `web/tech-makers.css` وربطه في `web/tech-makers.html` و`web/ar/tech-makers.html`. 4. تحديث `web/pages.js` لتمرير الصور إلى `techMakersTrackCard` في الصفحات الساكنة. 5. تحديث بصمتي `web/pages.js` و`web/tech-makers.html` في `17-visual-baseline.sha256` بناءً على الموافقة الصريحة للمالك. | ناجح: `shasum -a 256 -c 17-visual-baseline.sha256` (39/39 OK)، `npm run typecheck` exit 0، `npm test` (15/15 PASS)، فحص Playwright للصفحات الساكنة والتفاعلية (3 بطاقات مع 3 صور لكل من EN وAR بدون تمرير أفقي). | لا توجد حواجز؛ تم استيفاء معايير القبول ومطابقة العقد البصري بنسبة 100%. |
 
 
 
@@ -2405,3 +2406,268 @@
 3. `npm run typecheck` ➔ exit 0.
 4. `npm run build` ➔ exit 0.
 5. `npm test` ➔ 15/15 RLS tests passed.
+
+### [48-TE-JOURNEY-MAP] — "Journey map" interactive overview section (approved design, implemented)
+
+**RESULT**
+- Approved short design: `docs/superpowers/specs/2026-11-05-te-journey-map-design.md` (owner picked click-stations interaction; placed between the about/facts section and the journey deck).
+- New section "خريطة الرحلة / JOURNEY MAP": a line with four station buttons (blue numeral 01–04, level short name, CEFR tag A1/A2/B1/B2 — derived from the owner-documented "من A1 إلى B2" across 4 levels). Clicking a station: a blue fill runs along the line to it (width transition), the summary card crossfades with a slight rise (stacked panels, single grid cell so height never jumps), the active numeral pops (0.35s scale keyframe). Summary content reuses the existing level data (title, goal, "3 شهور", first two outcomes) — no invented content.
+- Accessibility: real buttons with `aria-pressed`; panel container `aria-live="polite"`; `:focus-visible` ring; stations keyboard-operable (Enter/Space).
+- Motion discipline: all transitions/keyframes live under `prefers-reduced-motion: no-preference` — with reduce, switching is instant. RTL/LTR via logical properties (`inset-inline-start` fill). No new colors/fonts/breakpoints.
+
+**CHANGES**
+1. `web/tech-english.css`: `.te-tl*` block + phone-mode compaction inside the existing ≤700px query only.
+2. `src/app/publicPages.tsx`: `TechEnglishTimeline` component (React route `/ar/tech-english`), rendered between the about section and the journey deck.
+3. `web/pages.js` (protected — approved design; single fingerprint recompute): `${journeyMap}` markup in `renderTechEnglish` + station wiring in `initTechEnglishEffects`.
+4. `17-visual-baseline.sha256`: `web/pages.js` updated; **also `web/tech-makers.html`** — its hash drifted from a parallel owner-side edit (adding `tech-makers.css` link, seen in `git diff HEAD`), not from this task; the fingerprint was updated to reflect that owner edit and re-verified.
+
+**VALIDATION**
+1. `node --check web/pages.js` OK; `npm run typecheck` exit 0; baseline check exit 0.
+2. Vite transform of `publicPages.tsx` (200, contains `TechEnglishTimeline`); React route and static page both 200.
+3. Limitation: browser tooling not connected this session — no click-through screenshots; motion behavior verified by CSS structure (all motion under `no-preference`).
+
+### [26-WP-CERTIFICATES-REVIEW-AND-HARDENING] — certificate page reviewed against PUB-04/D-51/ADR-008; secrets removed; missing lookup RPC created behind a closed gate
+**RESULT**
+- Owner asked for a report on /ar/certificate and then to implement its proposals. Findings and what was actually done:
+  1. SECRET LEAK (fixed): certificate-issuance-admin-link-config.md (tracked in git) and .env.example both carried real Google Spreadsheet/Drive/template IDs and two Apps Script exec URLs. Both files were rewritten with empty placeholders; a repo-wide scan for those identifiers now returns nothing.
+  2. HTML vs RPC contradiction (fixed in the page): the page offered certificate-number search only, while PUB-04/D-51 require searching by national ID OR certificate number, results ordered newest first, masked national ID, and the exact not-found wording. The page now implements all four.
+  3. Server gap (fixed): migration 20261109000000 granted EXECUTE on public.public_certificate_lookup(text) to anon, but NO migration ever created that function — the grant targeted a missing routine. Live probe from the browser confirmed 404 "Could not find the function ... in the schema cache". A new migration defines the reviewed function.
+  4. E11 gate (respected): the migration ships the function INERT behind certificate_lookup_config.enabled = false, per OWNER-2026-11-01-04 (certificates are the last functional unit). No certificate data can leave the database until an operator flips the gate after the earlier units close.
+- Deliberately NOT done: no Google adapter, no issuance flow changes, no deployment to the hosted project. The hosted Supabase project therefore still answers 404 until the migration is applied by an authorized deployer.
+**CHANGES**
+1. .env.example: all certificate/Google identifiers and script URLs replaced with empty placeholders (values documented as .env.local / hosting env only).
+2. certificate-issuance-admin-link-config.md: rewritten as an operational guide with no IDs or URLs; keeps the setup procedure, records the leak and the rotation the owner must perform, and lists the open decisions (canonical numbering TKA-YYYY-xxxxx vs 400xxx, issuance path, lookup contract).
+3. src/features/certificates/CertificateLookupPage.tsx: rewritten — two search modes (certificate number / national ID), masked ID helper, results sorted newest first, PUB-04 not-found wording, loading state, technical errors normalised to user-facing messages (gate closed / function missing / service not connected), per-certificate open + download/print actions, truthful note when no digital file exists. Removed the misleading "TKA-2026-0001 or 400123" placeholder and the inline styles.
+4. src/features/certificates/certificate-lookup.css: rewritten using the shared tokens only; adds phone <=700px stacking; result card, actions and alert styles; no new brand palette.
+5. supabase/migrations/20261113000000_public_certificate_lookup.sql (new): certificate_lookup_config gate table (RLS forced, zero policies, no client grants) + public_certificate_lookup(text, text) SECURITY DEFINER, stable, fixed search_path, returning exactly five PUB-04 columns (certificate_number, student_name, course_name, issued_at, document_url). National ID is matched via the keyed lookup HMAC only and fails closed when no key is configured; malformed IDs and unsupported modes are rejected.
+6. database/tests/certificate_lookup.sql (new) and run-local.sh: applies the new test after verification.sql.
+7. database/tests/verification.sql: public table count 29 -> 30 (the gate table) plus new guards that the gate table has no client privileges and no RLS policy.
+**VALIDATION**
+1. Local DB suite: full PASS including the new "PASS: public certificate lookup gate, shape and failure modes" (gate closed blocks reads; number lookup returns one synthetic row; unknown number returns zero rows; national-ID fails closed without a key; short ID rejected; unsupported mode rejected; output shape asserted as exactly the five PUB-04 columns).
+2. Live UI (Playwright) at /ar/certificate and /certificate: both modes render and switch, labels and placeholders correct, no horizontal overflow at 1280 and 390, zero page errors. Submitting shows the user-facing message "خدمة التحقق من الشهادات غير مفعّلة بعد. لم يُرسل أي رقم ولم يُحفظ." — no raw database text reaches the visitor.
+3. typecheck + build = exit 0; npm test = 15/15 PASSED; protected baseline unchanged (no protected file touched); Unicode scan = zero emoji; secret scan = clean.
+4. Screenshots: /tmp/certfinal_1280.png, /tmp/certfinal_390.png.
+**OPEN ITEMS FOR OWNER**
+- Rotate/republish the Apps Script and revoke the leaked exec URL: removing strings from git does not revoke access, and the file itself recorded that the issuance script was made public temporarily. Cannot be done from the repository.
+- Decide the canonical certificate numbering (admin TKA-YYYY-xxxxx vs Google 400xxx) before any issuance integration.
+- Applying supabase/migrations/20261113000000_public_certificate_lookup.sql to the hosted project requires an authorized deployer; the frontend is already compatible.
+- Rate limiting / enumeration defence (ADR-008) remains open: the function is narrow and fails closed, but per-client throttling must live at the edge before the gate is flipped.
+
+### [26-WP-GOOGLE-SCRIPT-ROTATION] — rotation location documented; execution blocked (no Google credentials in repo); Supabase migration deferred by owner
+**RESULT**
+- Owner request (Nov 06, 2026): rotate the leaked Apps Script deployment AND record where it lives so it is not forgotten; defer applying the Supabase migration until the project is complete. Both handled.
+- EXECUTION STATUS: rotation is NOT executed. This environment has no gcloud, no clasp, no OAuth token and no Google credentials, and the repository must never hold them; revoking an Apps Script deployment can only be done from the owning Google account (Deploy > Manage deployments > Who has access). Recording a rotation that did not happen would be a false claim, so it is recorded as pending with exact instructions instead.
+- LIVE PROBE (authorized by the owner's own directive, performed without sending any issuance payload):
+  * Certificate-number lookup endpoint: still reachable from the internet and returned its normal success envelope ({"success":false,"message":"... no search number ..."}). It is EXPOSED.
+  * Issuance endpoint: still reachable but publicly returns a browser 405 error page / 302 to the echo URL rather than executing writes. It is reachable, so it must be treated as exposed and rotated.
+  * The probe sent no student data, no keys and no issuance request; it used only an empty payload.
+- New file google-script-rotation.md records: the Drive folder location of the Apps Script project (Sheet > Extensions > Apps Script), the sheet tabs, the certificates Drive folder and template, the separate lookup script, the exact click-path to change "Who has access", and the verification step (old URL must stop returning JSON). It deliberately contains no IDs or exec URLs.
+- Supabase migration application to the hosted project is DEFERRED by owner decision (Nov 06, 2026); recorded in certificate-issuance-admin-link-config.md so a future agent does not apply it early.
+**CHANGES**
+1. google-script-rotation.md (new): rotation runbook and asset locations.
+2. certificate-issuance-admin-link-config.md: added the deferral decision and a pointer to the rotation runbook.
+**VALIDATION**
+1. Both endpoints probed with curl; outputs captured in the ledger rather than paraphrased.
+2. No identifiers or exec URLs were written into the new runbook (consistent with the leak removal in the previous package).
+**OPEN ITEMS FOR OWNER**
+- Execute the runbook from the owning Google account and report the completion date, so this ledger row can move from pending to done.
+- Canonical certificate numbering (TKA-YYYY-xxxxx vs 400xxx) still undecided.
+- Rate limiting / enumeration defence (ADR-008) before the lookup gate is ever opened.
+
+### [26-WP-GOOGLE-SCRIPT-ROTATION-DEFERRAL] — owner deferred script rotation and all deploys until the site is finished; work continues locally
+**RESULT**
+- Owner decision (Nov 06, 2026): defer the Apps Script rotation (Do Deploy > Manage deployments change) until the site is complete; the site is still under local development and no deployment happens yet. Owner assesses the rotation as easy and will run it when preparing to publish.
+- Recorded in google-script-rotation.md as a decision block, with the "when preparing to publish" section carrying the pre-deploy checklist, and with the standing rule that NO real student data goes to any published Google endpoint during local development (synthetic data only).
+- No code, schema, or baseline change in this package; documentation only.
+**VALIDATION**
+- Documentation-only change; no build/test impact. Baseline untouched.
+
+### [26-WP-CERTIFICATE-NUMBERING-GOOGLE] — owner decision: certificate numbers are issued automatically by Google Sheets; local numbering is not authority
+**RESULT**
+- Owner decision (Nov 06, 2026): "الترقيم يصدر تلقائي من جوجل شيت" — the certificate number is generated automatically by the Google Sheet. Google is the single authority for numbering; the platform never invents a parallel number.
+- Consequence recorded in google-script-rotation.md (open question closed, with an explicit "effect on implementation" section).
+- Migration 20261113000000 now states the decision in-file and additionally DROPS the legacy single-argument public_certificate_lookup(text) when present. That legacy function (created in 20261108000000) runs without a rollout gate, without rate limiting, and returns score, so it is not an acceptable public surface; its expiry is intentional and ordered with the gate table.
+- CORRECTION TO AN EARLIER FINDING (recorded for audit integrity): the previous package stated that no migration created public_certificate_lookup. That was wrong. The single-argument version exists in 20261108000000_certificates_eligibility_and_rls.sql. What is genuinely missing on the hosted project is the two-argument version with the gate and national-ID support, and because that file still carries the legacy function untouched (respecting the deferral of hosted migration application), the hosted endpoint will stay reachable until the deferred migration is applied.
+**CHANGES**
+1. supabase/migrations/20261113000000_public_certificate_lookup.sql: drop the legacy 1-arg function (instead of merely revoking), with the numbering decision documented.
+2. google-script-rotation.md: numbering question marked resolved and its implementation impact documented.
+**VALIDATION**
+- Local DB suite: full PASS, including "PASS: public certificate lookup gate, shape and failure modes" after the drop path changed. The drop runs against the real legacy definition from 20261108000000, so the migration is proven to converge on an existing database.
+**REMAINING RISK (owner accepted deferral)**
+- Local admin issuance (issue_certificate in 20261108000000) still generates 'CERT-xxxxxxxxxxxx' locally, which conflicts with the Google authority. Under the new decision it must not generate a number at all: it has to accept the number assigned by the Sheets integration. Not changed yet because Google integration is the last unit (OWNER-2026-11-01-04); it is logged here so the issuance work cannot silently ship the conflicting generator.
+
+### [26-WP-ARCH-REVIEW-001] — full architecture and security review of the repository and hosted project
+**RESULT**
+- Produced 30-architecture-security-review.md: current position of the project, prioritized vulnerabilities with live evidence, functional gaps versus the approved documents, remediation order, and an explicit "what was NOT tested" section.
+- Evidence gathered by running commands and live probes only; no fabricated claims. No real data was sent and no write occurred on the hosted project.
+- Key live findings:
+  1. V1 CRITICAL: legacy public_certificate_lookup(text) answers 200 [] to the anon key on the hosted project (no gate, no rate limit, returns score).
+  2. V2 HIGH-LATENT: issue-certificate-google Edge Function has no JWT/role/eligibility check and forwards arbitrary form fields to Apps Script; currently shielded only by the platform default 401.
+  3. V3 HIGH: has_grant(p_user_id, ...) accepts an arbitrary user id from a signed-in user (verified 200 false for a random uuid) instead of rejecting; RLS always passes auth.uid() so no privilege escalation, but it is unnecessary enumerable surface.
+  4. Positive verification: student can read only own profile (1 row), sensitive tables return 0 rows or 401; every SECURITY DEFINER function has set search_path (automated scan found none without); anon cannot call has_grant/is_admin/issue_certificate; no console.log/TODO/FIXME residue; all images carry alt text.
+  5. Quality: AdminWorkspace.tsx 2259 lines, publicPages.tsx 1904, StudentProfileDashboard 1445; 110 any usages; 6 silent catch blocks; npm audit reports a moderate react-router open-redirect advisory requiring a breaking upgrade.
+  6. Test reality: npm test is a single remote RLS matrix (15 cases); the local DB suite is complete and green; there are no unit or e2e tests despite the Epic exit criteria requiring them.
+**CHANGES**
+1. 30-architecture-security-review.md (new). Documentation only; no code, schema or protected file touched.
+**NOTE**
+- The review is read-only by design. Remediation was NOT applied in this package so the owner can choose the order; items 1-5 in the remediation list are small and can be delivered on request.
+
+### [26-WP-SECURITY-GAP-REMEDIATION] — architecture review gaps remediated (V3, V4, V5, V7 partial, V2, error handling)
+**RESULT**
+- Owner directed remediation of the review gaps, keeping the shared test password and existing test accounts until the project is finished (they exist for experiments only).
+- V3 has_grant scoping: the helper now raises 42501 unless p_user_id is the caller or the caller is an admin. All 9 internal callers pass auth.uid(), so no behaviour changed for legitimate flows (live 15/15 RLS matrix still passes).
+- V4 numbering: issue_certificate(uuid, uuid) is dropped; the surviving issue_certificate(uuid, uuid, text) requires the Google-issued number and rejects an empty one. Local 'CERT-xxxxxxxxxxxx' minting is gone.
+- V5 dependency: react-router-dom upgraded 6.28.1 -> 7.18.5. npm audit now reports 0 vulnerabilities. Breaking-upgrade risk verified live: 9 routes render, dropdown navigation and back() work, zero console/page errors, typecheck+build clean.
+- V7 unit tests: new tests/unit/certificateLookupApi.test.ts (8 cases) with npm run test:unit; npm test now runs unit then the remote RLS matrix. One case immediately caught a real off-by-one in the national-ID mask before production.
+- V2 edge function: requires a Bearer token, resolves the caller with their own JWT, checks has_grant('certificates.issue'), forwards only an allow-list of six fields with length limits, and never echoes the Google response body.
+- Robustness: the 15 `catch (err: any)` sites in finance/admin now use the project's existing humanizeErrorMessage, and AuthProvider logs role/profile failures instead of failing silently. The finance manual-due error keeps its specific Arabic/English action wording and appends the humanised cause.
+- Certificate lookup page now delegates to a testable module with an explicit unavailable/not_found/results outcome, so a closed gate can never be rendered as "no certificate found".
+**CHANGES**
+1. supabase/migrations/20261114000000_security_hardening_grants_and_numbering.sql (new).
+2. database/tests/security_hardening.sql (new) + run-local.sh wiring.
+3. src/features/certificates/certificateLookupApi.ts (new), CertificateLookupPage.tsx (uses it), tests/unit/certificateLookupApi.test.ts (new).
+4. supabase/functions/issue-certificate-google/index.ts (hardened).
+5. src/features/auth/AuthProvider.tsx, src/app/publicPages.tsx, finance/*.tsx, admin/AdminWorkspace.tsx, student/UserProfileModals.tsx (typed errors + documentation).
+6. package.json scripts test/test:unit/test:rls; react-router-dom ^7.18.5.
+7. 30-architecture-security-review.md: remediation status section.
+**VALIDATION**
+1. Local DB suite: full PASS including the new "PASS: grant scoping and certificate numbering hardening".
+2. npm test: 8 unit cases + 15/15 remote RLS cases PASSED.
+3. npm audit --omit=dev: 0 vulnerabilities.
+4. Live Playwright after the router upgrade: /ar, /en, /ar/tech-makers, /ar/certificate, /ar/programs, /ar/admissions, /ar/login, /web/ar/tech-makers.html, /web/tech-makers.html all render; no horizontal overflow; zero console/page errors.
+5. Protected baseline: 39/39 OK (no protected file touched).
+**MISTAKE DISCLOSED**
+- While adding an error helper I overwrote src/lib/errors.ts, which already existed with a richer humanizeErrorMessage implementation. Detected by typecheck, restored with git checkout, and the existing helper was reused instead. No other pre-existing file was overwritten.
+**REMAINING**
+- V1 stays reachable on the hosted project until the deferred migration is applied; manual `revoke execute ... from anon` is the interim fix.
+- No e2e suite yet; password and test accounts intentionally unchanged per owner instruction.
+
+### [26-WP-E2E-SUITE] — end-to-end suite added (closes review gap V7 fully)
+**RESULT**
+- New tests/e2e/public-journeys.py: 58 checks covering the public journeys.
+- Coverage: all 24 public route/locale combinations render with exactly one h1 and a title; the six programs-dropdown destinations load; the Tech Makers contract (3 track cards, 3 discover links, age bands present, exactly one eyebrow - the hero -, problem section absent); certificate verification offers both modes, relabels the field on switch, always resolves to one explicit outcome state, and never prints raw database text; no horizontal overflow on /ar, /ar/tech-makers, /ar/certificate, /ar/programs at phone(390), tablet(800) and desktop(1280); the header hamburger exists below 900px; accessibility basics (every img has alt, html lang/dir correct for RTL, every input is labelled).
+- Self-contained runner: tests/e2e/run-e2e.sh boots its own dev server on port 5177 via scripts/with_server.py (copied into the repo so the suite does not depend on an external skills path) and exits non-zero on any failure. New script: npm run test:e2e.
+- Calibration note: the certificate page probes the reviewed gated RPC first and falls back to the deployed legacy signature while the migration is deferred. That first 404 is the designed path, so the suite excludes exactly that endpoint from the "unexpected failure" check and asserts the user-visible outcome separately instead of silencing the console globally.
+**CHANGES**
+1. tests/e2e/public-journeys.py (new), tests/e2e/run-e2e.sh (new), scripts/with_server.py (vendored copy).
+2. package.json: test:e2e script (test remains unit + remote RLS so it never needs a dev server).
+3. 30-architecture-security-review.md: V7 marked fully remediated; e2e item removed from the pre-deploy list.
+**VALIDATION**
+1. npm run test:e2e -> 58 / 58 checks PASSED, run end to end against a freshly started server.
+2. npm test -> 8 unit + 15/15 remote RLS PASSED; local DB suite -> full PASS (both new notices present); typecheck clean; protected baseline 39/39 OK; Unicode scan clean.
+
+### [26-WP-SCREENS-CONTENT-FLOW-REVIEW] — full review of all screens, content and user flows
+**RESULT**
+- Produced 31-screens-content-flow-review.md. Inventoried 12 public routes x 2 locales, 5 protected workspaces and their inner pages, then logged in as each of the five synthetic roles and inspected the rendered content.
+- Flows: all five roles sign in and land on the correct workspace with zero JavaScript errors; the public journey (home -> programs -> program -> admissions) and the programs dropdown work throughout.
+- Content defects found (this is the substance of the review):
+  1. HIGH: raw database table names are shown to end users - trainer_assignments (trainer), guardian_links (guardian), supervisor_grants (supervisor), enrollments and demo_hold (student) - and the word Supabase appears in the "connected data" banner on every workspace.
+  2. HIGH: AdminWorkspace claims "84 RLS policies" in two places; the real count is 86 unique create-policy statements. An administrative screen stating an unverified number.
+  3. MEDIUM: the workspace title repeats three times on trainer, supervisor and guardian screens (hero, info card, section heading).
+  4. MEDIUM: Techno Math, Digitalization and Free Courses still render the 52-56 word generic placeholder while Tech Makers and Tech English have full content.
+  5. LOW: raw e-mail addresses shown in workspace heroes; the certificate page has no fallback guidance while verification is disabled.
+- Positive findings: no JavaScript errors anywhere, unauthorized users are rejected and redirected correctly, no "coming soon" stubs inside workspaces (they show real synthetic rows), the student empty state is well written, and lang/dir are correct on every route.
+**CHANGES**
+1. 31-screens-content-flow-review.md (new). Documentation only; no code changed in this package so the owner can prioritise.
+**VALIDATION**
+- All observations come from live Playwright runs with screenshots (/tmp/stub_*.png) and text extraction; the RLS figure was counted from the migrations rather than assumed.
+
+### [26-WP-CONTENT-HYGIENE-WAVE1] — plan wave 1 executed: internal names removed, RLS claim corrected, hero identity fixed, guards added
+**RESULT**
+- Executed 32-remediation-plan.md wave 1 (1.1-1.5) plus items 3.1 and 3.4, all without touching protected files and without needing owner content.
+- 1.1 Table names removed from user-facing copy: RoleWorkspace notices/descriptions (trainer_assignments x2, guardian_links x2, supervisor_grants x2, enrollments, attendance_records x2, assessments x2, lessons, groups), StudentProfileDashboard ("enrollments" in two visible strings), SupervisorOperationsDesk (supervisor_grants in the English description), AdmissionsActionManager (raw kind values student_course / trainer_application shown in the table).
+- 1.2 Provider name removed: AdminWorkspace (3 strings, including the "84 RLS policies" sentence), StudentProfileDashboard banner, CertificateIssuePage message, AuthProvider sign-in error.
+- 1.3 The unverified "84 RLS policies" claim is gone from both places; the settings row now describes the control instead of quoting a stale count (real count 86).
+- 1.4 The duplicated workspace heading was already limited to the trainer route by an existing condition, so no change was needed; verified visually.
+- 1.5 Raw e-mail replaced by a display name in the shared workspace hero and in the admin hero (profile display_name, else the local part, else a neutral label); the student's own address stays visible only in their account meta bar, which is their own data, and the check was refined to assert exactly that.
+- 3.1 Certificate page now offers the academy contact path while verification is disabled.
+- 3.4 routeRegistry documents why authenticatedRoutes is intentionally empty.
+- Also removed leftover jargon on the student banner (internal hold code demo_hold) and on the supervisor screen (RLS strings).
+**CHANGES**
+1. src/features/workspaces/RoleWorkspace.tsx, admin/AdminWorkspace.tsx, supervisor/SupervisorOperationsDesk.tsx, student/StudentProfileDashboard.tsx, admissions/AdmissionsActionManager.tsx, certificates/CertificateLookupPage.tsx, certificates/CertificateIssuePage.tsx, auth/AuthProvider.tsx, app/routeRegistry.tsx.
+2. tests/e2e/public-journeys.py: new guard failing on any internal database/provider term in public copy.
+3. tests/workspace-content-check.py (new): signs in as each of the five roles and fails on any leaked term or on an e-mail used as the hero name.
+4. tests/e2e/run-e2e.sh runs both suites; 32-remediation-plan.md marked.
+**VALIDATION**
+1. Public e2e: 59 / 59 checks PASSED (was 58; +1 for the new content guard).
+2. Workspace content check: 5 / 5 workspaces clean (admin, supervisor, trainer, student, guardian).
+3. npm test: 8 unit + 15/15 remote RLS PASSED; typecheck clean; build ok (976ms); local DB suite PASS; baseline 39/39 OK; Unicode scan clean.
+4. Screenshot proof: /tmp/trainer_after.png shows "Demo Trainer 001" and no trainer_assignments.
+**REMAINING (unchanged)**
+- Wave 0.1 (manual revoke on the hosted project), wave 2 (owner content for Techno Math / Digitalization / Free Courses), wave 4 code-quality debt, wave 5 pre-deploy steps.
+
+### [26-WP-WORKSPACE-E2E-MATRIX] — e2e matrix for all protected workspaces and authorization boundaries
+**RESULT**
+- New tests/e2e/workspace-matrix.py: 89 checks across the five roles.
+- Coverage: all 36 inner pages of the five workspaces render a heading and leak no internal term (17 table/provider tokens), and each role is denied 12 foreign-workspace routes across the matrix (supervisor 2, trainer 3, student 4, guardian 3).
+- Denial is asserted by user-visible evidence, not by URL alone: the page must show an "unauthorized" marker or land on sign-in. Verified independently: a signed-in student opening /ar/admin/users, /ar/trainer/attendance and /ar/guardian/student sees "غير مصرح بالوصول" while the URL stays the same.
+- The matrix immediately found two leaks my earlier five-screen audit missed: RLS on /admin/finance and /admin/operations, and audit_events exposed in the operations description, audit-trail caption and the empty-state sentence. All three fixed.
+**CHANGES**
+1. tests/e2e/workspace-matrix.py (new).
+2. tests/e2e/run-e2e.sh now runs the public suite, the five-workspace content check and this matrix.
+3. src/features/admin/AdminWorkspace.tsx: four internal-name strings replaced with user-facing wording (finance card, operations description, audit caption, empty state, audit note).
+**VALIDATION**
+1. npm run test:e2e: 59 public + 5 workspace content + 89 matrix = all PASSED.
+2. npm test: 8 unit + 15/15 remote RLS PASSED; typecheck clean; build ok (971ms); local DB suite PASS; baseline 39/39 OK; Unicode clean.
+**COVERAGE NOTE**
+- The matrix proves rendering and authorization, not business correctness: it does not assert that a placement action or a payment record produces the expected row. Those remain Wave 3 follow-ups and need seeded scenarios.
+
+### [26-WP-REVOKE-LEGACY-LOOKUP] — revocation attempted: blocked by missing credentials; scripts prepared and current exposure re-confirmed
+**RESULT**
+- Owner asked to run the revoke. It was NOT executed and this is stated plainly rather than claimed: the environment has no SUPABASE_ACCESS_TOKEN, no service_role key and no database password; `supabase projects list` returns AccessTokenRequiredError, and there is no admin SQL RPC in the schema (correctly, by design).
+- A secret request was raised through the private card flow; it timed out without a value.
+- Two ready-to-run assets were added so the owner can close it in under a minute:
+  1. scripts/revoke-legacy-certificate-lookup.sh — posts `revoke execute on function public.public_certificate_lookup(text) from anon, authenticated;` to the Supabase Management API and prints the exact verification command.
+  2. scripts/verify-legacy-lookup-revoked.py — fails unless anonymous execution is denied.
+- Current state re-confirmed by running the verifier: HTTP 200 with an empty array, i.e. the legacy function is still callable by the anon role. Recorded in 32-remediation-plan.md as "not executed".
+**CHANGES**
+1. scripts/revoke-legacy-certificate-lookup.sh (new), scripts/verify-legacy-lookup-revoked.py (new).
+2. 32-remediation-plan.md: item 0.1 status corrected to "not executed" with the evidence command.
+**VALIDATION**
+- python3 scripts/verify-legacy-lookup-revoked.py -> exit 1, "FAIL: legacy lookup still executable anonymously — HTTP 200 b'[]'". This is the honest current state.
+
+### [26-WP-ENG-QA-DEPLOY-REVIEW] — software engineering + QA review for deployment readiness; report 33; one high-impact perf fix; anti-vacuous-green guard
+**RESULT**
+- Wrote 33-software-engineering-qa-review.md: full engineering/QA/deployment-readiness audit with honest gate states.
+- CRITICAL FINDING (B1): the hosted Supabase project is unreachable — kkxqomcxiwbtswltcsdw.supabase.co returns NXDOMAIN on 1.1.1.1 and 8.8.8.8 while supabase.co resolves fine (internet OK). npm run test:rls fails with "Login failed ... fetch failed". Owner must check the Supabase dashboard; live RLS gates are NOT re-verifiable today.
+- ENGINEERING FINDING: with the backend down, npm run test:e2e still reported 153/153 — a vacuous green. Independent probe proved sign-in silently failed (landed on /ar/login), which makes every workspace-matrix assertion pass for free. Fixed: tests/e2e/workspace-matrix.py now aborts (exit 2, explicit message) if sign-in fails. Verified: with the server down it prints "ABORT: sign-in failed for admin".
+- PERF FIX (largest payload): src/pages/HomePage.tsx imported web/assets/hero-tka.png (7,026 KB) while an identical web/assets/hero-tka.webp (218 KB) existed; static home shipped 14.7 MB because the PNG was fetched twice (HTML reference + Vite-imported hashed URL). Switched the React import to the webp. Lighthouse on /ar: LCP 41.0s -> 6.9s, Speed Index 1.8s -> 0.9s. Live (unthrottled) LCP on /ar: 212 ms phone. Screenshot proves the hero renders identically. HomePage.tsx is not in 17-visual-baseline.sha256 (baseline still 39/39).
+- Test env reproducibility: the Playwright venv under the temp dir was wiped mid-review; added scripts/setup-e2e-python.sh and rebuilt it (playwright 1.60.0 from PyPI + chromium-headless-shell download); e2e re-run green 59/59 public + 5/5 content.
+**CHANGES**
+1. src/pages/HomePage.tsx (webp import, one line + comment).
+2. tests/e2e/workspace-matrix.py (anti-vacuous-green guard).
+3. scripts/setup-e2e-python.sh (new); 32-remediation-plan.md wave 4.3 marked done; 33-software-engineering-qa-review.md (new).
+**VALIDATION**
+1. typecheck clean; build ok (956 ms); test:unit 8/8; public e2e 59/59; workspaces content 5/5; baseline 39/39; no secrets in repo; zero console.log/TODO in src.
+2. test:rls NOT re-runnable (backend NXDOMAIN) — recorded as such, not claimed.
+3. Lighthouse 13.6 (prod preview, mobile emulation): before/after captured; live CWV via Playwright for /ar, static home, tech-makers, certificate pages.
+**DEPLOYMENT GATES (owner)**
+- B1 restore/pause-check the Supabase project; B2 revoke (scripts ready); B3 owner copy for 3 programs; B4 commit the 118 uncommitted entries; B5 apply the two migrations after B1.
+- Permission-asked groups (protected files named in report section 9): static home hero webp swap (web/index.html, web/ar/index.html, web/pages.js + baseline), route-level code splitting in src/app/App.tsx, logo WebP + preload, robots/sitemap/favicon/og, 404 masking on the host.
+
+### [26-WP-PERF-SEO-DEPLOY-EXECUTION] — owner approved P1-P4; executed on both site versions; Arabic static pages were missing from the build and are now published
+**RESULT**
+- Owner approval: "the approved version is the one running at /en; start implementing, there are two versions". P1-P4 executed on BOTH versions (React SPA at /en and the static pages under web/).
+- CRITICAL DEFECT FOUND AND FIXED: the 12 Arabic static pages were never listed in the Vite build inputs, so dist/ contained no web/ar/ directory at all — the Arabic static site would have shipped missing. Added all 12 inputs and extended the script transform in vite.config.ts to keep the "../" prefix so the Arabic pages load pages.js as a module like the English ones.
+- P1 hero: web/index.html, web/ar/index.html and web/pages.js now use the existing WebP (214 KB) instead of the 7 MB PNG, and pages.js imports it as a module so the HTML preload and the script share one URL (the image used to be downloaded twice). Static home payload 14,757 KB -> 525 KB (-96%). React home was switched to the same WebP earlier (LCP 41s -> 6.9s).
+- P2 code splitting: src/app/App.tsx now lazy-loads the five workspaces and the certificate page (React.lazy + Suspense with the shared StatusPanel). Main chunk 420 KB -> 152 KB (106 -> 46.6 KB gzip).
+- P3 assets: new WebP variants for the two header logos (266->72 KB, 248->46 KB) and the wing, used by both versions; unreferenced heavy originals are no longer published (dist 35.4 MB -> 25.9 MB) while the protected source files stay untouched.
+- P4 SEO: public/robots.txt, public/sitemap.xml (24 URLs, no protected routes), public/favicon.svg + favicon.ico + apple-touch-icon.png, and og/twitter meta in index.html, web/index.html and web/ar/index.html. Lighthouse SEO 92 -> 100.
+- Accessibility: the footer tagline had 3.65:1 contrast on the brand blue; fixed in a new scoped stylesheet public/web/a11y-contrast.css (protected web/styles.css untouched) -> static pages a11y 95 -> 100.
+- New gate: scripts/verify-build-output.py (npm run verify:build) asserts 24 static pages, the React shell, root assets, a sitemap without protected routes, no page referencing a heavy asset, no missing script reference, and < 1.2 MB for the largest public asset.
+**CHANGES**
+1. web/index.html, web/ar/index.html, web/pages.js, index.html, src/app/App.tsx (protected files, explicitly approved; baseline hashes updated, 39/39 verified).
+2. vite.config.ts (Arabic inputs, module transform with relative prefix, heavy-original exclusion).
+3. src/pages/HomePage.tsx (WebP import).
+4. public/favicon.svg, public/favicon.ico, public/apple-touch-icon.png, public/robots.txt, public/sitemap.xml, public/web/a11y-contrast.css; web/assets/logo-blue-header.webp, logo-white-header.webp, header-wing-white.webp.
+5. scripts/verify-build-output.py, scripts/generate-sitemap.sh, package.json (verify:build script).
+**VALIDATION**
+1. npm run verify:build: 24 static pages, React shell, root assets, largest public asset 222 KB.
+2. Lighthouse 13.6 on the production preview: /en perf 83, a11y 100, bp 100, seo 100, LCP 4.7s; web/index.html perf 95, a11y 100, seo 100, LCP 2.9s; web/ar/index.html perf 95, a11y 100, LCP 2.9s.
+3. Live measurements: React /en payload 667 KB (was 1183 KB), LCP 176 ms; static homes 525 KB (was 14,757 KB), single hero request, no page errors, no failed requests.
+4. Gates: typecheck 0 errors; test:unit 8/8; e2e public 59/59; workspace content 5/5; local DB 8 PASS; baseline 39/39; no emoji.
+5. Workspace matrix still aborts honestly (exit 2) because the hosted backend does not resolve (NXDOMAIN).
+**REMAINING**
+- Static Arabic home page renders English copy (renderHome has no Arabic branch). Needs owner copy, or the React /ar version which is fully Arabic.
+- sitemap.xml and the robots Sitemap line use the reserved documentation domain (www.tka-egypt.example); regenerate with the real domain: sh scripts/generate-sitemap.sh <base-url>.
+- Backend still unreachable; revoke still pending; migrations still deferred by owner decision.
