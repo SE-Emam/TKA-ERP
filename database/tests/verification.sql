@@ -10,8 +10,8 @@ begin
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r', 'p');
-  if table_count <> 29 then
-    raise exception 'expected 29 public tables, found %', table_count;
+  if table_count <> 30 then
+    raise exception 'expected 30 public tables, found %', table_count;
   end if;
 
   select count(*) into unsecured_count
@@ -32,6 +32,20 @@ begin
   if has_table_privilege('anon', 'public.payments', 'INSERT')
      or has_table_privilege('authenticated', 'public.payments', 'INSERT') then
     raise exception 'anon or authenticated unexpectedly has payment INSERT';
+  end if;
+
+  -- Certificate lookup gate: closed to every client role, with no policy.
+  if has_table_privilege('anon', 'public.certificate_lookup_config', 'SELECT')
+     or has_table_privilege('authenticated', 'public.certificate_lookup_config', 'SELECT')
+     or has_table_privilege('anon', 'public.certificate_lookup_config', 'UPDATE') then
+    raise exception 'certificate lookup gate exposed to a client role';
+  end if;
+
+  if exists (
+    select 1 from pg_policies
+     where schemaname = 'public' and tablename = 'certificate_lookup_config'
+  ) then
+    raise exception 'certificate lookup gate has an RLS policy; it must stay closed';
   end if;
 
   if has_table_privilege('anon', 'public.attendance_records', 'INSERT')

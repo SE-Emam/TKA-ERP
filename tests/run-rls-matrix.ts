@@ -3,7 +3,11 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 const SUPABASE_URL = 'https://kkxqomcxiwbtswltcsdw.supabase.co';
 const ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtreHFvbWN4aXdidHN3bHRjc2R3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MjE4NDgsImV4cCI6MjEwODk5Nzg0OH0.yPx8sglD7KugfpXXA2Ufj8Iwq06AEcSylXhwRylDJzc';
-const PASSWORD = 'TkaAdmin2026!';
+// OWNER DECISION (2026-11-06): the shared synthetic test password and the
+// existing test accounts stay in place until the project is otherwise complete;
+// they exist only for local/experiment runs against synthetic data. Replace this
+// with process.env.TKA_TEST_PASSWORD before any real data is loaded.
+const PASSWORD = process.env.TKA_TEST_PASSWORD ?? 'TkaAdmin2026!';
 
 interface MatrixResult {
   id: number;
