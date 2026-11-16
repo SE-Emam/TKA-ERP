@@ -9,7 +9,8 @@
      colour as text, never a heavy filled badge;
    - only the approved tokens are used (--blue, --ink, --muted, --paper,
      --line, --font-ui, --font-display).
-   The four levels are told apart by colour instead of emoji. */
+   The four levels are told apart by their number, so no colour outside the
+   approved palette is needed. */
 
 /* Age range — the same treatment as the approved .track-ages meta line. */
 .tm-age {
@@ -69,7 +70,9 @@
   line-height: 1.6;
 }
 
-/* The four levels: a coloured top rule, no card outline. */
+/* The four levels: separated by the system's own rule, no card outline.
+   The sequence is carried by the level number, so no colour outside the
+   design system is introduced. */
 .tm-levels {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -77,19 +80,12 @@
 }
 
 .tm-level {
-  --tone: var(--blue);
-  --tone-soft: #eff2ff;
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding-top: 20px;
-  border-top: 3px solid var(--tone);
+  border-top: 1px solid var(--line);
 }
-
-.tm-level-one { --tone: #15803d; --tone-soft: #eaf7ee; }
-.tm-level-two { --tone: #b45309; --tone-soft: #fdf3e3; }
-.tm-level-three { --tone: #c2410c; --tone-soft: #fdf0e8; }
-.tm-level-four { --tone: #b91c1c; --tone-soft: #fdecec; }
 
 .tm-level-head {
   display: flex;
@@ -97,15 +93,15 @@
   gap: 10px;
 }
 
-/* Same shape and weight as .program-mark. */
+/* Same shape, size and colours as .program-mark. */
 .tm-level-badge {
   display: grid;
   place-items: center;
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: var(--tone-soft);
-  color: var(--tone);
+  background: #eff2ff;
+  color: var(--blue);
   font-size: 13px;
   font-weight: 800;
 }
@@ -133,7 +129,7 @@
 
 .tm-level-block h4 {
   margin: 0 0 8px;
-  color: var(--tone);
+  color: var(--blue);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -163,7 +159,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--tone);
+  background: var(--blue);
 }
 
 .tm-level-outcomes {
