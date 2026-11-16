@@ -117,14 +117,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     configured: Boolean(supabase),
     signIn: async (email, password) => {
       if (!supabase) return { error: 'Sign-in is not configured on this build.', role: null, userRole: null };
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) return { error: error.message, role: null, userRole: null };
-      let fetchedRole: string | null = null;
-      if (data?.user) {
-        const res = await loadUserData(data.user.id);
-        fetchedRole = res.role;
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) return { error: error.message, role: null, userRole: null };
+        let fetchedRole: string | null = null;
+        if (data?.user) {
+          const res = await loadUserData(data.user.id);
+          fetchedRole = res.role;
+        }
+        return { error: null, role: fetchedRole, userRole: fetchedRole };
+      } catch (thrown) {
+        // A network failure reaches this point as a thrown TypeError (for
+        // example "Failed to fetch" when the backend host does not resolve).
+        // It must be reported as a normal error result, never as an unhandled
+        // rejection that leaves the form spinning.
+        const message = thrown instanceof Error ? thrown.message : String(thrown);
+        return { error: message, role: null, userRole: null };
       }
-      return { error: null, role: fetchedRole, userRole: fetchedRole };
     },
     signOut: async () => {
       setSession(null);

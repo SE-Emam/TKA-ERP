@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../i18n/locale';
 import aboutHero from '../../web/assets/about-hero.webp';
+import ceoPortrait from '../../web/assets/ceo-portrait.webp';
+import ceoAvatar from '../../web/assets/ceo-avatar.webp';
 import './about-page.css';
 
 interface StrategicObjective {
@@ -226,8 +228,13 @@ export function AboutPage() {
       {/* 5. CEO MESSAGE */}
       <section className="section wrap about-ceo-section" aria-label={isAr ? 'رسالة المدير التنفيذي' : 'A message from our CEO'}>
         <article className="about-ceo-card">
-          {/* Portrait slot (Desktop & Tablet): typographic brand placeholder */}
-          <div className="about-ceo-portrait" aria-hidden="true">
+          {/* Portrait (Desktop & Tablet): the founder's photograph, with the
+              brand mark over a scrim; the initials stay as the fallback. */}
+          <div
+            className="about-ceo-portrait has-portrait"
+            aria-hidden="true"
+            style={{ '--ceo-image': `url("${ceoPortrait}")` } as React.CSSProperties}
+          >
             <span className="about-ceo-mark">TKA-EGYPT</span>
             <span className="about-ceo-initial">
               {isAr ? 'إ' : 'E'}
@@ -252,6 +259,7 @@ export function AboutPage() {
             <div className="about-ceo-sign">
               {/* Phone-only compact profile avatar placed beside CEO name */}
               <div className="about-ceo-avatar" aria-hidden="true">
+                <img src={ceoAvatar} alt="" width={48} height={48} />
                 <span className="about-ceo-avatar-initial">{isAr ? 'إ' : 'E'}</span>
               </div>
               <div className="about-ceo-sign-info">

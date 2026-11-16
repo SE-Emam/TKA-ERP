@@ -225,6 +225,37 @@
   background: var(--blue);
   border-radius: 16px;
   color: #fff;
+  overflow: hidden;
+}
+
+/* The founder's photograph fills the tile; the brand mark and the year sit
+   over a scrim so they stay legible on a light background. The initials are
+   hidden while the photograph is available. */
+.about-ceo-portrait.has-portrait {
+  background-image: var(--ceo-image);
+  background-size: cover;
+  background-position: center top;
+}
+
+.about-ceo-portrait.has-portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 54, 186, 0.82) 0%, rgba(7, 54, 186, 0) 34%),
+    linear-gradient(0deg, rgba(7, 54, 186, 0.78) 0%, rgba(7, 54, 186, 0) 38%);
+  pointer-events: none;
+}
+
+.about-ceo-portrait.has-portrait .about-ceo-mark,
+.about-ceo-portrait.has-portrait .about-ceo-since,
+.about-ceo-portrait.has-portrait .about-ceo-initial {
+  position: relative;
+  z-index: 1;
+}
+
+.about-ceo-portrait.has-portrait .about-ceo-initial {
+  display: none;
 }
 
 .about-ceo-portrait .about-ceo-mark {
@@ -468,6 +499,19 @@
     box-shadow: 0 4px 12px rgba(8, 70, 237, 0.25);
     border: 2px solid #ffca37;
     color: #ffffff;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* The photograph replaces the initials in the circle; the initials stay
+     behind it as the fallback if the image cannot be shown. */
+  .about-ceo-avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 18%;
   }
 
   .about-ceo-avatar-initial {

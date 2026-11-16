@@ -1,3 +1,4 @@
+import { humanizeErrorMessage } from '../../lib/errors';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
@@ -48,7 +49,18 @@ export function LoginPage() {
     setError(null);
     setSuccessMessage(null);
     setSubmitting(true);
-    const result = await signIn(email, password);
+    let result;
+    try {
+      result = await signIn(email, password);
+    } catch (thrown) {
+      // The provider already converts failures into an error result; this
+      // catch keeps the form usable if anything else rejects.
+      result = {
+        error: thrown instanceof Error ? thrown.message : String(thrown),
+        role: null,
+        userRole: null,
+      };
+    }
     setSubmitting(false);
 
     if (result.error) {
@@ -59,7 +71,9 @@ export function LoginPage() {
             : 'Invalid login credentials. Please check your email and password.',
         );
       } else {
-        setError(result.error);
+        // Technical payloads (network failure, service errors) must reach the
+        // visitor as a readable message, never as a raw backend string.
+        setError(humanizeErrorMessage(result.error, isAr ? 'ar' : 'en'));
       }
       return;
     }
