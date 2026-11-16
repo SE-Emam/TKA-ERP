@@ -2772,3 +2772,18 @@
 **REMAINING (wave 2)**
 - Free Courses copy is still outstanding; the owner decides the wording.
 - Set VITE_WHATSAPP_PHONE so the two contact actions reach the programme team.
+
+### [26-WP-DESIGN-SYSTEM-POLISH] — programme pages audited against the canonical design-system references and corrected
+**REFERENCES USED**
+- tka-design-system MCP: docs/brand-and-visual-language.md, docs/anti-ai-slop.md, docs/accessibility-and-quality-gates.md.
+**DEFECTS FOUND AND FIXED (both programme pages)**
+1. RTL correctness: the list items reserved the dot's space with a physical padding (padding-left 40px) while the dot was positioned with inset-inline-start, so in Arabic the bullet sat on the right and the text ran over it. All spacing now uses logical properties (padding-inline, padding-block, border-inline-start). Verified live: in Arabic padding-right is 40px and the dot is at the inline start, in English padding-left is 40px.
+2. One primary action per context: the closing call to action carried three identical yellow buttons (three competing primaries). It now has one yellow primary and two subordinate text links, and the top action row has one blue primary, one yellow accent and one text link.
+3. Raw colour literals removed from the new stylesheets: the white panel became the --surface token, and the accent yellow is no longer used as body text.
+4. Contrast defect: the closing line (the owner's advertising sentence) was the brand yellow on the brand blue — 2.6:1, below the 4.5:1 requirement. It is now white on blue at 6.75:1.
+5. Vertical paddings and margins converted to logical properties in both programme stylesheets.
+**VALIDATION**
+1. Measured contrast for every text role on the digitalization page: 4.91:1 for muted body text, 6.28:1 for the figures, 16.49:1 for ink text, 6.75:1 for the closing line on the blue canvas — all at or above WCAG AA.
+2. Lighthouse 13.6 on the production preview: /ar/digitalization and /ar/techno-math — accessibility 100, best practices 100, SEO 100.
+3. No horizontal overflow at 390px, 820px or 1280px; no page errors; no emoji; zero raw colour literals left in the two new stylesheets.
+4. typecheck 0 errors; test:unit 8/8; verify:build pass; e2e public 59/59; baseline 42/42.

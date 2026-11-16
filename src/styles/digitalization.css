@@ -18,7 +18,30 @@
 
 .dz-actions .button {
   min-height: 44px;
-  padding: 0 18px;
+  padding-inline: 18px;
+}
+
+/* A secondary action on the blue canvas: no fill, no border, so it stays
+   visually subordinate to the single primary button. */
+.dz-alt-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 4px;
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.dz-alt-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* Figures */
@@ -101,7 +124,8 @@
 
 .dz-list li {
   position: relative;
-  padding: 14px 18px 14px 40px;
+  padding-block: 14px;
+  padding-inline: 40px 18px;
   border-top: 1px solid var(--rule);
   color: var(--ink);
   font-size: 14.5px;
@@ -198,9 +222,10 @@
 
 /* Graduation project */
 .dz-project {
-  padding: 18px 20px;
-  background: #fff;
-  border-left: 3px solid var(--blue);
+  padding-block: 18px;
+  padding-inline: 20px;
+  background: var(--surface);
+  border-inline-start: 3px solid var(--blue);
 }
 
 .dz-project-title {
@@ -230,7 +255,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 0;
+  padding-block: 16px;
   cursor: pointer;
   color: var(--ink);
   font: 700 16px/1.4 var(--font-ui);
@@ -254,16 +279,18 @@
 
 .dz-faq-item p {
   margin: 0;
-  padding: 0 0 18px;
+  padding-block-end: 18px;
   color: var(--muted);
   font-size: 14.5px;
   line-height: 1.75;
 }
 
 /* Closing call to action */
+/* White on the blue canvas: the brand yellow reaches only 2.6:1 there, which
+   fails the 4.5:1 requirement for normal text. */
 .dz-cta-lead {
-  margin: 0 0 14px;
-  color: #ffca37;
+  margin-block: 0 14px;
+  color: #fff;
   font-size: 15px;
   font-weight: 800;
 }

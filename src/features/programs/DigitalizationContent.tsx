@@ -280,7 +280,7 @@ export function DigitalizationContent({
           </a>
           <button
             type="button"
-            className="button button-light"
+            className="dz-alt-action"
             onClick={() => window.print()}
           >
             {isAr ? 'حمّل تفاصيل البرنامج (PDF)' : 'Download the programme details (PDF)'}
@@ -474,7 +474,7 @@ export function DigitalizationContent({
               {isAr ? 'سجّل الآن' : 'Register now'}
             </Link>
             <a
-              className="button button-light"
+              className="dz-alt-action"
               href={contactUrl(placementMessage)}
               target="_blank"
               rel="noreferrer"
@@ -482,7 +482,7 @@ export function DigitalizationContent({
               {isAr ? 'احجز اختبار تحديد المستوى' : 'Book a placement test'}
             </a>
             <a
-              className="button button-light"
+              className="dz-alt-action"
               href={contactUrl(teamMessage)}
               target="_blank"
               rel="noreferrer"
