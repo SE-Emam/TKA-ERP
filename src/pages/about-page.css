@@ -228,32 +228,19 @@
   overflow: hidden;
 }
 
-/* The founder's photograph fills the tile; the brand mark and the year sit
-   over a scrim so they stay legible on a light background. The initials are
-   hidden while the photograph is available. */
+/* The founder's photograph fills the tile on a white background inside a
+   thick brand-blue frame. No overlay text, no scrim: the picture alone. */
 .about-ceo-portrait.has-portrait {
+  padding: 0;
+  background-color: #fff;
   background-image: var(--ceo-image);
   background-size: cover;
   background-position: center top;
-}
-
-.about-ceo-portrait.has-portrait::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, rgba(7, 54, 186, 0.82) 0%, rgba(7, 54, 186, 0) 34%),
-    linear-gradient(0deg, rgba(7, 54, 186, 0.78) 0%, rgba(7, 54, 186, 0) 38%);
-  pointer-events: none;
+  border: 12px solid var(--blue);
 }
 
 .about-ceo-portrait.has-portrait .about-ceo-mark,
 .about-ceo-portrait.has-portrait .about-ceo-since,
-.about-ceo-portrait.has-portrait .about-ceo-initial {
-  position: relative;
-  z-index: 1;
-}
-
 .about-ceo-portrait.has-portrait .about-ceo-initial {
   display: none;
 }

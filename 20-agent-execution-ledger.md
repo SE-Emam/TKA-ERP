@@ -2718,3 +2718,19 @@
 3. Live check of the sign-in failure in both languages.
 **OWNER ACTION**
 - Restore or repoint the Supabase project, then: sh scripts/point-supabase-project.sh <ref> [anon-key] and re-run npm run test:rls.
+
+### [26-WP-SUPABASE-PROJECT-CREATION-PATH] — owner correction: no Supabase project exists for this site yet; the creation path is prepared
+**OWNER CORRECTION (2026-11-16)**
+- The owner states plainly that no Supabase project has been created for this site. The repository's stored reference (kkxqomcxiwbtswltcsdw) belongs to a project that no longer exists: the host returns NXDOMAIN on every resolver, so nothing of it is reachable. The historical ledger entry of 2026-11-02 ("linked project, 15/15 RLS PASS") is therefore not evidence of a live project today; it is left untouched as history and this entry supersedes it.
+**WHAT WAS PREPARED (no project needed)**
+- The project URL and the anon key are no longer hardcoded anywhere: tests/run-rls-matrix.ts, scripts/revoke-legacy-certificate-lookup.sh and scripts/verify-legacy-lookup-revoked.py now read them from .env.local (or the environment). The dead project's key was removed from the repository.
+- scripts/point-supabase-project.sh <ref> [anon-key]: points the application at a project and warns when its host does not resolve.
+- scripts/create-test-accounts.mjs: creates the five test accounts through the Admin API with exactly the identifiers the synthetic seed expects, so the seeded profile rows, role assignments and account states line up.
+- scripts/bootstrap-supabase-project.sh: the full path for a fresh project — applies the 14 migrations in order through psql (including the synthetic seed), creates the accounts, deploys the certificate edge function and finishes with the live authorization matrix.
+- The verifier now reports a readable failure instead of a stack trace when the host does not resolve.
+**OWNER ACTION**
+1. Create the project (Supabase dashboard): note the project reference, the anon public key and the database connection string.
+2. Add SUPABASE_SERVICE_ROLE_KEY to .env.local (server-side only, git-ignored).
+3. Run: sh scripts/point-supabase-project.sh <ref> <anon-key> && sh scripts/bootstrap-supabase-project.sh
+**VALIDATION**
+- typecheck 0 errors; test:unit 8/8; the RLS matrix now prints its target from the environment; the verifier exits 1 with "the project host is unreachable" instead of a traceback.

@@ -12,7 +12,15 @@
 # the owner, so this narrow revoke is the interim control.
 set -eu
 
-PROJECT_REF=${SUPABASE_PROJECT_REF:-kkxqomcxiwbtswltcsdw}
+# The project comes from the local environment (or the argument), never from a
+# value stored in the repository.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+LOCAL_URL=""
+if [ -f "$ROOT/.env.local" ]; then
+  LOCAL_URL=$(sed -n 's/^VITE_SUPABASE_URL=//p' "$ROOT/.env.local" | head -1 | tr -d '"')
+fi
+PROJECT_URL=${SUPABASE_URL:-"$LOCAL_URL"}
+PROJECT_REF=${SUPABASE_PROJECT_REF:-$(printf '%s' "$PROJECT_URL" | sed -n 's|^https://\([a-z0-9]*\)\.supabase\.co$|\1|p')}
 
 if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
   printf 'SUPABASE_ACCESS_TOKEN is required. Create one at https://supabase.com/dashboard/account/tokens\n' >&2
@@ -21,7 +29,7 @@ fi
 
 STATEMENT="revoke execute on function public.public_certificate_lookup(text) from anon, authenticated;"
 
-printf 'Target project: %s\n' "$PROJECT_REF"
+printf 'Target project: %s\n' "${PROJECT_URL:-$PROJECT_REF}"
 printf 'Statement: %s\n\n' "$STATEMENT"
 
 # The Management API runs this through a single-statement query endpoint.

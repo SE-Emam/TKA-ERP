@@ -11,16 +11,27 @@ import sys
 import urllib.error
 import urllib.request
 
-URL = os.environ.get("SUPABASE_URL", "https://kkxqomcxiwbtswltcsdw.supabase.co")
-KEY = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ENV_LOCAL = os.path.join(ROOT, ".env.local")
 
-if not KEY:
-    # Fall back to the public anon key already used by the browser build.
-    env_local = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env.local")
-    if os.path.exists(env_local):
-        for line in open(env_local, encoding="utf-8"):
-            if line.startswith("VITE_SUPABASE_ANON_KEY="):
-                KEY = line.split("=", 1)[1].strip().strip('"')
+
+def local_env_values():
+    values = {}
+    if os.path.exists(ENV_LOCAL):
+        for line in open(ENV_LOCAL, encoding="utf-8"):
+            if "=" in line and not line.strip().startswith("#"):
+                key, _, value = line.partition("=")
+                values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+LOCAL = local_env_values()
+URL = os.environ.get("SUPABASE_URL", LOCAL.get("VITE_SUPABASE_URL", "")).rstrip("/")
+KEY = os.environ.get("SUPABASE_ANON_KEY", "").strip() or LOCAL.get("VITE_SUPABASE_ANON_KEY", "")
+
+if not URL:
+    print("FAIL: no project URL available (set SUPABASE_URL or VITE_SUPABASE_URL in .env.local)")
+    sys.exit(2)
 
 if not KEY:
     print("FAIL: no anon key available (set SUPABASE_ANON_KEY or VITE_SUPABASE_ANON_KEY)")
@@ -38,6 +49,10 @@ try:
         status, body = response.status, response.read()[:200]
 except urllib.error.HTTPError as error:
     status, body = error.code, error.read()[:200]
+except urllib.error.URLError as error:
+    print(f"FAIL: the project host is unreachable ({error.reason}).")
+    print("The lookup cannot be verified until the Supabase project resolves.")
+    sys.exit(1)
 
 if status == 200:
     print(f"FAIL: legacy lookup still executable anonymously — HTTP {status} {body!r}")

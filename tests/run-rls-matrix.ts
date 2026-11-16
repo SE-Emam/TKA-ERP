@@ -1,8 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = 'https://kkxqomcxiwbtswltcsdw.supabase.co';
-const ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtreHFvbWN4aXdidHN3bHRjc2R3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MjE4NDgsImV4cCI6MjEwODk5Nzg0OH0.yPx8sglD7KugfpXXA2Ufj8Iwq06AEcSylXhwRylDJzc';
+/**
+ * The project connection comes from the local environment, so the matrix
+ * always targets the project the application is actually configured for.
+ * Nothing project-specific is hardcoded in the repository.
+ */
+function readLocalEnv(): Record<string, string> {
+  const file = resolve(process.cwd(), '.env.local');
+  try {
+    const values: Record<string, string> = {};
+    for (const line of readFileSync(file, 'utf8').split('\n')) {
+      const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
+      if (match) values[match[1]] = match[2].trim().replace(/^["']|["']$/g, '');
+    }
+    return values;
+  } catch {
+    return {};
+  }
+}
+
+const localEnv = readLocalEnv();
+const SUPABASE_URL = (process.env.VITE_SUPABASE_URL || localEnv.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+const ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || localEnv.VITE_SUPABASE_ANON_KEY || '';
+
+if (!SUPABASE_URL || !ANON_KEY) {
+  console.error(
+    'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be set in .env.local (or the environment).',
+  );
+  process.exit(2);
+}
 // OWNER DECISION (2026-11-06): the shared synthetic test password and the
 // existing test accounts stay in place until the project is otherwise complete;
 // they exist only for local/experiment runs against synthetic data. Replace this
@@ -34,7 +62,7 @@ function record(id: number, description: string, passed: boolean, details: strin
 async function run() {
   console.log('====================================================');
   console.log('TKA EGYPT — RLS & Authorization 15-Case Matrix Test');
-  console.log('Target: Remote Supabase (kkxqomcxiwbtswltcsdw)');
+  console.log(`Target: Remote Supabase (${SUPABASE_URL})`);
   console.log('====================================================\n');
 
   const anonClient = createClient(SUPABASE_URL, ANON_KEY);
