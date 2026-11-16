@@ -24,6 +24,9 @@
 | `--muted` | `#676c76` | النص الثانوي |
 | `--paper` | `#f7f7f2` | خلفية الصفحة |
 | `--line` | `#e5e6e8` | الحدود والفواصل |
+| `--rule` | `#d8d9d5` | قاعدة الفصل العلوية لكتل المحتوى (`.about-values article`, `.te-grid article`) |
+| `--mark-bg` | `#eff2ff` | الخلفية الفاتحة خلف علامة البرنامج (`.program-mark`) |
+| `--gold` | `#feb700` | اللون الذهبي للتأكيد (`.button-light`، حالات التحويم) |
 | `--gutter` | `clamp(22px,5vw,76px)` | هامش المحتوى العام |
 | `--content` | `1200px` | أقصى عرض للمحتوى |
 | `Parkinsans` | `web/assets/fonts/parkinsans.woff2` | نص الواجهة الأساسي، أوزان 400–800 |

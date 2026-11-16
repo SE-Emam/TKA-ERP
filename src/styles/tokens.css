@@ -15,6 +15,14 @@
   --gutter: clamp(22px, 5vw, 76px);
   --content: 1200px;
 
+  /* Separator rule used by the content blocks (.about-values article,
+     .te-grid article) and the programme pages. */
+  --rule: #d8d9d5;
+  /* Tinted disc behind the programme marks (.program-mark). */
+  --mark-bg: #eff2ff;
+  /* Accent gold (.button-light, hover states). */
+  --gold: #feb700;
+
   /* State Tokens (Three Approved Semantic States) */
   --success: #059669;
   --success-bg: #ecfdf5;

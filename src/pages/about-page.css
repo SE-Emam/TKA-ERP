@@ -138,7 +138,7 @@
   min-width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #eff2ff;
+  background: var(--mark-bg);
   color: var(--blue);
   font-size: 13px;
   font-weight: 800;
@@ -172,7 +172,7 @@
 
 .about-objective-item.is-open .about-objective-arrow {
   transform: rotate(180deg);
-  background: #eff2ff;
+  background: var(--mark-bg);
   color: var(--blue);
 }
 

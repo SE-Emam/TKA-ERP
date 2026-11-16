@@ -60,7 +60,7 @@
 .footer-compact-lang:hover,
 .footer-compact-lang:focus-visible {
   background: rgba(255, 255, 255, 0.2);
-  color: var(--gold, #feb700);
+  color: var(--gold);
   border-color: rgba(254, 183, 0, 0.4);
 }
 
