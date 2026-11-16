@@ -228,17 +228,18 @@
   overflow: hidden;
 }
 
-/* The founder's photograph fills the tile on a white background inside a
-   thick brand-blue frame. No overlay text, no scrim: the picture alone. */
+/* The founder's photograph fills the tile on a white background: the picture
+   alone, no frame and no overlay text. The asset already carries the white
+   band that keeps the head clear of the top edge. */
 .about-ceo-portrait.has-portrait {
   /* A white mat inside the frame keeps the blue border clear of the
      photograph, whatever the crop does. */
-  padding: 6px;
+  padding: 0;
   background-color: #fff;
   background-image: var(--ceo-image);
   background-size: cover;
   background-position: center top;
-  border: 5px solid var(--blue);
+  border: 0;
 }
 
 .about-ceo-portrait.has-portrait .about-ceo-mark,
