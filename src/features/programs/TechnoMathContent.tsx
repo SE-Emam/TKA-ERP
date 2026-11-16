@@ -12,8 +12,7 @@ import '../../styles/techno-math.css';
  */
 
 interface Level {
-  number: string;
-  tone: 'one' | 'two' | 'three' | 'four';
+  label: string;
   title: string;
   description: string;
   goals: string[];
@@ -24,26 +23,23 @@ interface Level {
 const LEVELS: Record<'ar' | 'en', Level[]> = {
   ar: [
     {
-      number: '01',
-      tone: 'one',
+      label: 'المستوى الأول',
       title: 'أساسيات العدّاد (Abacus Foundation)',
-      description: 'تعليم الطفل أساسيات استخدام العداد كأداة بصرية لفهم الأرقام والعمليات الحسابية.',
+      description: 'تعليم الطالب أساسيات استخدام العداد كأداة بصرية لفهم الأرقام والعمليات الحسابية.',
       goals: ['التعرف على الأرقام', 'استخدام العداد', 'الجمع والطرح البسيط'],
       outcomes: ['فهم بصري للأرقام', 'إجراء عمليات حسابية بسيطة'],
       duration: '3 شهور',
     },
     {
-      number: '02',
-      tone: 'two',
+      label: 'المستوى الثاني',
       title: 'الانتقال إلى التخيل',
-      description: 'تحويل استخدام العداد إلى صورة ذهنية داخل عقل الطفل بدون أدوات فعلية.',
+      description: 'تحويل استخدام العداد إلى صورة ذهنية داخل عقل الطالب بدون أدوات فعلية.',
       goals: ['تدريب الذاكرة البصرية', 'تصور العداد ذهنياً', 'تنفيذ عمليات أسرع'],
       outcomes: ['حساب ذهني بسيط بدون أدوات', 'تحسين التركيز العقلي'],
       duration: '3 شهور',
     },
     {
-      number: '03',
-      tone: 'three',
+      label: 'المستوى الثالث',
       title: 'السرعة الذهنية',
       description: 'تطوير سرعة الأداء في العمليات الحسابية باستخدام العقل فقط.',
       goals: ['تسريع العمليات الحسابية', 'الجمع والطرح والضرب السريع', 'تقليل الاعتماد على الورق'],
@@ -51,8 +47,7 @@ const LEVELS: Record<'ar' | 'en', Level[]> = {
       duration: '3 شهور',
     },
     {
-      number: '04',
-      tone: 'four',
+      label: 'المستوى الرابع',
       title: 'الاحتراف الذهني',
       description: 'مرحلة متقدمة لتطوير مهارات الحساب الذهني الاحترافي وحل المسائل المعقدة بسرعة عالية جدًا.',
       goals: ['حل مسائل مركبة بسرعة', 'تطوير التفكير المنطقي', 'الوصول لسرعة ذهنية عالية جدًا'],
@@ -62,26 +57,23 @@ const LEVELS: Record<'ar' | 'en', Level[]> = {
   ],
   en: [
     {
-      number: '01',
-      tone: 'one',
+      label: 'Level One',
       title: 'Abacus Foundation',
-      description: 'Teaching the child the basics of using the abacus as a visual tool for understanding numbers and arithmetic operations.',
+      description: 'Teaching the student the basics of using the abacus as a visual tool for understanding numbers and arithmetic operations.',
       goals: ['Recognising numbers', 'Using the abacus', 'Simple addition and subtraction'],
       outcomes: ['Visual understanding of numbers', 'Carrying out simple calculations'],
       duration: '3 months',
     },
     {
-      number: '02',
-      tone: 'two',
+      label: 'Level Two',
       title: 'Moving to mental imagery',
-      description: 'Turning the use of the abacus into a mental picture inside the child’s mind, without any physical tool.',
+      description: 'Turning the use of the abacus into a mental picture inside the student’s mind, without any physical tool.',
       goals: ['Training visual memory', 'Visualising the abacus mentally', 'Performing operations faster'],
       outcomes: ['Simple mental calculation without tools', 'Improved mental focus'],
       duration: '3 months',
     },
     {
-      number: '03',
-      tone: 'three',
+      label: 'Level Three',
       title: 'Mental speed',
       description: 'Developing the speed of arithmetic performance using the mind alone.',
       goals: ['Speeding up arithmetic operations', 'Fast addition, subtraction and multiplication', 'Reducing reliance on paper'],
@@ -89,8 +81,7 @@ const LEVELS: Record<'ar' | 'en', Level[]> = {
       duration: '3 months',
     },
     {
-      number: '04',
-      tone: 'four',
+      label: 'Level Four',
       title: 'Mental mastery',
       description: 'An advanced stage developing professional mental arithmetic skills and solving complex problems at very high speed.',
       goals: ['Solving compound problems quickly', 'Developing logical thinking', 'Reaching very high mental speed'],
@@ -101,8 +92,8 @@ const LEVELS: Record<'ar' | 'en', Level[]> = {
 };
 
 const OVERVIEW = {
-  ar: 'برنامج تدريبي ممتد لمدة عام كامل يهدف إلى تطوير مهارات الحساب الذهني لدى الأطفال باستخدام أساليب علمية متدرجة تبدأ من استخدام العداد (Abacus) وصولًا إلى التخيل الذهني والحساب السريع المتقدم، مما يعزز التركيز، سرعة البديهة، والقدرات العقلية.',
-  en: 'A full-year training program designed to develop children’s mental arithmetic skills through progressive scientific methods, starting with the abacus and moving to mental imagery and advanced rapid calculation, strengthening focus, quick reflexes, and mental ability.',
+  ar: 'برنامج تدريبي ممتد لمدة عام كامل يهدف إلى تطوير مهارات الحساب الذهني لدى الطلاب باستخدام أساليب علمية متدرجة تبدأ من استخدام العداد (Abacus) وصولًا إلى التخيل الذهني والحساب السريع المتقدم، مما يعزز التركيز، سرعة البديهة، والقدرات العقلية.',
+  en: 'A full-year training program designed to develop students’ mental arithmetic skills through progressive scientific methods, starting with the abacus and moving to mental imagery and advanced rapid calculation, strengthening focus, quick reflexes, and mental ability.',
 };
 
 const GOALS: Record<'ar' | 'en', string[]> = {
@@ -110,7 +101,7 @@ const GOALS: Record<'ar' | 'en', string[]> = {
     'تنمية مهارات الحساب الذهني السريع',
     'تعزيز التركيز والانتباه العقلي',
     'تطوير سرعة معالجة المعلومات',
-    'بناء أساس رياضي قوي للأطفال',
+    'بناء أساس رياضي قوي للطلاب',
     'تدريب الدماغ على التخيل الحسابي',
     'رفع مستوى الثقة في حل المسائل',
   ],
@@ -118,7 +109,7 @@ const GOALS: Record<'ar' | 'en', string[]> = {
     'Developing fast mental arithmetic skills',
     'Strengthening focus and mental attention',
     'Developing information processing speed',
-    'Building a strong mathematical foundation for children',
+    'Building a strong mathematical foundation for students',
     'Training the brain in mental calculation and visualisation',
     'Raising confidence in solving problems',
   ],
@@ -181,11 +172,11 @@ export function TechnoMathContent({
 
         <div className="tm-levels wrap">
           {levels.map((level) => (
-            <article className={`tm-level tm-level-${level.tone}`} key={level.number}>
+            <article className="tm-level" key={level.label}>
               <header className="tm-level-head">
-                <span className="tm-level-badge" aria-hidden="true">
-                  {level.number}
-                </span>
+                <p className="eyebrow eyebrow-blue">
+                  <span /> {level.label}
+                </p>
                 <h3>{level.title}</h3>
                 <span className="tm-level-duration">
                   {isAr ? 'المدة' : 'Duration'}: {level.duration}

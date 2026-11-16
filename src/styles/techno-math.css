@@ -93,19 +93,6 @@
   gap: 10px;
 }
 
-/* Same shape, size and colours as .program-mark. */
-.tm-level-badge {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #eff2ff;
-  color: var(--blue);
-  font-size: 13px;
-  font-weight: 800;
-}
-
 .tm-level-head h3 {
   margin: 0;
   font: 700 clamp(19px, 2vw, 23px)/1.3 var(--font-display);
