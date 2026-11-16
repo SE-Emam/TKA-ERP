@@ -25,21 +25,21 @@ if (!fs.existsSync(source)) {
 const dataUri = `data:image/jpeg;base64,${fs.readFileSync(source).toString('base64')}`;
 
 /**
- * Square frame for the desktop and tablet tile.
+ * Portrait canvas for the desktop and tablet tile.
  *
- * A square crop of a 3:4 portrait leaves the head hard against the top edge:
- * the photograph only carries 38 px of white above the head at tile scale, so
- * any frame touches it. The photograph is therefore set at 68% of the frame
- * width and aligned to the bottom of a white canvas, which leaves a clear
- * white band above the head and keeps the border off the subject.
+ * The photograph is no longer cut square. It sits at the full width of a
+ * 1000x1400 canvas, aligned to the bottom, which leaves a clear white band
+ * above the head (67 px of canvas plus the photograph's own margin). The CSS
+ * then dissolves the lower part of the canvas into the card, so the suit fades
+ * out instead of ending on a hard edge.
  */
-async function framedTile(browser, size, widthRatio) {
-  const page = await browser.newPage({ viewport: { width: size, height: size } });
-  const photoWidth = Math.round(size * widthRatio);
+async function framedTile(browser, width, height) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  const photoWidth = width;
   await page.setContent(
     `<html><body style="margin:0;background:#fff">
-       <div style="width:${size}px;height:${size}px;overflow:hidden;background:#fff;display:flex;flex-direction:column;justify-content:flex-end">
-         <img src="${dataUri}" style="width:${photoWidth}px;height:auto;display:block;margin-left:${Math.round((size - photoWidth) / 2)}px">
+       <div style="width:${width}px;height:${height}px;overflow:hidden;background:#fff;display:flex;flex-direction:column;justify-content:flex-end">
+         <img src="${dataUri}" style="width:${photoWidth}px;height:auto;display:block">
        </div>
      </body></html>`,
   );
@@ -62,7 +62,7 @@ async function crop(browser, size, objectPosition) {
 }
 
 const browser = await chromium.launch({ headless: true });
-const tile = await framedTile(browser, 1200, 0.68);
+const tile = await framedTile(browser, 1000, 1400);
 const avatar = await crop(browser, 256, '50% 16%');
 await browser.close();
 
