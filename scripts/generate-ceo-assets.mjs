@@ -38,7 +38,9 @@ async function crop(browser, size, objectPosition) {
 }
 
 const browser = await chromium.launch({ headless: true });
-const tile = await crop(browser, 1200, '50% 6%');
+// Top anchored: the square crop must keep the white space above the head, so
+// the blue frame never covers it.
+const tile = await crop(browser, 1200, '50% 0%');
 const avatar = await crop(browser, 256, '50% 16%');
 await browser.close();
 

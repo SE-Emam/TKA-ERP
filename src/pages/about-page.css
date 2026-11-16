@@ -231,7 +231,9 @@
 /* The founder's photograph fills the tile on a white background inside a
    thick brand-blue frame. No overlay text, no scrim: the picture alone. */
 .about-ceo-portrait.has-portrait {
-  padding: 0;
+  /* A white mat inside the frame keeps the blue border clear of the
+     photograph, whatever the crop does. */
+  padding: 10px;
   background-color: #fff;
   background-image: var(--ceo-image);
   background-size: cover;
