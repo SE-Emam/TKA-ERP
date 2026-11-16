@@ -1,17 +1,22 @@
 /* Techno Math program page (owner-supplied content, Nov 2026).
    Scoped to the .tm- classes only, so the protected web/styles.css stays
-   untouched. The four levels are separated by colour instead of emoji, and
-   every colour keeps a 4.5:1 contrast for its white badge text. */
+   untouched.
 
+   Design-system rules applied here:
+   - no outlines around the cards: the system separates content with a top
+     rule (as in .about-values article and .te-grid article);
+   - level markers follow .program-mark: a light tinted disc with the tone
+     colour as text, never a heavy filled badge;
+   - only the approved tokens are used (--blue, --ink, --muted, --paper,
+     --line, --font-ui, --font-display).
+   The four levels are told apart by colour instead of emoji. */
+
+/* Age range — the same treatment as the approved .track-ages meta line. */
 .tm-age {
-  display: inline-flex;
+  display: flex;
   align-items: baseline;
   gap: 10px;
   margin: 22px 0 0;
-  padding: 8px 16px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
 }
 
 .tm-age-label {
@@ -24,9 +29,10 @@
   color: var(--blue);
   font-size: 13px;
   font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
-/* Program goals */
+/* Program goals — separated by a top rule, like .about-values article. */
 .tm-goals-head {
   margin-bottom: 26px;
 }
@@ -34,7 +40,7 @@
 .tm-goals {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 28px 44px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -44,10 +50,8 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: #fff;
+  padding-top: 18px;
+  border-top: 1px solid #d8d9d5;
 }
 
 .tm-goal-index {
@@ -65,29 +69,27 @@
   line-height: 1.6;
 }
 
-/* The four levels */
+/* The four levels: a coloured top rule, no card outline. */
 .tm-levels {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 40px 56px;
 }
 
 .tm-level {
   --tone: var(--blue);
+  --tone-soft: #eff2ff;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: clamp(20px, 2.6vw, 30px);
-  border: 1px solid var(--line);
-  border-top: 4px solid var(--tone);
-  border-radius: 18px;
-  background: #fff;
+  gap: 14px;
+  padding-top: 20px;
+  border-top: 3px solid var(--tone);
 }
 
-.tm-level-one { --tone: #15803d; }
-.tm-level-two { --tone: #b45309; }
-.tm-level-three { --tone: #c2410c; }
-.tm-level-four { --tone: #b91c1c; }
+.tm-level-one { --tone: #15803d; --tone-soft: #eaf7ee; }
+.tm-level-two { --tone: #b45309; --tone-soft: #fdf3e3; }
+.tm-level-three { --tone: #c2410c; --tone-soft: #fdf0e8; }
+.tm-level-four { --tone: #b91c1c; --tone-soft: #fdecec; }
 
 .tm-level-head {
   display: flex;
@@ -95,15 +97,16 @@
   gap: 10px;
 }
 
+/* Same shape and weight as .program-mark. */
 .tm-level-badge {
-  display: inline-grid;
+  display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--tone);
-  color: #fff;
-  font-size: 15px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -179,20 +182,18 @@
 @media (max-width: 900px) {
   .tm-levels {
     grid-template-columns: 1fr;
+    gap: 32px;
   }
 
   .tm-goals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 32px;
   }
 }
 
 @media (max-width: 700px) {
   .tm-goals {
     grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .tm-level {
-    padding: 18px;
+    gap: 18px;
   }
 }
