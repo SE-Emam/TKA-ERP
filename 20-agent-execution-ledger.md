@@ -2696,3 +2696,25 @@
 - Run the revoke script for the legacy certificate lookup.
 - Supply the copy for the three remaining programs.
 - Point tka-egypt.com at the deployment.
+
+### [26-WP-CEO-PORTRAIT-AND-LOGIN-HUMANIZATION] — founder photograph published on the about page; sign-in failure now readable
+**RESULT**
+- The owner supplied the founder's photograph (ceo.jpg, 1875x2500), moved to web/assets/ceo-portrait.jpg as the source of truth. scripts/generate-ceo-assets.mjs produces two WebP derivatives: ceo-portrait.webp (1200x1200 tile, desktop and tablet) and ceo-avatar.webp (256x256 circle, phone). Both are under 7 KB because the backdrop is flat white.
+- The about page now shows the photograph: the tile fills with the brand mark and the year over a blue scrim so both stay legible, and the initials remain as the fallback. The phone circle shows the same crop with the yellow ring.
+- Sign-in defect found while the owner reviewed the login: supabase.auth.signInWithPassword throws on a network failure, the rejection skipped the error handling, and the visitor saw the raw English string "Failed to fetch" while the submit button stayed disabled. AuthProvider now converts a thrown failure into a normal error result and LoginPage humanizes every message.
+- scripts/point-supabase-project.sh points the application at a project reference and warns when the host does not resolve.
+**ROOT CAUSE OF THE LOGIN FAILURE (not the accounts)**
+- kkxqomcxiwbtswltcsdw.supabase.co returns NXDOMAIN on 1.1.1.1 and 8.8.8.8 while supabase.co resolves normally. The request fails before it leaves the browser: the network panel shows the auth token request as failed with "Failed to fetch". The five test accounts and the shared password are therefore not the problem; the backend host is gone (project deleted, renamed or deactivated).
+- Verified after the fix: the login screen shows "تعذر الاتصال بالخادم، يرجى التحقق من اتصال الإنترنت والمحاولة لاحقاً." in Arabic and "Could not connect to the server..." in English, and the submit button is enabled again.
+**CHANGES**
+1. web/assets/ceo-portrait.jpg (new source), ceo-portrait.webp, ceo-avatar.webp (new).
+2. src/pages/AboutPage.tsx (portrait and avatar), src/pages/about-page.css (tile scrim, circle crop).
+3. src/features/auth/AuthProvider.tsx and src/features/auth/LoginPage.tsx (error handling and humanization).
+4. scripts/generate-ceo-assets.mjs, scripts/point-supabase-project.sh (new).
+5. 17-visual-baseline.sha256: three new asset entries (42/42 verified).
+**VALIDATION**
+1. typecheck 0 errors; test:unit 8/8; verify:build pass; e2e public 59/59 against the production preview; local DB 8 PASS; baseline 42/42.
+2. Live check of the portrait at three breakpoints (desktop, tablet, phone): the tile background resolves to the hashed WebP, the avatar image is present, no console errors.
+3. Live check of the sign-in failure in both languages.
+**OWNER ACTION**
+- Restore or repoint the Supabase project, then: sh scripts/point-supabase-project.sh <ref> [anon-key] and re-run npm run test:rls.
