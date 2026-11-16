@@ -14,6 +14,7 @@ import { useLocale } from '../i18n/locale';
 import { useAuth } from '../features/auth/AuthProvider';
 import { supabase, isSupabaseConfigured } from '../lib/supabase/client';
 import { StatusPanel } from '../components/shared/StatusPanel';
+import { TechnoMathContent } from '../features/programs/TechnoMathContent';
 import '../pages/admissions-form.css';
 import '../../web/tech-english.css';
 import { humanizeErrorMessage } from '../lib/errors';
@@ -197,6 +198,11 @@ export function HomePage() {
                 <span /> {locale === 'ar' ? 'مسار تعليمي' : 'LEARNING PATHWAY'}
               </p>
               <h2>{program.title[locale]}</h2>
+              {program.id === 'techno-math' && (
+                <p className="track-ages">
+                  {locale === 'ar' ? 'من 8 سنوات إلى 15 سنة' : 'Ages 8 to 15'}
+                </p>
+              )}
               <p>{program.summary[locale]}</p>
               <Link className="inline-link" to={href(`/${program.id}`)}>
                 {locale === 'ar' ? 'استكشف هذا البرنامج' : 'Explore this program'} <span aria-hidden="true">→</span>
@@ -1081,6 +1087,7 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
   const program = programs.find((p) => p.id === programId) || programs[0];
   const isTechMakers = program.id === 'tech-makers';
   const isTechEnglish = program.id === 'tech-english';
+  const isTechnoMath = program.id === 'techno-math';
   const heroImage = isTechEnglish ? techEnglishHero : heroTka;
 
   useEffect(() => {
@@ -1098,10 +1105,18 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
             ? locale === 'ar'
               ? 'رحلة الإنجليزية التقنية (Tech English Journey)'
               : program.title[locale]
-            : program.title[locale]
+            : isTechnoMath
+              ? locale === 'ar'
+                ? 'برنامج الحساب الذهني – تكنو ماث (Techno Math)'
+                : 'Mental Arithmetic Program – Techno Math'
+              : program.title[locale]
         }
         copy={
-          isTechMakers
+          isTechnoMath
+            ? locale === 'ar'
+              ? 'برنامج تدريبي ممتد لمدة عام كامل — 4 مستويات، 3 شهور لكل مستوى.'
+              : 'A full-year training program — 4 levels, 3 months each.'
+            : isTechMakers
             ? locale === 'ar'
               ? 'نبني جيلًا يفهم التكنولوجيا، ويفكّر منطقيًا، ويستخدم الذكاء الاصطناعي بوعي وإبداع.'
               : 'We build a generation that understands technology, thinks logically, and uses AI with awareness and creativity.'
@@ -1117,7 +1132,9 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
         }}
       />
 
-      {isTechMakers ? (
+      {isTechnoMath ? (
+        <TechnoMathContent locale={locale} href={href} />
+      ) : isTechMakers ? (
         <TechMakersContent locale={locale} href={href} />
       ) : isTechEnglish ? (
         <TechEnglishContent locale={locale} href={href} />

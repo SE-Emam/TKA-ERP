@@ -2734,3 +2734,19 @@
 3. Run: sh scripts/point-supabase-project.sh <ref> <anon-key> && sh scripts/bootstrap-supabase-project.sh
 **VALIDATION**
 - typecheck 0 errors; test:unit 8/8; the RLS matrix now prints its target from the environment; the verifier exits 1 with "the project host is unreachable" instead of a traceback.
+
+### [26-WP-TECHNO-MATH-PAGE] — Techno Math program page published from the owner's own text
+**RESULT**
+- Owner supplied the Techno Math copy (Nov 17, 2026). It is published verbatim on /ar/techno-math and /en/techno-math: the full title "برنامج الحساب الذهني – تكنو ماث (Techno Math)", the age range "من 8 سنوات إلى 15 سنة", the program description, the six program goals, the four training levels with their descriptions, goals, outcomes and the 3-month duration each, and the total duration "12 شهر (عام كامل)".
+- The four levels are distinguished by the colour of their badge (green, amber, orange, red) instead of emoji; every badge keeps a 4.5:1 contrast for its white text.
+- The English column is a faithful translation of the same sentences, not additional marketing copy.
+- The programs listing card carries the age range line for this program.
+**CHANGES**
+1. src/features/programs/TechnoMathContent.tsx (new): the program page.
+2. src/styles/techno-math.css (new): feature-scoped styling, the protected web/styles.css untouched.
+3. src/app/publicPages.tsx: routes the techno-math program id to the new page, the full owner title in the hero, and the age line on the listing card.
+**VALIDATION**
+1. Live check of both locales: one h1, 4 level cards, 6 goal items, 4 duration badges reading "المدة: 3 شهور", the total duration present, no emoji in the rendered text, no page errors.
+2. typecheck 0 errors; verify:build pass (entry bundle 161 KB); e2e public 59/59; baseline 39/39 plus the three founder-photograph entries (42 entries); Unicode scan clean.
+**REMAINING (wave 2)**
+- The copy for Digitalization and Free Courses is still outstanding; the owner decides the wording.
