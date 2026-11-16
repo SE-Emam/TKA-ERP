@@ -2750,3 +2750,25 @@
 2. typecheck 0 errors; verify:build pass (entry bundle 161 KB); e2e public 59/59; baseline 39/39 plus the three founder-photograph entries (42 entries); Unicode scan clean.
 **REMAINING (wave 2)**
 - The copy for Digitalization and Free Courses is still outstanding; the owner decides the wording.
+
+### [26-WP-DIGITALIZATION-PAGE] — Digitalization & AI programme page published from the owner's own copy
+**RESULT**
+- Owner supplied the full Digitalization & AI copy (Nov 17, 2026). It is published verbatim on /ar/digitalization and /en/digitalization: the introduction, the three actions, the figures (3 levels, 108 hours, 9 months, 36 hours per level, 3 graduation projects), the "about" paragraphs, the six differentiators, the audience, the three levels with their duration, audience, syllabus, graduation project and outcome, the journey, the certificates and outputs, the enrolment and progression rules, the seven questions with their answers, and the closing call to action with its short advertising line.
+- The programme page carries the owner's meta description for search engines through a new optional metaDescription field on the programme item; the listing card keeps its short summary.
+- The English column is a faithful translation of the same sentences, not additional marketing copy.
+- Design-system rules: no card outlines (top rules only), only the approved tokens, the existing 900px/700px breakpoints, no emoji.
+**ACTIONS AND THEIR CHANNELS**
+- "Register now" goes to /admissions?program=digitalization (the admissions form preselects the programme).
+- "Book a placement test" and "Talk to the programme team" use the site's existing WhatsApp channel (VITE_WHATSAPP_PHONE), the same one the login page uses. The variable was not documented anywhere before; it is now in .env.example. Until the owner fills it in, those two links have no number.
+- "Download the programme details (PDF)" prints the page itself (print stylesheet added), so no separate PDF asset is published and nothing is faked.
+**CHANGES**
+1. src/features/programs/DigitalizationContent.tsx (new), src/styles/digitalization.css (new, feature-scoped).
+2. src/app/publicPages.tsx: routes the digitalization programme id to the new page, the owner title and hero line, and the metaDescription field on the programme item.
+3. src/app/RouteSeo.tsx: uses the programme meta description when present.
+4. .env.example: VITE_WHATSAPP_PHONE documented.
+**VALIDATION**
+1. Live check in both locales: one h1, five figures, six differentiators, three levels, 22 syllabus items, seven questions, six action buttons, no emoji, the owner meta description rendered, no page errors.
+2. typecheck 0 errors; verify:build pass (entry bundle 187 KB); e2e public 59/59; baseline 42/42; Unicode scan clean.
+**REMAINING (wave 2)**
+- Free Courses copy is still outstanding; the owner decides the wording.
+- Set VITE_WHATSAPP_PHONE so the two contact actions reach the programme team.

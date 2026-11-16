@@ -21,7 +21,10 @@ export function RouteSeo() {
       path,
       locale,
       program: program
-        ? { title: program.title[locale], summary: program.summary[locale] }
+        ? {
+            title: program.title[locale],
+            summary: (program.metaDescription ?? program.summary)[locale],
+          }
         : undefined,
     });
   }, [appPath, locale]);

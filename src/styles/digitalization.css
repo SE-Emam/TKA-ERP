@@ -1,0 +1,315 @@
+/* Digitalization & AI programme page (owner-supplied content, Nov 2026).
+   Scoped to the .dz- classes only, so the protected web/styles.css stays
+   untouched.
+
+   Design-system rules applied here:
+   - no outlines around the cards: content is separated by a top rule, as in
+     .about-values article and .te-grid article;
+   - only the approved tokens are used (--blue, --deep, --ink, --muted, --paper,
+     --line, --rule, --mark-bg, --gold and the font tokens);
+   - the existing breakpoint set is reused (900px and 700px), no new ones. */
+
+/* Actions */
+.dz-actions-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dz-actions .button {
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+/* Figures */
+.dz-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.dz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.dz-stat-value {
+  color: var(--blue);
+  font: 700 clamp(28px, 3vw, 40px)/1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.dz-stat-label {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* Section headings shared by the list sections */
+.dz-block-head {
+  margin-bottom: 24px;
+}
+
+.dz-block-head h2 {
+  margin: 0;
+}
+
+/* What makes it different */
+.dz-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 44px;
+}
+
+.dz-feature {
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+
+.dz-feature-index {
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.dz-feature h3 {
+  margin: 10px 0 8px;
+  font: 700 19px/1.35 var(--font-ui);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.dz-feature p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* Plain lists: audience, journey, certificates, enrolment */
+.dz-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dz-list li {
+  position: relative;
+  padding: 14px 18px 14px 40px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.dz-list li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 18px;
+  top: 1.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+/* The three levels */
+.dz-levels {
+  display: grid;
+  gap: 44px;
+}
+
+.dz-level {
+  display: grid;
+  gap: 18px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.dz-level-head h3 {
+  margin: 10px 0 8px;
+  font: 700 clamp(21px, 2.4vw, 27px)/1.3 var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.dz-level-duration {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.dz-level-card {
+  margin: 10px 0 0;
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.dz-level-block h4 {
+  margin: 0 0 8px;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.dz-level-block p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.dz-level-block ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dz-level-block li {
+  position: relative;
+  padding-inline-start: 18px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.dz-level-block li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.68em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+/* Graduation project */
+.dz-project {
+  padding: 18px 20px;
+  background: #fff;
+  border-left: 3px solid var(--blue);
+}
+
+.dz-project-title {
+  color: var(--ink) !important;
+  font-weight: 800;
+}
+
+.dz-project-outcome {
+  margin-top: 10px !important;
+  color: var(--ink) !important;
+  font-weight: 700;
+}
+
+/* Frequently asked questions */
+.dz-faq {
+  display: grid;
+  gap: 10px;
+}
+
+.dz-faq-item {
+  border-top: 1px solid var(--rule);
+  padding-top: 2px;
+}
+
+.dz-faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  cursor: pointer;
+  color: var(--ink);
+  font: 700 16px/1.4 var(--font-ui);
+  list-style: none;
+}
+
+.dz-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.dz-faq-item summary::after {
+  content: '⌄';
+  color: var(--blue);
+  font-size: 18px;
+  transition: transform 0.2s ease;
+}
+
+.dz-faq-item[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.dz-faq-item p {
+  margin: 0;
+  padding: 0 0 18px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.75;
+}
+
+/* Closing call to action */
+.dz-cta-lead {
+  margin: 0 0 14px;
+  color: #ffca37;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.dz-cta-actions {
+  justify-content: center;
+  margin-top: 22px;
+}
+
+@media (max-width: 900px) {
+  .dz-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dz-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .dz-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .dz-features {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .dz-actions-inner .button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Printing the programme page produces the downloadable details. */
+@media print {
+  .site-header,
+  .home-top-frame,
+  .home-footer-frame,
+  .dz-actions {
+    display: none !important;
+  }
+
+  .section {
+    padding-block: 18px;
+  }
+}

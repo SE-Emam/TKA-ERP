@@ -15,6 +15,7 @@ import { useAuth } from '../features/auth/AuthProvider';
 import { supabase, isSupabaseConfigured } from '../lib/supabase/client';
 import { StatusPanel } from '../components/shared/StatusPanel';
 import { TechnoMathContent } from '../features/programs/TechnoMathContent';
+import { DigitalizationContent } from '../features/programs/DigitalizationContent';
 import '../pages/admissions-form.css';
 import '../../web/tech-english.css';
 import { humanizeErrorMessage } from '../lib/errors';
@@ -23,6 +24,8 @@ export interface ProgramItem {
   id: string;
   title: { ar: string; en: string };
   summary: { ar: string; en: string };
+  /** Search-engine description for the programme page; falls back to the summary. */
+  metaDescription?: { ar: string; en: string };
   mark: string;
 }
 
@@ -60,6 +63,10 @@ export const programs: ProgramItem[] = [
     summary: {
       ar: 'اكتشف الأدوات الرقمية الحديثة والمهارات التطبيقية لعالم متسارع التغير.',
       en: 'Explore digital tools and practical skills for a changing world.',
+    },
+    metaDescription: {
+      ar: 'برنامج التحول الرقمي والذكاء الاصطناعي للخريجين: ثلاثة مستويات، 108 ساعة على 9 أشهر، من ICDL وأساسيات الذكاء الاصطناعي إلى الأتمتة ووكلاء AI في الإدارة والحسابات، بمشروع تخرّج لكل مستوى.',
+      en: 'A digital transformation and artificial intelligence programme for graduates: three levels, 108 hours over nine months, from ICDL and AI basics to automation and AI agents in administration and accounting, with a graduation project in every level.',
     },
     mark: 'DX',
   },
@@ -1088,6 +1095,7 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
   const isTechMakers = program.id === 'tech-makers';
   const isTechEnglish = program.id === 'tech-english';
   const isTechnoMath = program.id === 'techno-math';
+  const isDigitalization = program.id === 'digitalization';
   const heroImage = isTechEnglish ? techEnglishHero : heroTka;
 
   useEffect(() => {
@@ -1109,10 +1117,18 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
               ? locale === 'ar'
                 ? 'برنامج الحساب الذهني – تكنو ماث (Techno Math)'
                 : 'Mental Arithmetic Program – Techno Math'
-              : program.title[locale]
+              : isDigitalization
+                ? locale === 'ar'
+                  ? 'برنامج التحول الرقمي والذكاء الاصطناعي'
+                  : 'Digitalization & Artificial Intelligence Program'
+                : program.title[locale]
         }
         copy={
-          isTechnoMath
+          isDigitalization
+            ? locale === 'ar'
+              ? 'مسار تدريبي عملي من ثلاثة مستويات — 108 ساعة على 9 أشهر، بمشروع تخرّج في كل مستوى.'
+              : 'A practical three-level training path — 108 hours over 9 months, with a graduation project in every level.'
+            : isTechnoMath
             ? locale === 'ar'
               ? 'برنامج تدريبي ممتد لمدة عام كامل — 4 مستويات، 3 شهور لكل مستوى.'
               : 'A full-year training program — 4 levels, 3 months each.'
@@ -1132,7 +1148,9 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
         }}
       />
 
-      {isTechnoMath ? (
+      {isDigitalization ? (
+        <DigitalizationContent locale={locale} href={href} />
+      ) : isTechnoMath ? (
         <TechnoMathContent locale={locale} href={href} />
       ) : isTechMakers ? (
         <TechMakersContent locale={locale} href={href} />
