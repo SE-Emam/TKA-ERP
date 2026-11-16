@@ -203,7 +203,7 @@
 /* --- CEO / Founder card --- */
 .about-ceo-card {
   display: grid;
-  grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+  grid-template-columns: minmax(184px, 224px) minmax(0, 1fr);
   gap: clamp(24px, 4vw, 44px);
   margin-top: 0;
   padding: clamp(20px, 3vw, 32px);
@@ -233,12 +233,12 @@
 .about-ceo-portrait.has-portrait {
   /* A white mat inside the frame keeps the blue border clear of the
      photograph, whatever the crop does. */
-  padding: 10px;
+  padding: 6px;
   background-color: #fff;
   background-image: var(--ceo-image);
   background-size: cover;
   background-position: center top;
-  border: 12px solid var(--blue);
+  border: 5px solid var(--blue);
 }
 
 .about-ceo-portrait.has-portrait .about-ceo-mark,
@@ -373,7 +373,7 @@
   }
 
   .about-ceo-card {
-    grid-template-columns: minmax(190px, 240px) minmax(0, 1fr);
+    grid-template-columns: minmax(152px, 192px) minmax(0, 1fr);
     gap: 24px;
   }
 
