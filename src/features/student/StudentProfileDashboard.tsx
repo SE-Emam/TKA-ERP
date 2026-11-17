@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { supabase } from '../../lib/supabase/client';
+import { devPreviewRole } from '../../lib/devPreview';
 import {
   translateEnrollmentStatus,
   translateAttendanceStatus,
@@ -154,11 +155,110 @@ export function StudentProfileDashboard() {
   // Live-join confirmation toast (kept: opening a real Jitsi room is outward action)
   const [liveJoinedMessage, setLiveJoinedMessage] = useState<string | null>(null);
 
+  /**
+   * Development preview dataset (synthetic, labelled on screen). It only runs
+   * in a DEV build behind ?preview=student (src/lib/devPreview.ts) and fills
+   * the same state hooks the live loader uses, so the page can be styled and
+   * reviewed without a backend. None of these values reach any store.
+   */
+  function applyDevPreviewStudentData() {
+    setProfileName(isAr ? 'طالب معاينة (تجريبي)' : 'Preview Student (Synthetic)');
+    setGroupCode('GRP-DEV-01');
+    setLevelName(isAr ? 'المستوى الأول' : 'Level One');
+    setTrackTitle(isAr ? 'تكنو ماث (تجريبي)' : 'Techno Math (Synthetic)');
+    setStartedAt(new Date().toISOString());
+    setFinancialHold({ active: false });
+    setCourses([
+      {
+        id: 'dev-course-1',
+        title: isAr ? 'مقرر تجريبي: أساسيات البرمجة' : 'Synthetic course: programming basics',
+        programTitle: isAr ? 'تكنو ماث (تجريبي)' : 'Techno Math (Synthetic)',
+        mode: 'onsite',
+        rawStatus: 'active',
+        startedAt: new Date().toISOString(),
+      },
+      {
+        id: 'dev-course-2',
+        title: isAr ? 'مقرر تجريبي: الروبوت التربوي' : 'Synthetic course: educational robotics',
+        programTitle: isAr ? 'تكنو ماث (تجريبي)' : 'Techno Math (Synthetic)',
+        mode: 'onsite',
+        rawStatus: 'active',
+        startedAt: new Date().toISOString(),
+      },
+    ]);
+    setLectures([
+      {
+        id: 'dev-lecture-1',
+        num: 4,
+        title: isAr ? 'محاضرة تجريبية: الدرس الرابع' : 'Synthetic lecture: lesson four',
+        groupCode: 'GRP-DEV-01',
+        dateStr: new Date().toISOString().slice(0, 10),
+        timeStr: '16:00',
+        attendanceStatus: 'upcoming',
+        lessonStatus: 'live',
+        meetingUrl: null,
+      },
+      {
+        id: 'dev-lecture-2',
+        num: 3,
+        title: isAr ? 'محاضرة تجريبية: الدرس الثالث' : 'Synthetic lecture: lesson three',
+        groupCode: 'GRP-DEV-01',
+        dateStr: new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10),
+        timeStr: '16:00',
+        attendanceStatus: 'present',
+        lessonStatus: 'ended',
+        meetingUrl: null,
+      },
+      {
+        id: 'dev-lecture-3',
+        num: 2,
+        title: isAr ? 'محاضرة تجريبية: الدرس الثاني' : 'Synthetic lecture: lesson two',
+        groupCode: 'GRP-DEV-01',
+        dateStr: new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10),
+        timeStr: '16:00',
+        attendanceStatus: 'absent',
+        lessonStatus: 'ended',
+        meetingUrl: null,
+      },
+    ]);
+    setNotifications([
+      {
+        id: 'dev-notif-1',
+        notificationType: 'lesson_scheduled',
+        payload: { message: isAr ? 'إشعار تجريبي: جدولة محاضرة جديدة' : 'Synthetic notification: new lecture scheduled' },
+        deliveryStatus: 'delivered',
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    setStats({
+      coursesCount: 2,
+      assessmentsCount: 5,
+      attendancePresent: 3,
+      labHours: 6,
+    });
+    setCertificateState({
+      status: 'in_progress',
+      passingThreshold: 75,
+      approvedFinalAssessment: false,
+      missingRequirements: isAr
+        ? ['اعتماد التقييم النهائي', 'نسبة الحضور المطلوبة']
+        : ['Final assessment approval', 'Required attendance rate'],
+    });
+    setDataLoading(false);
+  }
+
   useEffect(() => {
     let cancelled = false;
 
     async function loadStudentData() {
       if (!supabase || !user) return;
+
+      // Development preview: fill the clearly-labelled synthetic dataset and
+      // skip the live queries entirely (nothing is sent to any backend).
+      if (devPreviewRole()) {
+        applyDevPreviewStudentData();
+        return;
+      }
 
       try {
         // 1. Profile masthead (display_name only — the only editable-safe column)
@@ -487,6 +587,13 @@ export function StudentProfileDashboard() {
 
   return (
     <div className="student-profile-dashboard role-workspace" dir={dir} lang={locale}>
+      {devPreviewRole() && (
+        <p className="dev-preview-banner" role="status">
+          {isAr
+            ? 'وضع المعاينة للتطوير — البيانات أدناه اصطناعية للعمل على الواجهة فقط، وليست بيانات حقيقية.'
+            : 'Development preview — the data below is synthetic for interface work only, not real.'}
+        </p>
+      )}
       {/* ------------------------------------------------------------------
           1. HERO BANNER: Pure blue .page-banner with student identity
           organized cleanly on the blue background — no eyebrow, no redundant

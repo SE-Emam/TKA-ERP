@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase/client';
+import { devPreviewRole, devPreviewSession } from '../../lib/devPreview';
 
 export type AppRole = 'admin' | 'supervisor' | 'trainer' | 'guardian' | 'student';
 
@@ -82,6 +83,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
+    // Development-only preview (src/lib/devPreview.ts): ?preview=<role> in a
+    // DEV build opens the protected workspace pages for styling and QA work
+    // without a backend. It is inert in production builds and writes nothing.
+    const previewRole = devPreviewRole();
+    if (previewRole) {
+      setSession(devPreviewSession(previewRole) as unknown as Session);
+      setUserRole(previewRole);
+      setLoading(false);
+      return;
+    }
     if (!supabase) {
       setLoading(false);
       return;

@@ -2805,4 +2805,15 @@
 1. typecheck 0 errors; test:unit 8/8; verify:build pass; e2e public 59/59; workspace content 5/5; admissions 20/20; contrast audit 0 failing text nodes across 24 routes; baseline 42/42.
 2. The live matrix still aborts honestly (exit 2) because the hosted backend does not resolve.
 **LIMITS (stated in 34-frontend-qa-review.md)**
-- The live data of the administration console and the workspaces could not be verified: the backend does not resolve and Docker is unavailable, so no local Supabase stack (REST plus Auth) could be started. Their contrast was computed analytically from the same approved tokens; their behaviour is covered by the matrix that runs as soon as the project is back.
+- The live data of the administration console and the workspaces could not be verified: the backend does not resolve and Docker is unavailable, so no local Supabase stack (REST plus Auth) could be started. Their contrast was computed analytically from the same approved tokens; their behaviour is covered by the matrix that runs as soon as the project is back.\n\n### [26-WP-DEV-PREVIEW-SWITCH] — development-only preview switch opens protected workspace pages without a backend
+**RESULT**
+- Added ?preview=<role> (src/lib/devPreview.ts): in a DEV build only (import.meta.env.DEV), AuthProvider provides a synthetic session for the requested role, so the protected pages can be opened and styled while the site is in development. Inert in production builds; writes nothing to any backend; fixed id aaaaaaaa-...0099 that cannot collide with the seeded test accounts.
+- StudentProfileDashboard fills a clearly-labelled synthetic dataset behind it (name, group, courses, lectures, notifications, stats, certificate state) through the same state hooks the live loader uses; the live queries are skipped entirely.
+- Every previewed screen states on it: "وضع المعاينة للتطوير — البيانات اصطناعية للعمل على الواجهة فقط، وليست بيانات حقيقية" (dev-preview-banner, token-only colours).
+- This is a development tool, not authentication and not a role grant: real roles stay in the database.
+**VALIDATION**
+1. typecheck 0 errors; build passes; verify:build passes; unit 8/8; contrast audit 0 failing text nodes across 24 routes.
+2. Live check on the dev server: /ar/student?preview=student renders the full profile (hero, stats, lectures tab with three synthetic rows) with the synthetic-data banner visible and no page errors.
+**LIMITS**
+- The preview works only on the dev server (npm run dev), not on the built preview: the flag is false in production builds by design.
+- /student/profile is a static account-data card page (isLiveBacked: false); the full academic profile lives at /student.
