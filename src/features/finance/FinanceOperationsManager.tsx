@@ -274,7 +274,7 @@ export function FinanceOperationsManager() {
             borderRadius: 8,
             background: alertNotice.kind === 'error' ? '#fdf2f2' : '#f3faf7',
             border: `1px solid ${alertNotice.kind === 'error' ? '#f8b4b4' : '#84e1bc'}`,
-            color: alertNotice.kind === 'error' ? '#9b1c1c' : '#0e9f6e',
+            color: alertNotice.kind === 'error' ? 'var(--danger)' : 'var(--success)',
             fontSize: 13,
             fontWeight: 700,
             display: 'flex',
@@ -304,7 +304,7 @@ export function FinanceOperationsManager() {
           <p>{t('استحقاقات يدوية مسجلة')}</p>
         </article>
         <article className="program-card admin-stat">
-          <span className="admin-stat-value" style={{ color: '#0e9f6e' }}>{paidCount}</span>
+          <span className="admin-stat-value" style={{ color: 'var(--success)' }}>{paidCount}</span>
           <h3>{t('استحقاقات مسددة')}</h3>
           <p>{t('سداد كامل ومقفل عبر سند')}</p>
         </article>
@@ -547,7 +547,7 @@ export function FinanceOperationsManager() {
                                 fontSize: 11,
                                 fontWeight: 700,
                                 background: '#def7ec',
-                                color: '#0e9f6e',
+                                color: 'var(--success)',
                               }}
                             >
                               {locale === 'ar' ? 'تم السداد بالكامل' : 'Paid in Full'}
@@ -574,7 +574,7 @@ export function FinanceOperationsManager() {
                       </td>
                       <td style={{ textAlign: 'center' }}>
                         {isPaid ? (
-                          <span style={{ fontSize: 11, color: '#0e9f6e', fontWeight: 700 }}>
+                          <span style={{ fontSize: 11, color: 'var(--success)', fontWeight: 700 }}>
                             {t('مقفل')}
                           </span>
                         ) : (

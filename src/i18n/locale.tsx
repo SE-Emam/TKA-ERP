@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { setActiveLocale } from './activeLocale';
 import { enDictionary } from './dictionary.en';
 
 export type Locale = 'ar' | 'en';
@@ -71,6 +72,7 @@ export function LocaleProvider({ locale, appPath, children }: LocaleProviderProp
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = dir;
+    setActiveLocale(locale);
   }, [locale, dir]);
 
   const value = useMemo<LocaleContextValue>(() => {

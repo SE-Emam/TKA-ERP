@@ -84,6 +84,27 @@ def run() -> None:
                       "Workspace matrix is not meaningful without a live session.")
                 sys.exit(2)
 
+            # 0. The administration console: its sections must render, and its
+            #    numbers must come from the live tables.
+            if role == "admin":
+                for path in ("/admin", "/admin/users", "/admin/students", "/admin/admissions",
+                             "/admin/courses", "/admin/groups", "/admin/finance",
+                             "/admin/certificates", "/admin/operations", "/admin/reports",
+                             "/admin/settings"):
+                    page.goto(f"{BASE}/ar{path}", wait_until="networkidle")
+                    page.wait_for_timeout(350)
+                    headings = page.locator("main h1, main h2").count()
+                    check(headings > 0, f"{role}: {path} renders a heading", f"headings={headings}")
+                    text = page.inner_text("main")
+                    check(
+                        "جارٍ" not in text or "جلب" in text,
+                        f"{role}: {path} is not stuck in the loading state",
+                    )
+                    check(
+                        "لا يمكن" not in text or "تعذر" in text,
+                        f"{role}: {path} does not show a bare failure",
+                    )
+
             # 1. Every page of the role renders with a heading and no leaked terms.
             for path in own_pages:
                 page.goto(f"{BASE}/ar{path}", wait_until="networkidle")

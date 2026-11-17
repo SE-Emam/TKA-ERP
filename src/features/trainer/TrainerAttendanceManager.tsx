@@ -354,7 +354,7 @@ export function TrainerAttendanceManager() {
             borderRadius: 8,
             background: toastNotice.kind === 'error' ? '#fdf2f2' : '#f3faf7',
             border: `1px solid ${toastNotice.kind === 'error' ? '#f8b4b4' : '#84e1bc'}`,
-            color: toastNotice.kind === 'error' ? '#9b1c1c' : '#0e9f6e',
+            color: toastNotice.kind === 'error' ? 'var(--danger)' : 'var(--success)',
             fontSize: 13,
             fontWeight: 700,
             display: 'flex',
@@ -444,7 +444,7 @@ export function TrainerAttendanceManager() {
                   fontSize: 12,
                   fontWeight: 700,
                   background: '#def7ec',
-                  color: '#0e9f6e',
+                  color: 'var(--success)',
                   border: '1px solid #84e1bc',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -513,9 +513,9 @@ export function TrainerAttendanceManager() {
                                     : '#fef08a',
                               color:
                                 student.status === 'present'
-                                  ? '#0e9f6e'
+                                  ? 'var(--success)'
                                   : student.status === 'absent'
-                                    ? '#9b1c1c'
+                                    ? 'var(--danger)'
                                     : '#854d0e',
                             }}
                           >
@@ -535,7 +535,7 @@ export function TrainerAttendanceManager() {
                                 checked={student.status === 'present'}
                                 onChange={() => updateStudentState(student.student_id, { status: 'present' })}
                               />
-                              <span style={{ color: '#0e9f6e', fontWeight: 600 }}>{t('حاضر')}</span>
+                              <span style={{ color: 'var(--success)', fontWeight: 600 }}>{t('حاضر')}</span>
                             </label>
 
                             <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, cursor: 'pointer' }}>
@@ -546,7 +546,7 @@ export function TrainerAttendanceManager() {
                                 checked={student.status === 'absent'}
                                 onChange={() => updateStudentState(student.student_id, { status: 'absent' })}
                               />
-                              <span style={{ color: '#9b1c1c', fontWeight: 600 }}>{t('غائب')}</span>
+                              <span style={{ color: 'var(--danger)', fontWeight: 600 }}>{t('غائب')}</span>
                             </label>
 
                             <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, cursor: 'pointer' }}>
@@ -557,7 +557,7 @@ export function TrainerAttendanceManager() {
                                 checked={student.status === 'excused'}
                                 onChange={() => updateStudentState(student.student_id, { status: 'excused' })}
                               />
-                              <span style={{ color: '#d97706', fontWeight: 600 }}>{t('معتذر')}</span>
+                              <span style={{ color: 'var(--warn)', fontWeight: 600 }}>{t('معتذر')}</span>
                             </label>
                           </div>
                         )}
@@ -592,7 +592,7 @@ export function TrainerAttendanceManager() {
                           style={{
                             fontSize: 11,
                             fontWeight: 700,
-                            color: student.excuse_count_in_group >= 3 ? '#9b1c1c' : 'var(--muted)',
+                            color: student.excuse_count_in_group >= 3 ? 'var(--danger)' : 'var(--muted)',
                           }}
                         >
                           {student.excuse_count_in_group} / 3 {t('أعذار')}
@@ -600,7 +600,7 @@ export function TrainerAttendanceManager() {
                       </td>
                       <td style={{ textAlign: 'center' }}>
                         {isLocked ? (
-                          <span style={{ fontSize: 11, color: '#0e9f6e', fontWeight: 700 }}>
+                          <span style={{ fontSize: 11, color: 'var(--success)', fontWeight: 700 }}>
                             {t('معتمد')}
                           </span>
                         ) : (
@@ -652,7 +652,7 @@ export function TrainerAttendanceManager() {
               boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
             }}
           >
-            <h3 style={{ margin: '0 0 12px', fontSize: 18, color: '#9b1c1c' }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: 18, color: 'var(--danger)' }}>
               {t('تأكيد اعتماد وقفل حضور المحاضرة')}
             </h3>
             <p style={{ margin: '0 0 14px', fontSize: 13, lineHeight: 1.5, color: 'var(--ink)' }}>
@@ -678,7 +678,7 @@ export function TrainerAttendanceManager() {
                 className="button"
                 onClick={handleConfirmApproveAttendance}
                 disabled={approvingLesson}
-                style={{ background: '#9b1c1c', color: '#fff', border: 'none' }}
+                style={{ background: 'var(--danger)', color: '#fff', border: 'none' }}
               >
                 {approvingLesson ? t('جارٍ الاعتماد والقفل…') : t('تأكيد الاعتماد والقفل النهائي')}
               </button>

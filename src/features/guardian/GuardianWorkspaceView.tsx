@@ -273,7 +273,7 @@ export function GuardianWorkspaceView() {
             </div>
             <div className="supervisor-position-item">
               <p className="supervisor-position-label">{locale === 'ar' ? 'الموقف المالي' : 'Financial Status'}</p>
-              <span className="supervisor-position-value" style={{ color: '#0e9f6e' }}>
+              <span className="supervisor-position-value" style={{ color: 'var(--success)' }}>
                 {locale === 'ar' ? 'سليم' : 'Clear'}
               </span>
               <p className="supervisor-position-note">{locale === 'ar' ? 'لا يوجد حجب مالي' : 'No financial holds'}</p>
@@ -459,7 +459,7 @@ export function GuardianWorkspaceView() {
                       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
                         {locale === 'ar' ? 'حالة الحجب المالي للخدمات الأكاديمية:' : 'Academic Service Hold Status:'}
                       </div>
-                      <div style={{ fontSize: 12, color: '#0e9f6e', fontWeight: 600, marginTop: 4 }}>
+                      <div style={{ fontSize: 12, color: 'var(--success)', fontWeight: 600, marginTop: 4 }}>
                         {locale === 'ar' ? 'الحساب سليم ونشط — لا يوجد أي حجب أو تعليق مالي على الطالب' : 'Account in good standing — no active financial holds'}
                       </div>
                     </div>
@@ -530,7 +530,7 @@ export function GuardianWorkspaceView() {
                           <td><strong>{locale === 'ar' ? 'المحاضرة 03: التحكم بالمحركات' : 'Lesson 03: Motor Control'}</strong></td>
                           <td>Demo Course 001 (DEMO-G1)</td>
                           <td>2026-11-05</td>
-                          <td><span className="supervisor-chip-approved" style={{ background: '#f5f8ff', color: '#0846ed', borderColor: 'rgba(8,70,237,0.2)' }}>{locale === 'ar' ? 'مجدولة قادمة' : 'Scheduled'}</span></td>
+                          <td><span className="supervisor-chip-approved" style={{ background: 'var(--mark-bg)', color: '#0846ed', borderColor: 'rgba(8,70,237,0.2)' }}>{locale === 'ar' ? 'مجدولة قادمة' : 'Scheduled'}</span></td>
                           <td>{locale === 'ar' ? 'الموعد القادم للجلسة' : 'Upcoming session'}</td>
                         </tr>
                       </tbody>
@@ -585,7 +585,7 @@ export function GuardianWorkspaceView() {
                               <div style={{ fontSize: 26, fontWeight: 900, color: a.score >= 75 ? 'var(--blue)' : 'var(--ink)' }}>
                                 {a.score} <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>/ 100</span>
                               </div>
-                              <div style={{ fontSize: 11, fontWeight: 700, color: a.score >= 75 ? '#0e9f6e' : '#e02424' }}>
+                              <div style={{ fontSize: 11, fontWeight: 700, color: a.score >= 75 ? 'var(--success)' : '#e02424' }}>
                                 {a.score >= 75 ? (locale === 'ar' ? 'مستوفٍ لاجتياز المستوى' : 'Qualified') : (locale === 'ar' ? 'يحتاج متابعة' : 'Needs Review')}
                               </div>
                             </div>
@@ -660,7 +660,7 @@ export function GuardianWorkspaceView() {
 
             {excuseSubmitted ? (
               <div style={{ padding: '24px 0', textAlign: 'center' }}>
-                <IconCheckCircle width={48} height={48} style={{ color: '#0e9f6e', margin: '0 auto 12px' }} />
+                <IconCheckCircle width={48} height={48} style={{ color: 'var(--success)', margin: '0 auto 12px' }} />
                 <h4 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px', color: 'var(--ink)' }}>
                   {locale === 'ar' ? 'تم تسجيل وتمرير طلب العذر بنجاح' : 'Excuse Submitted Successfully'}
                 </h4>

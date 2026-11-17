@@ -215,14 +215,14 @@ export function SupervisorOperationsDesk() {
         </div>
         <div className="supervisor-position-item">
           <p className="supervisor-position-label">{locale === 'ar' ? 'جلسات بانتظار التدقيق' : 'Lessons Pending Audit'}</p>
-          <span className="supervisor-position-value is-accent" style={{ color: lessonsForAudit.length > 0 ? '#b45309' : '#0e9f6e' }}>
+          <span className="supervisor-position-value is-accent" style={{ color: lessonsForAudit.length > 0 ? '#b45309' : 'var(--success)' }}>
             {lessonsForAudit.length}
           </span>
           <p className="supervisor-position-note">{locale === 'ar' ? 'تتطلب اعتماد المشرف' : 'Awaiting approval'}</p>
         </div>
         <div className="supervisor-position-item">
           <p className="supervisor-position-label">{locale === 'ar' ? 'حالة النطاق الأكاديمي' : 'Operational Status'}</p>
-          <span className="supervisor-position-value" style={{ color: '#0e9f6e' }}>
+          <span className="supervisor-position-value" style={{ color: 'var(--success)' }}>
             {locale === 'ar' ? 'معتمد' : 'Accredited'}
           </span>
           <p className="supervisor-position-note">{locale === 'ar' ? 'حوكمة أمان معتمدة' : 'Security governance verified'}</p>

@@ -17,6 +17,9 @@
 
   /* Surface role: the white panel background used by grouped content. */
   --surface: #ffffff;
+  /* State indicator on the brand blue: 3.88:1, the green that stays visible
+     against #0846ed (the plain success green does not). */
+  --on-blue-success: #4ade80;
   /* Separator rule used by the content blocks (.about-values article,
      .te-grid article) and the programme pages. */
   --rule: #d8d9d5;
@@ -25,12 +28,17 @@
   /* Accent gold (.button-light, hover states). */
   --gold: #feb700;
 
-  /* State Tokens (Three Approved Semantic States) */
-  --success: #059669;
+  /* State Tokens (Three Approved Semantic States)
+     The foreground values are the darkened variants measured against their
+     own tint and against white, so a state message always clears WCAG AA:
+       success #047857 -> 5.48:1 on white, 5.21:1 on --success-bg
+       warn    #b45309 -> 5.02:1 on white, 4.84:1 on --warn-bg
+       danger  #b91c1c -> 6.47:1 on white, 5.91:1 on --danger-bg */
+  --success: #047857;
   --success-bg: #ecfdf5;
-  --warn: #d97706;
+  --warn: #b45309;
   --warn-bg: #fffbeb;
-  --danger: #dc2626;
+  --danger: #b91c1c;
   --danger-bg: #fef2f2;
 }
 

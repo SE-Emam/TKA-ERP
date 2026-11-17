@@ -233,7 +233,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
             borderRadius: 8,
             background: actionNotice.kind === 'error' ? '#fdf2f2' : '#f3faf7',
             border: `1px solid ${actionNotice.kind === 'error' ? '#f8b4b4' : '#84e1bc'}`,
-            color: actionNotice.kind === 'error' ? '#9b1c1c' : '#0e9f6e',
+            color: actionNotice.kind === 'error' ? 'var(--danger)' : 'var(--success)',
             fontSize: 13,
             fontWeight: 700,
             display: 'flex',
@@ -493,7 +493,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
               boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
             }}
           >
-            <h3 style={{ margin: '0 0 12px', fontSize: 18, color: '#9b1c1c' }}>{t('رفض طلب القبول')}</h3>
+            <h3 style={{ margin: '0 0 12px', fontSize: 18, color: 'var(--danger)' }}>{t('رفض طلب القبول')}</h3>
             <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--muted)' }}>
               {t('تنبيه: سيتم رفض طلب القبول وتسجيل سبب الرفض في سجل التدقيق.')}
             </p>

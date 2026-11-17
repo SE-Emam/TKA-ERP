@@ -280,7 +280,7 @@ export function DigitalizationContent({
           </a>
           <button
             type="button"
-            className="dz-alt-action"
+            className="dz-alt-action dz-alt-action-light"
             onClick={() => window.print()}
           >
             {isAr ? 'حمّل تفاصيل البرنامج (PDF)' : 'Download the programme details (PDF)'}

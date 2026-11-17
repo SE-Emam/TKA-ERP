@@ -2787,3 +2787,22 @@
 2. Lighthouse 13.6 on the production preview: /ar/digitalization and /ar/techno-math — accessibility 100, best practices 100, SEO 100.
 3. No horizontal overflow at 390px, 820px or 1280px; no page errors; no emoji; zero raw colour literals left in the two new stylesheets.
 4. typecheck 0 errors; test:unit 8/8; verify:build pass; e2e public 59/59; baseline 42/42.
+
+### [26-WP-COMPREHENSIVE-QA-REVIEW] — admin console, user pages and the registration system reviewed; contrast, localisation and state honesty fixed
+**RESULT**
+- Reviewed the three surfaces the owner asked for: the administration console, the five user workspaces and the admissions (registration) system. Findings were fixed, not just listed.
+- Registration system: the programme select claimed "no published programmes" while the server was unreachable; the catalogue request retried three times (1s/2s/4s) so the truth appeared after about seven seconds behind a false statement; and the English page lost the real message. Now the empty state and the failure state are distinct, the request fails fast (227ms measured), the context label is separate from the translated text, and the humanizer is idempotent.
+- Localisation: humanizeErrorMessage assumed Arabic in twenty call sites, so the English interface produced Arabic errors in the admin, finance, trainer, supervisor, student and login screens. The locale provider now publishes the active language (src/i18n/activeLocale.ts) and the helper follows it.
+- Colour and contrast (measured, not estimated): the state tokens themselves failed WCAG AA (--success 3.77:1, --warn 3.19:1, --danger 4.41:1). They are now #047857 (5.48), #b45309 (5.02) and #b91c1c (6.47). The raw state colours in the admin, workspace, student, trainer, finance, supervisor, guardian, login and certificate stylesheets were replaced with the tokens (about 80 values). The account-state dot on the blue hero was 2.00:1 and is now 3.88:1. A defect introduced in this same round (a white PDF action on the paper canvas, 1.07:1) was found by the new audit and fixed.
+- Anti-slop: the registration progress bar used a gradient; it is now a solid brand bar. The closing advertising line was the brand yellow on the brand blue (2.6:1) and is now white (6.75:1).
+- Direction: the only physical CSS properties left are a CSS triangle and a horizontally centred panel, neither of which mirrors in RTL.
+**NEW GATES**
+- tests/contrast-audit.mjs: walks every text-bearing element in the browser, resolves the effective background and applies the WCAG 2.2 AA thresholds. Result on the production build: 0 failing text nodes across 24 routes (it found the two defects above).
+- tests/e2e/admissions-flow.py: 20 checks of the registration system that need no backend (steps, labels, required fields, the national-ID pattern, the honest empty/failure states, the localisation).
+- The workspace matrix now covers the eleven administration pages (heading per page, not stuck loading, no bare failure).
+- npm scripts: test:admissions and test:contrast; the e2e runner runs public, content, admissions, contrast and then the live matrix last.
+**VALIDATION**
+1. typecheck 0 errors; test:unit 8/8; verify:build pass; e2e public 59/59; workspace content 5/5; admissions 20/20; contrast audit 0 failing text nodes across 24 routes; baseline 42/42.
+2. The live matrix still aborts honestly (exit 2) because the hosted backend does not resolve.
+**LIMITS (stated in 34-frontend-qa-review.md)**
+- The live data of the administration console and the workspaces could not be verified: the backend does not resolve and Docker is unavailable, so no local Supabase stack (REST plus Auth) could be started. Their contrast was computed analytically from the same approved tokens; their behaviour is covered by the matrix that runs as soon as the project is back.

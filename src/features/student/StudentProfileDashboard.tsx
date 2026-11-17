@@ -1263,8 +1263,8 @@ export function StudentProfileDashboard() {
             {/* Assessment readiness state (real derivation from assessments) */}
             <div style={{ marginTop: 18 }}>
               {certificateState.status === 'ready' ? (
-                <div className="sp-policy-note" style={{ borderInlineStartColor: 'var(--success, #0e9f6e)' }}>
-                  <span className="sp-policy-icon" style={{ color: 'var(--success, #0e9f6e)' }}><IconCheckCircle width="15" height="15" /></span>
+                <div className="sp-policy-note" style={{ borderInlineStartColor: 'var(--success, var(--success))' }}>
+                  <span className="sp-policy-icon" style={{ color: 'var(--success, var(--success))' }}><IconCheckCircle width="15" height="15" /></span>
                   <span>
                     <strong>{isAr ? 'مؤهل لإصدار الشهادة: ' : 'Qualified for issuance: '}</strong>
                     {isAr

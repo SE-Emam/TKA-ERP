@@ -57,7 +57,7 @@ export function CertificateIssuePage() {
     return (
       <div className="program-card admin-info-card" style={{ textAlign: 'center', padding: '32px 24px' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
-          <IconCheckCircle width={56} height={56} style={{ color: '#0e9f6e' }} />
+          <IconCheckCircle width={56} height={56} style={{ color: 'var(--success)' }} />
         </div>
         <h2>{locale === 'ar' ? 'تم إرسال طلب الشهادة بنجاح!' : 'Certificate Request Submitted!'}</h2>
         <p style={{ color: 'var(--muted)', marginTop: 8 }}>

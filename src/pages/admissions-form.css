@@ -54,7 +54,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--blue), #2f6bff);
+  background: var(--blue);
   transition: width 0.28s ease;
 }
 

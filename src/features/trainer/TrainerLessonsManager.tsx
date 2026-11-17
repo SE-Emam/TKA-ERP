@@ -512,7 +512,7 @@ export function TrainerLessonsManager() {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 6,
-                                background: '#dc2626',
+                                background: 'var(--danger)',
                                 color: '#ffffff',
                                 border: '1px solid #b91c1c',
                                 borderRadius: 6,

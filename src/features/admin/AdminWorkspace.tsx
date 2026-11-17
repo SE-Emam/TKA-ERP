@@ -1886,7 +1886,7 @@ function CertificatesPage() {
                     <td>{a.enrollment?.course?.title || t('كورس معتمد')}</td>
                     <td><strong>{a.score} / 100</strong></td>
                     <td>{a.approved_at ? new Date(a.approved_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—'}</td>
-                    <td><span style={{ color: '#0e9f6e', fontWeight: 700 }}>{t('مؤهل للإصدار')}</span></td>
+                    <td><span style={{ color: 'var(--success)', fontWeight: 700 }}>{t('مؤهل للإصدار')}</span></td>
                   </tr>
                 ))}
               </tbody>

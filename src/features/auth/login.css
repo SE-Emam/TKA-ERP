@@ -162,19 +162,19 @@ main:has(.auth-login-page) + .home-footer-frame {
 
 .auth-login-alert-error {
   background: #fef2f2;
-  border: 1px solid #f87171;
+  border: 1px solid var(--danger);
   color: #991b1b;
 }
 
 .auth-login-alert-error svg {
-  color: #dc2626;
+  color: var(--danger);
   flex-shrink: 0;
 }
 
 .auth-login-alert-success {
   background: #f3faf7;
-  border: 1px solid #84e1bc;
-  color: #0e9f6e;
+  border: 1px solid var(--success);
+  color: var(--success);
 }
 
 /* 8. Small button with rounded edges & yellow hover entrance motion */

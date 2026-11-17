@@ -189,7 +189,7 @@ export function TrainerAssessmentManager() {
             borderRadius: 8,
             background: toastNotice.kind === 'error' ? '#fdf2f2' : '#f3faf7',
             border: `1px solid ${toastNotice.kind === 'error' ? '#f8b4b4' : '#84e1bc'}`,
-            color: toastNotice.kind === 'error' ? '#9b1c1c' : '#0e9f6e',
+            color: toastNotice.kind === 'error' ? 'var(--danger)' : 'var(--success)',
             fontSize: 13,
             fontWeight: 700,
             display: 'flex',
@@ -396,7 +396,7 @@ export function TrainerAssessmentManager() {
                     <tr key={a.id}>
                       <td><strong>{a.enrollment?.course?.title || t('كورس معتمد')}</strong></td>
                       <td>
-                        <strong style={{ color: a.score >= 75 ? '#0e9f6e' : '#b45309' }}>
+                        <strong style={{ color: a.score >= 75 ? 'var(--success)' : '#b45309' }}>
                           {a.score} / 100
                         </strong>
                       </td>
@@ -406,7 +406,7 @@ export function TrainerAssessmentManager() {
                       <td>{a.is_final ? t('نهائي') : t('مرحلي')}</td>
                       <td>
                         {isApproved ? (
-                          <span style={{ color: '#0e9f6e', fontWeight: 700, fontSize: 12 }}>
+                          <span style={{ color: 'var(--success)', fontWeight: 700, fontSize: 12 }}>
                             {t('معتمد ومقفل')}
                           </span>
                         ) : (
@@ -455,14 +455,14 @@ export function TrainerAssessmentManager() {
               boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
             }}
           >
-            <h3 style={{ margin: '0 0 12px', fontSize: 18, color: '#9b1c1c' }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: 18, color: 'var(--danger)' }}>
               {t('تأكيد اعتماد التقييم النهائي')}
             </h3>
             <div
               style={{
                 background: '#fdf2f2',
                 border: '1px solid #f8b4b4',
-                color: '#9b1c1c',
+                color: 'var(--danger)',
                 padding: '12px 16px',
                 borderRadius: 8,
                 fontSize: 13,
@@ -495,7 +495,7 @@ export function TrainerAssessmentManager() {
                 className="button"
                 onClick={() => handleSaveAssessment(true)}
                 disabled={submitting}
-                style={{ background: '#9b1c1c', color: '#fff', border: 'none', fontWeight: 700 }}
+                style={{ background: 'var(--danger)', color: '#fff', border: 'none', fontWeight: 700 }}
               >
                 {submitting ? t('جارٍ الاعتماد…') : t('تأكيد الاعتماد النهائي')}
               </button>

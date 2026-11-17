@@ -1291,16 +1291,23 @@ export function AdmissionsPage() {
     let cancelled = false;
     (async () => {
       try {
+        // No client retries here: a public visitor must see the honest state
+        // (the list could not be loaded) instead of waiting through the
+        // library's 1s/2s/4s backoff behind a misleading empty state.
         const { data, error } = await supabase
           .from('courses')
           .select('id, slug, title, min_age, max_age, mode')
           .eq('published', true)
-          .eq('mode', 'approval_required');
+          .eq('mode', 'approval_required')
+          .retry(false);
         if (cancelled) return;
         if (error) throw error;
         setCourses((data as LiveCourseOption[]) ?? []);
       } catch (err: unknown) {
-        if (!cancelled) setCoursesError(humanizeErrorMessage(err));
+        // The raw message is kept here; the status panel turns it into the
+        // active language. Prefixing it in this component would break the
+        // matcher and fall back to a generic message.
+        if (!cancelled) setCoursesError((err as any)?.message || String(err));
       }
     })();
     return () => {
@@ -1430,9 +1437,13 @@ export function AdmissionsPage() {
         return ar ? 'يرجى اختيار الدولة.' : 'Please select a country.';
       case 'program':
         return courses.length === 0
-          ? ar
-            ? 'لا توجد برامج منشورة للتسجيل حاليًا.'
-            : 'No published programmes are open for registration yet.'
+          ? coursesError
+            ? ar
+              ? 'تعذر تحميل قائمة البرامج. يرجى التحقق من الاتصال والمحاولة مجددًا.'
+              : 'The programme list could not be loaded. Please check your connection and try again.'
+            : ar
+              ? 'لا توجد برامج منشورة للتسجيل حاليًا.'
+              : 'No published programmes are open for registration yet.'
           : ar
             ? 'يرجى اختيار البرنامج الدراسي.'
             : 'Please choose a programme.';
@@ -1656,9 +1667,13 @@ export function AdmissionsPage() {
               >
                 <option value="" disabled>
                   {courses.length === 0
-                    ? locale === 'ar'
-                      ? 'لا توجد برامج منشورة للتسجيل حاليًا'
-                      : 'No published programmes are open for registration yet'
+                    ? coursesError
+                      ? locale === 'ar'
+                        ? 'تعذر تحميل قائمة البرامج'
+                        : 'The programme list could not be loaded'
+                      : locale === 'ar'
+                        ? 'لا توجد برامج منشورة للتسجيل حاليًا'
+                        : 'No published programmes are open for registration yet'
                     : locale === 'ar'
                       ? 'اختر برنامجًا...'
                       : 'Choose a programme...'}
@@ -1862,7 +1877,14 @@ export function AdmissionsPage() {
           </div>
 
           {coursesError && (
-            <StatusPanel kind="error" message={`${locale === 'ar' ? 'تعذر قراءة كتالوج الكورسات' : 'Failed to load course catalog'}: ${coursesError}`} />
+            <>
+              <p className="dz-error-label">
+                {locale === 'ar'
+                  ? 'تعذر قراءة كتالوج البرامج'
+                  : 'The programme catalogue could not be loaded'}
+              </p>
+              <StatusPanel kind="error" message={coursesError} />
+            </>
           )}
           {stepError && (
             <p className="form-message is-error" role="alert">
