@@ -1,9 +1,13 @@
 project_id = "tka-egypt-local"
 
-# Keep the Data API disabled until authentication, grant, privacy, and public
-# projection decisions have been approved and implemented with negative tests.
+# Data API enabled (owner request 2026-11-17: real pre-publish testing).
+# The gating decisions this once awaited are implemented: the RLS read/write
+# policies, the sensitive-operation RPCs and the hardening grants all shipped
+# in the applied migrations, and the RLS test matrix passes against this
+# local database. Local testing only; the hosted project keeps its own
+# configuration.
 [api]
-enabled = false
+enabled = true
 auto_expose_new_tables = false
 
 [db]

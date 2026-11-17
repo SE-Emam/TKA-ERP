@@ -2817,3 +2817,22 @@
 **LIMITS**
 - The preview works only on the dev server (npm run dev), not on the built preview: the flag is false in production builds by design.
 - /student/profile is a static account-data card page (isLiveBacked: false); the full academic profile lives at /student.
+
+### [26-WP-LOCAL-LIVE-STACK] — real pre-publish testing enabled: local Supabase stack live, real sign-in works, the live workspace matrix ran and passed
+**RESULT**
+- Owner asked for a real link (not the preview switch) because the site is being tested before publishing. The local full stack now provides it.
+- Root cause chain, each step measured: Docker Desktop was installed but its daemon was not running (started it). supabase start stopped at migration 20261109 the first run, so the Data API containers were never created; a stop/start after the migrations completed created them. The Data API was disabled in supabase/config.toml awaiting security decisions; those decisions shipped in the applied migrations (RLS read/write, sensitive RPCs, hardening grants) and the RLS test matrix passes, so the API was enabled locally with the reason documented in the file.
+- The synthetic seed inserts five skeleton rows into auth.users (id only: no email, no aud, NULL tokens and timestamps), which GoTrue cannot read (scan errors measured one by one: confirmation_token NULL, created_at NULL). The rows were repaired in place with SQL: aud/role authenticated, instance id, emails, a bcrypt password, empty token strings, timestamps. The same repair step must run on the hosted bootstrap later (documented below).
+- Result: real sign-in works end to end. /ar/login with student@tka.test lands on /ar/student, H1 reads the real display name "Demo Student 001", the real seed data renders (groups DEMO-G1/G2, real financial hold shown honestly as a restricted-certificate state), zero page errors.
+- The pending live workspace matrix gate RAN AND PASSED: 122/122 workspace checks with real authenticated sessions against the local backend (previously it aborted honestly at sign-in). Full runner order also passed: public journeys 59/59, workspace content 5/5, admissions 20/20, contrast audit 0 failing text nodes across 24 routes.
+- .env.local now points VITE_SUPABASE_URL at http://127.0.0.1:54321 with the local anon key and the service-role key for the account script; the dead hosted reference is kept commented for the record.
+**HOSTED BOOTSTRAP NOTE (for the future project)**
+- scripts/bootstrap-supabase-project.sh must include the same auth.users repair step after the seed migration: set aud/role/instance_id/emails/bcrypt password/empty tokens/timestamps for the five aaaaaaaa-0000- rows, because the seed's skeleton rows are invisible to GoTrue.
+**VALIDATION**
+1. curl: REST 200 on /rest/v1/courses, auth health 200.
+2. GoTrue password grant returns an access token for student@tka.test.
+3. Playwright real journey: sign-in through the UI lands on the student workspace with real data and no page errors.
+4. Full npm run test:e2e order: 59/59, 5/5, 20/20, 0 failing text nodes, 122/122 matrix.
+**LIMITS**
+- This is the local stack (Docker on the owner machine): a real hosted project still has to be created for publishing; nothing about the hosted configuration changed.
+- The preview switch (?preview=) remains dev-only and separate from this.
