@@ -6,8 +6,14 @@
  * with the WCAG 2.2 AA thresholds (4.5:1 for normal text, 3:1 for large
  * text: 24px, or 18.66px and bold).
  *
- * Run:  node tests/contrast-audit.mjs [base-url]
- * The base URL defaults to the local preview on port 4173.
+ * Run:  node tests/contrast-audit.mjs <base-url>
+ * The base URL defaults to the local preview on port 4173; `npm run test:contrast`
+ * goes through tests/run-contrast-audit.mjs, which builds the app, starts that
+ * preview server and then calls this script with its URL.
+ *
+ * The audit fails closed: a route that does not load, returns an HTTP error, or
+ * renders no text counts as a failure, so an unreachable server can never be
+ * reported as a clean pass.
  */
 import { chromium } from 'playwright';
 
@@ -69,6 +75,7 @@ const AUDIT = () => {
   };
 
   const failures = [];
+  let audited = 0;
   const elements = [...document.querySelectorAll('body *')];
   for (const element of elements) {
     const text = [...element.childNodes]
@@ -84,6 +91,7 @@ const AUDIT = () => {
 
     const fg = parse(style.color);
     if (!fg) continue;
+    audited += 1;
     const bg = effectiveBackground(element);
     const solidFg = fg.a < 1 ? over(fg, bg) : fg;
     const value = ratio(solidFg, bg);
@@ -105,21 +113,41 @@ const AUDIT = () => {
       });
     }
   }
-  return failures;
+  return { failures, audited };
 };
 
 const browser = await chromium.launch({ headless: true });
 let total = 0;
+let routeErrors = 0;
 const report = [];
 
 for (const route of ROUTES) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await page.goto(`${BASE}${route}`, { waitUntil: 'networkidle' }).catch(() => {});
+  let navigationError = null;
+  try {
+    const response = await page.goto(`${BASE}${route}`, { waitUntil: 'networkidle', timeout: 30000 });
+    if (!response) navigationError = 'no response';
+    else if (response.status() >= 400) navigationError = `HTTP ${response.status()}`;
+  } catch (error) {
+    navigationError = String(error).split('\n')[0];
+  }
   await page.waitForTimeout(900);
-  const failures = await page.evaluate(AUDIT);
-  total += failures.length;
-  if (failures.length) report.push({ route, failures });
-  console.log(`${failures.length === 0 ? 'PASS' : 'FAIL'} ${route} — ${failures.length} failing text nodes`);
+
+  const result = navigationError ? { failures: [], audited: 0 } : await page.evaluate(AUDIT);
+
+  if (navigationError) {
+    routeErrors += 1;
+    report.push({ route, failures: [], error: navigationError });
+    console.log(`FAIL ${route} — page did not load (${navigationError})`);
+  } else if (result.audited === 0) {
+    routeErrors += 1;
+    report.push({ route, failures: [], error: 'no rendered text to audit' });
+    console.log(`FAIL ${route} — no rendered text to audit`);
+  } else {
+    total += result.failures.length;
+    if (result.failures.length) report.push({ route, failures: result.failures });
+    console.log(`PASS ${route} — ${result.audited} text nodes checked, ${result.failures.length} failing`);
+  }
   await page.close();
 }
 
@@ -127,6 +155,10 @@ await browser.close();
 
 for (const entry of report) {
   console.log(`\n### ${entry.route}`);
+  if (entry.error) {
+    console.log(`  ${entry.error} — contrast was not verified on this route`);
+    continue;
+  }
   for (const failure of entry.failures.slice(0, 12)) {
     console.log(
       `  ${failure.ratio}:1 (needs ${failure.required}:1)  ${failure.size}px/${failure.weight}  ${failure.selector}  "${failure.text}"  ${failure.color} on ${failure.background}`,
@@ -135,4 +167,7 @@ for (const entry of report) {
 }
 
 console.log(`\n${total} failing text nodes across ${ROUTES.length} routes`);
-process.exit(total === 0 ? 0 : 1);
+if (routeErrors) {
+  console.log(`${routeErrors} of ${ROUTES.length} routes did not load or render, so the audit is not a pass`);
+}
+process.exit(total === 0 && routeErrors === 0 ? 0 : 1);
