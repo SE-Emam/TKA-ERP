@@ -3141,10 +3141,14 @@
   · `students.view` `all` satisfies a course-scope check and opens all enrollments;
   · `groups.manage` course scope still cannot create a group in another course (no widening).
 - `npm run typecheck` — PASS.
-- `npm run build` — PASS.
+- `npm run verify:build` — PASS (React shell only, 22 sitemap routes, redirects present).
+- `npm run test:unit` — 8/8 PASS; `npm run test:contrast` — 0 failing text nodes across 24 routes.
+- `git diff --check` — PASS.
+- Not run: `npm run test:e2e` aborts before any browser step because this machine's `python3` has no `playwright` module (`ModuleNotFoundError`); the Vite server itself started and was stopped cleanly. The new tab was therefore not visually verified at 390/768/1440 in this session.
 
 **LIMITATIONS**
 - A brand-new login account still cannot be created from the browser (needs a trusted service-role endpoint); the enroll form accepts an existing student account and says so on screen.
 - Transfer between groups remains same-course and its effect on attendance/assessment/finance history is still SUP-05.
 - No `audit_events` row is written for grant or enrollment changes yet; `supervisor_grants` keeps `granted_by`/`revoked_at` history.
+- Visual check of the new supervisor tab at phone/tablet/desktop is pending the Playwright dependency; no screenshots are claimed.
 - No commit/branch/PR; changes stay uncommitted.

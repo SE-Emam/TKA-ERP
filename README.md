@@ -1,6 +1,14 @@
-# TKA-Egypt — حزمة التسليم المعماري
+# TKA Egypt
 
-هذه الحزمة هي **حزمة تسليم معماري ونموذج بصري وتطبيق أولي** لمشروع TKA Egypt. تحتوي على صفحات الوجهة داخل `web/`، وشاشتي Home وAbout الأصليتين داخل `design-preview/`، وتطبيق Vite/React/TypeScript يوجّه إلى ملفات النموذج مباشرة. سبق نجاح بناء للنسخة السابقة؛ أما إضافة شاشات الإدارة الحالية فلم يتسنّ التحقق من بنائها بسبب غياب Node/npm. لا توجد بيانات حقيقية أو إعدادات مستضافة.
+تطبيق React/Vite/TypeScript لموقع TKA Egypt ومساحات العمل الخاصة بالطالب وولي الأمر والمدرب والمشرف والمدير، مع migrations وRLS واختبارات محلية لـ Supabase.
+
+## الحالة الحالية
+
+- البناء والاختبارات الأساسية تعمل محليًا.
+- النشر المستهدف: GitHub للمصدر، Cloudflare Pages للواجهة، وSupabase للبيانات والمصادقة.
+- `design-preview/` و`web/` محفوظان كمرجع بصري وعقود توافق، لكن حزمة الإنتاج هي تطبيق React.
+- لا توجد أسرار إنتاجية داخل المستودع، ولا يجوز وضع `SUPABASE_SERVICE_ROLE_KEY` في Cloudflare Pages أو في الواجهة.
+- لا يوجد ضمن هذه المهمة نشر فعلي إلى GitHub أو Supabase أو Cloudflare؛ يلزم تنفيذ الإعدادات الخارجية يدويًا بعد اعتمادها.
 
 ## الرؤية الأولية
 
@@ -19,6 +27,43 @@
 - Admissions
 - Certificate
 - Login — زر ظاهر في الهيدر يؤدي إلى صفحة الدخول.
+
+## التشغيل المحلي
+
+```bash
+npm ci
+cp .env.example .env.local
+npm run dev
+```
+
+متغيرات الواجهة المطلوبة:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+- `VITE_SITE_URL`
+- `VITE_WHATSAPP_PHONE` عند تفعيل قناة التواصل
+
+المفتاح الإداري `SUPABASE_SERVICE_ROLE_KEY` وأسرار البريد وGoogle تبقى خارج الواجهة وخارج GitHub وCloudflare Pages.
+
+## التحقق
+
+```bash
+npm run typecheck
+npm run verify:build
+npm run test:unit
+npm run test:contrast
+```
+
+اختبارات Supabase وRLS المحلية تحتاج Docker وSupabase CLI؛ لا تُعامل نتائج البيئة المحلية كإثبات لمشروع Supabase مستضاف.
+
+## نشر Cloudflare Pages
+
+- Build command: `npm run verify:build`
+- Output directory: `dist`
+- أضف متغيرات `VITE_*` في Preview وProduction من إعدادات Cloudflare Pages.
+- ملفات `public/_redirects` و`public/_headers` تضبط SPA fallback ورؤوس الأمان.
+- يجب إعادة البناء بعد تغيير متغيرات Vite؛ لا تُستخدم قيم `.env.local` في النشر.
+- قبل النشر تحقق من عدم وجود `127.0.0.1` داخل `dist/`.
 
 ## ملفات الحزمة
 
@@ -45,14 +90,12 @@
 - `20-agent-execution-ledger.md` — سجل تنفيذ الوكلاء والأدلة والقيود وحالات المهام.
 - `21-kio-verification.md` — نتائج اختبار KIO وحدود الإثبات وقرار منع التفعيل الإنتاجي حالياً.
 - `22-source-decision-reconciliation.md` — تسوية التعارضات القديمة مع قرارات المالك الملزمة، خصوصاً المالية واللغة.
-- `23-platform-shell-review.md` — مراجعة قبول هيكل التطبيق الأولي.
-- `24-backend-review-notes.md` و`25-database-migration-test-evidence.md` — ملاحظات المراجعة ونتائج الاختبار المحلي.
-- `26-admin-ui-delivery-log.md` — توثيق مراجعة حالة Backend، شاشات معاينة الإدارة، ونتائج التحقق وحدوده.
-- `web/` — صفحات الوجهة التفصيلية الحالية (Home/About/Programs/Admissions/Certificate/Login وغيرها)؛ تستخدم الغلاف المشترك المعتمد من `design-preview/` مع الحفاظ على محتوى كل وجهة.
-- `src/features/admin/` و`src/features/workspaces/` — واجهات معاينة النظام الإداري ومساحات الطالب والمدرب وولي الأمر والمشرف؛ بياناتها اصطناعية ولا تحفظ تغييرات، وحالتها موثقة في الملف `26-admin-ui-delivery-log.md`.
-- `design-preview/` — المصدر المباشر لشاشتي Home وAbout؛ لا تنسخهما أو تعِد تنفيذهما في React. يوجّه التطبيق `/` إلى محتوى `about.html` و`/about` إلى محتوى `index.html`.
+- `35-publish-readiness-review.md` — تقرير الجاهزية الحالي وحدود النشر.
+- `web/` — صفحات الوجهة المرجعية الحالية؛ تستخدم الغلاف المشترك المعتمد من `design-preview/`.
+- `src/features/admin/` و`src/features/workspaces/` — مساحات العمل الخاصة بالأدوار؛ البيانات الاصطناعية مميزة ولا تُعامل كبيانات إنتاجية دون Backend مستضاف.
+- `design-preview/` — المصدر المحمي للعقد البصري.
 - `diagrams/` — مخططات Mermaid قابلة للتعديل.
-- `database/0001_core_schema.sql` — مسودة تأسيسية لمخطط PostgreSQL؛ تحتاج مراجعة ومهاجرات اختبار قبل اعتمادها.
+- `database/0001_core_schema.sql` — مسودة مرجعية؛ migrations تحت `supabase/migrations/` هي مصدر تطبيق قاعدة البيانات المحلي.
 
 ## قاعدة التخطيط
 
@@ -73,15 +116,15 @@
 11. `20-agent-execution-ledger.md` لمتابعة مراحل التنفيذ وتقارير الوكلاء.
 12. `21-kio-verification.md` لحدود تكامل KIO وحالة الاختبارات المثبتة.
 
-**تنبيه:** لا تستخدم `database/0001_core_schema.sql` أو migration المحلية مباشرة في بيئة مشتركة أو إنتاج. فُعّلت RLS وFORCE RLS وأضيفت قيود وtriggers في migration المحلية واختُبرت اصطناعيًا، لكن لا توجد سياسات إتاحة/وظائف موثوقة موصولة بالتطبيق أو بيئة Supabase منشورة مثبتة. راجع `25-database-migration-test-evidence.md` قبل أي عمل Backend.
+**تنبيه:** لا تستخدم `database/0001_core_schema.sql` أو migration المحلية مباشرة في بيئة مشتركة أو إنتاج. فُعّلت RLS وFORCE RLS وأضيفت قيود وtriggers في migration المحلية واختُبرت اصطناعيًا، لكن لا توجد سياسات إتاحة/وظائف موثوقة موصولة بالتطبيق أو بيئة Supabase منشورة مثبتة. راجع `35-publish-readiness-review.md` قبل أي عمل Backend.
 
 ## حالة المشروع
 
-**الحالة: حزمة تصميم وتسليم وواجهة أولية.** الوجهة التقنية GitHub + Vite/React + Cloudflare Pages + Supabase. صفحات `web/` وشاشات `/admin/*` وجهات معاينة؛ نماذج Admissions وCertificate وLogin وصفحات الإدارة لا تحفظ أو ترسل بيانات. توجد migration أولية اختُبرت محليًا على PostgreSQL اصطناعي؛ لم يثبت اتصال Auth أو API/RPC من تطبيق React أو بيئة Supabase مستضافة. توثيق قاعدة البيانات وحدود الاختبار في `25-database-migration-test-evidence.md`، وشاشات الإدارة في `26-admin-ui-delivery-log.md`.
+**الحالة: جاهز للبناء وPreview محلي، وليس إعلان إنتاج نهائيًا.** الوجهة التقنية هي GitHub + Vite/React + Cloudflare Pages + Supabase. migrations وRLS وRPC اختُبرت محليًا، لكن مشروع Supabase المستضاف وبيئة Cloudflare الإنتاجية يحتاجان إعدادًا واختبارًا منفصلًا. بيانات المساحات الاصطناعية لا تُعرض كبيانات حقيقية، وتدفق القبول العام والتكاملات الخارجية يبقيان ضمن حدود تقرير الجاهزية `35-publish-readiness-review.md`.
 
 ## بوابات الإغلاق قبل الإنتاج
 
-تحديث 2026-11-02: يوجد scaffold أولي تحت `src/`، ومهاجرة قاعدة بيانات أولية تحت `supabase/migrations/`. المهاجرة طُبقت على PostgreSQL محلي نظيف واختُبرت كما يوثق الملف `25`؛ لكن لا يوجد نشر Supabase أو إثبات Auth/JWT/Storage/Edge Functions أو اتصال API/RPC في React. تعذر التحقق من بناء/typecheck في بيئة العمل لغياب `node` و`npm`. صفحات الإدارة الحالية معاينة غير محمية ببيانات اصطناعية فقط، ولا يجوز تقديمها كواجهة تشغيلية قبل استكمال التفويض والربط.
+تحديث 2026-12-01: يوجد تطبيق Vite/React تحت `src/`، ومهاجرات مرتبة تحت `supabase/migrations/`، واختبارات بناء ووحدة وتباين تعمل محليًا. لم يُنشأ ضمن هذه المهمة مشروع Supabase مستضاف أو نشر Cloudflare أو ربط GitHub خارجي. يجب اختبار Auth/JWT/RLS/RPC على مشروع الإنتاج قبل فتح المساحات للمستخدمين.
 
 لا يجوز تحويل ما يلي إلى قيم تشغيلية مفترضة: أعمار القبول، المنطقة الزمنية، إثبات علاقة ولي الأمر، سياسة الاحتفاظ بالبيانات، نصوص/موافقة التواصل، ومحتوى البرامج. العملات المعتمدة هي `EGP` و`SAR` و`AED`؛ المشرف أو المدير يدخل قيمة الاشتراك بحسب الكورس والفترة، وينشئ كل استحقاق يدوياً. لا تسعير افتراضي أو استحقاق آلي. التكامل مع الشهادات مؤجل إلى آخر وحدة وظيفية وينتظر مراجعة شيت الإصدار وشيت الصادر وApps Script.
 

@@ -12,7 +12,7 @@
 - لا يعتبر SQL migration مصدقًا أو جاهزًا للتطبيق؛ لا يحتوي policies كاملة ولا triggers ولا وظائف transition.
 - لا يوجد repository scaffold أو تطبيق frontend/backend في هذه الحزمة؛ التسليم الحالي وثائقي وتصميمي.
 - لم يتم إنشاء Supabase project أو Cloudflare Pages أو GitHub repository أو secrets أو DNS.
-- لا يوجد اتصال فعلي بـGoogle Sheets/Apps Script أو WhatsApp أو البريد أو Jitsi، ولم تراجع أصول Google.
+- لا يوجد اتصال فعلي بـGoogle Sheets/Apps Script أو WhatsApp أو البريد أو Microsoft Teams، ولم تراجع أصول Google.
 - لا تستبدل قرارات المالك بقيم افتراضية للأسعار أو العمر أو الرسائل أو سياسة الاحتفاظ.
 
 ## فحص المراجعة المنفذ

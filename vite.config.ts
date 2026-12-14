@@ -10,7 +10,7 @@ const projectRoot = fileURLToPath(new URL('.', import.meta.url));
 // The legacy static pages under web/ and the design reference under
 // design-preview/ stay in the repository as the protected visual contract,
 // but they are not published, and their URLs are redirected to the React
-// routes by public/_redirects (Cloudflare Pages / Netlify) and vercel.json.
+// routes by public/_redirects (Cloudflare Pages). Security headers live in public/_headers.
 // Set PUBLISH_LEGACY_STATIC_PAGES = true to build them again.
 const PUBLISH_LEGACY_STATIC_PAGES = false;
 

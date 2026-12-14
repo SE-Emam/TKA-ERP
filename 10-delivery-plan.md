@@ -26,7 +26,7 @@
 | P2 أساس المستودع | React/Vite/TypeScript، lint/test/build، CI، env separation | skeleton قابل للبناء، قواعد code review | CI نظيف، لا أسرار، deep-link smoke |
 | P3 مجال/قاعدة بيانات | migrations، seed اصطناعي، roles/grants، RLS | schema versioned، data dictionary، policy tests | قاعدة محلية نظيفة؛ اختبارات كل دور وforeign owner |
 | P4 الهوية والقبول | Auth، profiles، admissions، review، enrollment | التسجيل ومراجعة الطلب والتسكين | pending لا يملك active access؛ رفض/تصحيح آمن |
-| P5 المجموعات والتعليم | groups، assignments، lessons، حضور، تقييم نهائي | أدوات مدرب ومتابعة مشرف ضمن النطاق | لا تعديل اعتماد؛ 75%؛ لا حضور Jitsi آلي |
+| P5 المجموعات والتعليم | groups، assignments، lessons، حضور، تقييم نهائي | أدوات مدرب ومتابعة مشرف ضمن النطاق | لا تعديل اعتماد؛ 75%؛ لا حضور Microsoft Teams آلي |
 | P6 ولي الأمر والمالية | ربط موثق، اشتراكات بقيم يدخلها المشرف/المدير، due يدوي، payments، gate للمحاضرة | projection ولي أمر، سجل مالي صحيح | `EGP/SAR/AED` فقط؛ لا أسعار ثابتة؛ لا due تلقائي؛ المدرب لا يرى المالية |
 | P7 إشعارات وحوكمة | in-app notifications، outbox، خطابات التقييم، audit وretention | سجل إرسال وتدقيق قابل للمراجعة | فشل الإرسال لا يغير حالة المجال؛ لا PII في logs |
 | P8 تشغيل واستعادة | monitoring، secrets، backup/restore، incident/rollback runbooks | بيئات local/preview/production موثقة وتجربة استعادة | restore مجرب، أسرار منفصلة، لا نشر إنتاج تلقائي |

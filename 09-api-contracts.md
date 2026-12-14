@@ -18,7 +18,7 @@
 |---|---|---|
 | `review-admission` | admission id, decision, reason code | admin أو grant مراجعة؛ تسجيل actor/time؛ الرفض لا يحذف الهوية |
 | `place-enrollment` | enrollment id, group id | الكورس مطابق؛ grant تسكين؛ إنشاء عضوية تاريخية |
-| `record-attendance` | lesson id, entries[] | trainer assignment فعّال؛ حالة واحدة/طالب؛ لا حضور آلي من Jitsi |
+| `record-attendance` | lesson id, entries[] | trainer assignment فعّال؛ حالة واحدة/طالب؛ لا حضور آلي من Microsoft Teams |
 | `submit-final-assessment` | enrollment, score, components/version | trainer assignment؛ score ضمن المجال؛ append-only؛ النجاح عند 75% |
 | `record-payment` | due id, amount_minor, currency, method, paid_at | grant مالي؛ قيمة كاملة مطابقة؛ due غير مدفوع؛ transaction + idempotency؛ لا يحفظ محاولات الرفض |
 | `issue-certificates` | course, level, student/group, grade, issue date | مدير أو grant إصدار؛ أهلية نهائية؛ تخطي الموجود وإكمال البقية؛ idempotency؛ adapter خارجي بعد اعتماده |
@@ -39,7 +39,7 @@
 - **Supabase Auth:** لا يمكن تفعيل الإنتاج حتى اعتماد إعدادات redirect, email confirmation, recovery, rate limits وSMTP.
 - **Google Sheets/Apps Script:** adapter server-side بعقد schema versioned، توقيع/سر مشترك مخزن server-only، timeout، retry محدود وidempotency/reconciliation. لا يفترض endpoint صالحًا قبل استلام الشيتين وفحص السكريبت.
 - **Email/WhatsApp:** interface provider-neutral؛ outbox داخلي، retries محدودة، حالات `queued/sent/failed` لا تغير حالة طلب القبول أو الدفع. اعتماد المزود وموافقة الرسائل خارج نطاق الكود حتى إقرارها.
-- **Jitsi:** URL يضافه المدرب، يتحقق التطبيق من HTTPS/المضيف المسموح؛ لا تعتبر بيانات الانضمام إثبات حضور.
+- **Microsoft Teams:** URL يضافه المدرب، يتحقق التطبيق من HTTPS/المضيف المسموح؛ لا تعتبر بيانات الانضمام إثبات حضور.
 
 ## انتقالات الحالات المرجعية
 

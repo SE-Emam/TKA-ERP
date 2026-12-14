@@ -39,7 +39,7 @@
 - **certificates:** لا كشف مصدر الشهادة مباشرة؛ public lookup عبر function ضيقة لا تعيد بيانات طالب أخرى. issuance requires admin أو `certificates.issue` ضمن scope.
 - **audit_events:** إدخال من trigger/وظيفة موثوقة؛ لا update/delete من actors. الحذف/الأرشفة بعملية إدارية موثقة فقط.
 - **supervisor_grants:** المدير فقط ينشئ/يسحب؛ التطبيق يختبر grant في كل عملية، ولا يعتمد على إخفاء زر.
-- **lessons:** الطالب المخول لا يحصل على `meeting_url` بمجرد قراءة سجل المحاضرة؛ وظيفة ضيقة تتحقق من عضوية المجموعة النشطة والحالة المالية وكون الرابط نشطًا، ثم تعيد الرابط.
+- **group meeting links:** الطالب/ولي الأمر/المدرب/المشرف المخول لا يحصلون على رابط المجموعة من قراءة مباشرة عامة؛ `get_group_meeting_link` يتحقق من العضوية أو الإسناد أو grant أو الإدارة قبل إعادة الرابط، وتتحقق `set_group_meeting_link` من صلاحية التعديل وHTTPS ونطاقات Teams.
 - **student_private_data:** لا policy لـ`anon` أو `authenticated`، ولا grants مباشرة؛ الوظائف الموثوقة فقط، ومفاتيح التشفير خارج قاعدة البيانات.
 - **correction tokens / invitation tokens:** يخزن hash فقط، single-use، محدود الغرض والانتهاء، يبطل عند إصدار بديل، ولا يظهر في logs أو referrer.
 - **object storage:** buckets private افتراضيًا؛ object path مرتبط بكيان مصرح، signed URL قصيرة العمر، ومنع public listing.
