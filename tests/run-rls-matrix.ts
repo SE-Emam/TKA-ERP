@@ -3,9 +3,8 @@ import { resolve } from 'node:path';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 /**
- * The project connection comes from the local environment, so the matrix
- * always targets the project the application is actually configured for.
- * Nothing project-specific is hardcoded in the repository.
+ * Target configured by the environment. The standard local anon key fallback
+ * applies only when the configured URL is explicitly local.
  */
 function readLocalEnv(): Record<string, string> {
   const file = resolve(process.cwd(), '.env.local');
@@ -23,11 +22,13 @@ function readLocalEnv(): Record<string, string> {
 
 const localEnv = readLocalEnv();
 const SUPABASE_URL = (process.env.VITE_SUPABASE_URL || localEnv.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
-const ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || localEnv.VITE_SUPABASE_ANON_KEY || '';
+const IS_LOCAL_TARGET = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(SUPABASE_URL);
+const ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || localEnv.VITE_SUPABASE_ANON_KEY ||
+  (IS_LOCAL_TARGET ? 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0' : '');
 
 if (!SUPABASE_URL || !ANON_KEY) {
   console.error(
-    'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be set in .env.local (or the environment).',
+    'VITE_SUPABASE_URL and a project-appropriate VITE_SUPABASE_ANON_KEY must be set in .env.local (or the environment).',
   );
   process.exit(2);
 }
@@ -47,7 +48,9 @@ interface MatrixResult {
 const results: MatrixResult[] = [];
 
 async function loginAs(email: string): Promise<SupabaseClient> {
-  const client = createClient(SUPABASE_URL, ANON_KEY);
+  const client = createClient(SUPABASE_URL, ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const { error } = await client.auth.signInWithPassword({ email, password: PASSWORD });
   if (error) throw new Error(`Login failed for ${email}: ${error.message}`);
   return client;
@@ -65,16 +68,22 @@ async function run() {
   console.log(`Target: Remote Supabase (${SUPABASE_URL})`);
   console.log('====================================================\n');
 
-  const anonClient = createClient(SUPABASE_URL, ANON_KEY);
+  const anonClient = createClient(SUPABASE_URL, ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 
   // Case 1: Anonymous -> public catalog allowed, protected tables denied
   try {
-    const { data: progs, error: pErr } = await anonClient.from('programs').select('id, title');
-    const { error: profErr } = await anonClient.from('profiles').select('*');
-    const { error: payErr } = await anonClient.from('payments').select('*');
-    const pass = !pErr && (progs?.length ?? 0) > 0 && !!profErr && !!payErr;
+    const [{ data: progs, error: pErr }, { error: profErr }, { error: payErr }] = await Promise.all([
+      anonClient.from('programs').select('id, title'),
+      anonClient.from('profiles').select('*'),
+      anonClient.from('payments').select('*'),
+    ]);
+    const protectedDenied = (error: { code?: string } | null) =>
+      !!error && ['42501', 'PGRST301'].includes(error.code ?? '');
+    const pass = !pErr && (progs?.length ?? 0) > 0 && protectedDenied(profErr) && protectedDenied(payErr);
     record(1, 'anonymous → protected tables denied, catalog allowed', pass,
-      `programs: ${progs?.length} read; profiles denied: ${profErr?.code === '42501'}; payments denied: ${payErr?.code === '42501'}`);
+      `programs: ${progs?.length} read; profiles denied: ${protectedDenied(profErr)}; payments denied: ${protectedDenied(payErr)}`);
   } catch (err: any) {
     record(1, 'anonymous → protected tables denied', false, err.message);
   }
@@ -95,6 +104,32 @@ async function run() {
   } catch (err: any) {
     console.error('Failed to log in one or more role users:', err.message);
     process.exit(1);
+  }
+
+  // Establish the minimum synthetic supervisor scope required by Case 7.
+  // The matrix runs against a local reset fixture; this is not a production grant.
+  const { data: existingAdmissionsGrant, error: grantReadError } = await supervisorClient
+    .from('supervisor_grants').select('id').eq('permission_key', 'admissions.review')
+    .eq('scope_type', 'admissions').is('scope_id', null).is('revoked_at', null).limit(1);
+  if (grantReadError) {
+    console.error(`Could not inspect synthetic supervisor fixture: ${grantReadError.message}`);
+    process.exit(1);
+  }
+  if (!IS_LOCAL_TARGET && !existingAdmissionsGrant?.length) {
+    console.error('The remote RLS matrix fixture must be provisioned explicitly; refusing to create a grant.');
+    process.exit(1);
+  }
+  if (IS_LOCAL_TARGET && !existingAdmissionsGrant?.length) {
+    const { error: fixtureGrantError } = await adminClient.rpc('admin_grant_supervisor_permission', {
+      p_supervisor_id: 'aaaaaaaa-0000-0000-0000-000000000002',
+      p_permission_key: 'admissions.review',
+      p_scope_type: 'admissions',
+      p_scope_id: null,
+    });
+    if (fixtureGrantError) {
+      console.error(`Could not establish synthetic supervisor fixture: ${fixtureGrantError.message}`);
+      process.exit(1);
+    }
   }
 
   // Case 2: Student -> own profile / enrollments / assessments / attendance allowed

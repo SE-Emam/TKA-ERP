@@ -2,7 +2,7 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-TMP="$ROOT/.agent04-postgres-test"
+TMP="${TKA_PG_TEST_DIR:-$ROOT/.agent04-postgres-test}"
 
 for tool in initdb pg_ctl createdb psql python3; do
   command -v "$tool" >/dev/null 2>&1 || {

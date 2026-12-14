@@ -18,8 +18,23 @@
 
 begin;
 
+-- Local Auth integration fixtures need real, sign-in-capable identities rather
+-- than bare auth.users placeholders. This synthetic instance is local-only;
+-- public user/profile/role data is still seeded below with the same fixed IDs.
+do $$ begin
+  if to_regclass('auth.instances') is not null then
+    insert into auth.instances (id, uuid, raw_base_config, created_at, updated_at)
+    values (
+      '00000000-0000-0000-0000-000000000000',
+      '00000000-0000-0000-0000-000000000000',
+      '{"site_url":"http://127.0.0.1:3000","uri_allow_list":"","disable_signup":true}',
+      now(), now()
+    ) on conflict (id) do nothing;
+  end if;
+end $$;
+
 -- ---------------------------------------------------------------------------
--- auth.users (minimal synthetic identities)
+-- auth.users (synthetic local sign-in identities for the Auth/RLS matrix)
 -- ---------------------------------------------------------------------------
 insert into auth.users (id) values
   ('aaaaaaaa-0000-0000-0000-000000000001'), -- Demo Admin
@@ -27,6 +42,58 @@ insert into auth.users (id) values
   ('aaaaaaaa-0000-0000-0000-000000000003'), -- Demo Trainer
   ('aaaaaaaa-0000-0000-0000-000000000004'), -- Demo Student
   ('aaaaaaaa-0000-0000-0000-000000000005'); -- Demo Guardian
+
+do $$ begin
+if to_regclass('auth.identities') is not null then
+update auth.users
+   set email = case id
+     when 'aaaaaaaa-0000-0000-0000-000000000001'::uuid then 'admin@tka.test'
+     when 'aaaaaaaa-0000-0000-0000-000000000002'::uuid then 'supervisor@tka.test'
+     when 'aaaaaaaa-0000-0000-0000-000000000003'::uuid then 'trainer@tka.test'
+     when 'aaaaaaaa-0000-0000-0000-000000000004'::uuid then 'student@tka.test'
+     else 'guardian@tka.test' end,
+       created_at = coalesce(created_at, now())
+ where id in (
+   'aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000002',
+   'aaaaaaaa-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000004',
+   'aaaaaaaa-0000-0000-0000-000000000005'
+ );
+
+-- The app integration suite uses these fixed synthetic credentials locally.
+-- bcrypt hash for TkaAdmin2026! (same password, separate fixed role accounts).
+update auth.users
+   set instance_id = '00000000-0000-0000-0000-000000000000',
+       aud = 'authenticated',
+       role = 'authenticated',
+       encrypted_password = '$2b$10$E1OkqkvuZnPF3o/YTYcNCOiijnhAh.bLgC4khgMnSfzr.HYl7VSwq',
+       confirmation_token = '', recovery_token = '', email_change_token_new = '',
+       email_change = '', phone_change = '', phone_change_token = '',
+       email_confirmed_at = coalesce(email_confirmed_at, now()),
+       raw_app_meta_data = '{"provider":"email","providers":["email"]}'::jsonb,
+       raw_user_meta_data = jsonb_build_object('display_name', case id
+         when 'aaaaaaaa-0000-0000-0000-000000000001'::uuid then 'Demo Admin 001'
+         when 'aaaaaaaa-0000-0000-0000-000000000002'::uuid then 'Demo Supervisor 001'
+         when 'aaaaaaaa-0000-0000-0000-000000000003'::uuid then 'Demo Trainer 001'
+         when 'aaaaaaaa-0000-0000-0000-000000000004'::uuid then 'Demo Student 001'
+         else 'Demo Guardian 001' end),
+       updated_at = now()
+ where id in (
+   'aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000002',
+   'aaaaaaaa-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000004',
+   'aaaaaaaa-0000-0000-0000-000000000005'
+ );
+
+insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+select gen_random_uuid(), u.email, u.id, jsonb_build_object('sub', u.id::text, 'email', u.email), 'email', null, now(), now()
+  from auth.users u
+ where u.id in (
+   'aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000002',
+   'aaaaaaaa-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000004',
+   'aaaaaaaa-0000-0000-0000-000000000005'
+ )
+on conflict (provider_id, provider) do nothing;
+end if;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- profiles

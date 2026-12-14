@@ -33,7 +33,9 @@ declare
   v_group uuid;
   v_transferred uuid;
   v_admission uuid;
+  v_audit_count integer;
   v_due uuid;
+  v_subscription uuid;
   v_payment uuid;
   v_count integer;
   v_dues_count integer;
@@ -164,6 +166,62 @@ begin
   ) then
     raise exception 'FAIL: manual admission was not created as pending';
   end if;
+  select count(*) into v_audit_count
+    from public.audit_events
+   where actor_id = v_supervisor
+     and action_key = 'admissions.create_manual'
+     and subject_type = 'admission'
+     and subject_id = v_admission;
+  if v_audit_count <> 1 then
+    raise exception 'FAIL: manual admission audit count was %, expected 1', v_audit_count;
+  end if;
+  set local role authenticated;
+  begin
+    update public.audit_events set action_key = 'tampered.action'
+     where action_key = 'admissions.create_manual' and actor_id = v_supervisor;
+    raise exception 'FAIL: authenticated caller updated audit row directly';
+  exception
+    when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.audit_events
+     where action_key = 'admissions.create_manual' and actor_id = v_supervisor;
+    raise exception 'FAIL: authenticated caller deleted audit row directly';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+  if exists (
+    select 1 from public.audit_events
+     where actor_id = v_supervisor
+       and action_key = 'admissions.create_manual'
+       and (metadata <> '{}'::jsonb or metadata::text ~* '(email|phone|national|amount|before|after)')
+  ) then
+    raise exception 'FAIL: audit event contains sensitive metadata';
+  end if;
+  set local role authenticated;
+  begin
+    insert into public.audit_events (actor_id, action_key, subject_type)
+    values (v_supervisor, 'spoofed.action', 'admission');
+    raise exception 'FAIL: authenticated caller inserted audit row directly';
+  exception
+    when insufficient_privilege then null;
+  end;
+  reset role;
+  begin
+    perform public.create_manual_admission(v_student, v_course1, 'invalid_kind');
+    raise exception 'FAIL: invalid manual admission unexpectedly succeeded';
+  exception
+    when others then
+      if position('invalid_kind' in sqlerrm) = 0 then raise; end if;
+  end;
+  select count(*) into v_audit_count
+    from public.audit_events
+   where actor_id = v_supervisor
+     and action_key = 'admissions.create_manual';
+  if v_audit_count <> 1 then
+    raise exception 'FAIL: failed admission left audit event; count was %', v_audit_count;
+  end if;
   raise notice 'PASS: admissions.review -> manual intake creates a pending admission';
 
   -- -----------------------------------------------------------------------
@@ -175,6 +233,43 @@ begin
   );
 
   perform set_config('request.jwt.claim.sub', v_supervisor::text, true);
+
+  v_subscription := public.create_subscription(
+    v_enrollment1, 12500, 'EGP', 'monthly', date '2026-06-01', null
+  );
+  if not exists (
+    select 1 from public.subscriptions
+     where id = v_subscription and created_by = v_supervisor and amount_minor = 12500 and currency = 'EGP'
+  ) then raise exception 'FAIL: explicit subscription was not recorded correctly'; end if;
+  if exists (select 1 from public.dues where subscription_id = v_subscription) then
+    raise exception 'FAIL: create_subscription created a due implicitly';
+  end if;
+  if not exists (
+    select 1 from public.audit_events where actor_id = v_supervisor
+      and action_key = 'finance.subscription_create' and subject_id = v_subscription
+  ) then raise exception 'FAIL: subscription audit event missing'; end if;
+  begin
+    perform public.create_subscription(v_enrollment1, 0, 'EGP', 'monthly', date '2026-06-01', null);
+    raise exception 'FAIL: zero subscription amount was accepted';
+  exception when others then
+    if position('invalid_amount' in sqlerrm) = 0 then raise; end if;
+  end;
+  begin
+    perform public.create_subscription(v_enrollment1, 12500, 'USD', 'monthly', date '2026-06-01', null);
+    raise exception 'FAIL: unsupported subscription currency was accepted';
+  exception when others then
+    if position('invalid_currency' in sqlerrm) = 0 then raise; end if;
+  end;
+  begin
+    perform public.create_subscription(v_enrollment1, 12500, 'EGP', 'monthly', date '2026-06-02', date '2026-06-01');
+    raise exception 'FAIL: invalid subscription date range was accepted';
+  exception when others then
+    if position('invalid_date_range' in sqlerrm) = 0 then raise; end if;
+  end;
+  select count(*) into v_audit_count from public.audit_events
+   where actor_id = v_supervisor and action_key = 'finance.subscription_create';
+  if v_audit_count <> 1 then raise exception 'FAIL: rejected subscriptions wrote audit rows'; end if;
+  raise notice 'PASS: finance.manage creates an explicit subscription without a due';
 
   -- Course-scoped finance read must not expose another course's dues.
   set local role authenticated;

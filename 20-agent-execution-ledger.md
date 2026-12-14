@@ -3152,3 +3152,31 @@
 - No `audit_events` row is written for grant or enrollment changes yet; `supervisor_grants` keeps `granted_by`/`revoked_at` history.
 - Visual check of the new supervisor tab at phone/tablet/desktop is pending the Playwright dependency; no screenshots are claimed.
 - No commit/branch/PR; changes stay uncommitted.
+
+### [48-OWNER-SUP05-TRANSFER-HISTORY] — owner decision recorded
+
+- Owner approved transfer within the same course only; historical attendance, assessment, and finance rows remain attached to their original records and are neither edited nor reassigned automatically. Decision recorded as `OWNER-2026-12-14-02` in `06-architecture-decisions.md`.
+- Updated `docs/supervisor-capabilities-execution-plan.md`; no migration behavior changed because the existing transfer RPC does not rewrite these domain rows.
+- `src/app/App.tsx` already pointed to `19-visual-system-contract.md` at task start, so no source edit was needed; the baseline file remains unchanged. Baseline check showed only the known `src/app/App.tsx` checksum mismatch; checksums for `web/`, `design-preview/`, and assets were OK.
+- Ruling: no-op for the App.tsx comment — the current source already matches the visual contract — avoids manufacturing an unrelated edit; cost if wrong: the documented historical checksum mismatch remains until its source of origin is separately authorized and reconciled.
+- Validation: pending task verification.
+
+### [49-SUPERVISOR-AUDIT-RPCS] — explicit append-only audit path
+
+- Added migration `20261216000000_supervisor_audit_events.sql` with a helper deriving actor from `auth.uid()` and allowing empty metadata only; client execution is revoked. Explicit audit calls were added to the operational SECURITY DEFINER RPCs for manual admissions, trainer role/assignment, course creation, group transfer, attendance approval, enrollment/status/placement, manual due, and payment. No generic table triggers or row snapshots are used.
+- Added SQL assertions for the manual admission event, actor/action/subject match, empty metadata, direct authenticated insert denial, and no audit record after an invalid admission operation.
+- RED: on native PostgreSQL before the helper/RPC change, `supervisor_capabilities.sql` failed at the expected new assertion: `manual admission audit count was 0, expected 1`.
+- GREEN: the same test passed after implementation (17 existing capability PASS notices plus the embedded audit assertions); all 11 protected operational functions inspected as `SECURITY DEFINER` with `search_path=public`.
+- Ruling: RLS matrix runner DB did not start at the worktree path because the Unix socket path exceeds macOS's 103-byte limit; used a temporary native PostgreSQL cluster under the approved short `/private/var/folders/.../T/opencode` path for the RED/GREEN native suite. Supabase API/JWT RLS still remains for Task 4.
+- Limitation: admin grant/revoke writes in `admin_grant_supervisor_permission` are not in the scoped RPC list yet; grant table records preserve actor columns. No global triggers were used to avoid auditing service-role seed/maintenance rows without request actors.
+- Runner adjustment: added optional `TKA_PG_TEST_DIR` override to `database/tests/run-local.sh` so the worktree can use a short socket directory; rerun with the approved temporary directory passed all migrations, verification, certificate, security hardening, happy path, supervisor assertions, concurrent-payment race, and direct-write denials.
+
+### [50-EXPLICIT-SUBSCRIPTION-RPC] — subscription is a separate manual action
+
+- Added `20261217000000_create_subscription_rpc.sql` with `create_subscription(enrollment_id, amount_minor, currency, period, starts_on, ends_on)`. It checks admin or finance.manage course/all scope, positive amount, `EGP/SAR/AED`, and valid date ordering; created_by comes from `auth.uid()`. It does not create a due and emits a minimal audit event.
+- Added synthetic DB assertions for allowed scoped supervisor, actor attribution, no implicit due, audit event, rejected zero amount/unsupported currency/inverted date range, and no audit rows for rejected calls.
+- RED: `sh database/tests/run-local.sh` failed at missing `create_subscription(...)` before adding the migration.
+- GREEN: latest `TKA_PG_TEST_DIR=/private/var/folders/78/ggfty0h91k797r7nkl3qmdf80000gn/T/opencode/pg-run-local sh database/tests/run-local.sh` exited 0 and passed all migrations and suites, including manual subscription + due separation, existing RPC happy path, supervisor suite, payment race, and direct write denials.
+- Supabase RLS matrix remains blocked: `npx supabase status` returned `LegacyStatusDbInspectError` because Docker daemon is not running. Not represented as passed.
+- Follow-up on owner request: started Docker Desktop and brought up local Supabase. Updated synthetic local Auth seed so the same five fixed fixture IDs can authenticate (no new accounts). The RLS test now establishes its minimum admissions-review grant through the existing admin RPC rather than baking grants into seed data. `npx supabase db reset` applies every migration; `npm run test:rls` passed 15/15 before moving this fixture into the test runner. Retesting after that relocation is recorded below.
+- Final Supabase evidence: after a fresh `npx supabase db reset`, `VITE_SUPABASE_URL=http://127.0.0.1:54321 ... npm run test:rls` passed **15/15** with the grant established by the test runner. The API/JWT cases now exercise the actual local Auth stack and all migrations.
