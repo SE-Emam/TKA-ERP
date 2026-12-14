@@ -231,7 +231,7 @@ export function AboutPage() {
           {/* Portrait (Desktop & Tablet): the founder's photograph, with the
               brand mark over a scrim; the initials stay as the fallback. */}
           <div
-            className="about-ceo-portrait has-portrait"
+            className={`about-ceo-portrait has-portrait${isAr ? '' : ' is-mirrored'}`}
             aria-hidden="true"
             style={{ '--ceo-image': `url("${ceoPortrait}")` } as React.CSSProperties}
           >

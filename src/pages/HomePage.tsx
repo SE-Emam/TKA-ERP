@@ -4,6 +4,7 @@ import { useLocale } from '../i18n/locale';
 // Use the existing WebP variant: visually identical, 219 KB instead of 7 MB
 // (the PNG is the site's largest payload and its LCP element).
 import heroTka from '../../web/assets/hero-tka.webp';
+import './home-page.css';
 
 export function HomePage() {
   const { href, locale } = useLocale();
@@ -37,9 +38,6 @@ export function HomePage() {
             <div className="hero-actions hero-actions-reveal">
               <Link className="button button-light" to={href('/admissions')}>
                 {isAr ? 'قدّم الآن' : 'Apply Now'} <span aria-hidden="true">→</span>
-              </Link>
-              <Link className="text-button" to={href('/programs')}>
-                {isAr ? 'تصفح برامجنا' : 'Check Our Programs'} <span aria-hidden="true">↗</span>
               </Link>
             </div>
           </div>

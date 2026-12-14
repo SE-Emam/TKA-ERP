@@ -35,7 +35,7 @@ import '../styles/tech-makers.css';
 import { IconGlobe, IconLogout } from '../features/student/icons';
 
 /**
- * WP-5 §4 — Canonical /dashboard routing decision (28-architect-work-order-ui-remediation.md):
+ * WP-5 §4 — Canonical /dashboard routing decision (19-visual-system-contract.md):
  * - Authenticated visitor: `Navigate replace` to their actual role workspace
  *   (/admin, /trainer, /supervisor, /guardian, /student).
  * - Anonymous visitor: redirect to /login with the standard alert state

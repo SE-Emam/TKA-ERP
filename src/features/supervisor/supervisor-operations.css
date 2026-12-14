@@ -77,7 +77,7 @@
   background: rgba(8, 70, 237, 0.08);
   color: var(--blue);
   border: 1px solid rgba(8, 70, 237, 0.2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -114,7 +114,7 @@
   unicode-bidi: isolate;
   letter-spacing: 0.04em;
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
   background: #f7f7f2;
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -185,7 +185,7 @@
 
 .supervisor-position-label {
   margin: 0 0 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
   letter-spacing: 0.02em;
@@ -205,7 +205,7 @@
 
 .supervisor-position-note {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -330,7 +330,7 @@
   gap: 5px;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   border: 1px solid transparent;
   background: var(--success-bg);
@@ -527,7 +527,7 @@
     border-inline-end: 0;
   }
   .supervisor-position-label {
-    font-size: 11px;
+    font-size: 12px;
     margin-bottom: 4px;
   }
   .supervisor-position-value {

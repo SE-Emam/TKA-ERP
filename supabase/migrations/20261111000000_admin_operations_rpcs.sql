@@ -5,7 +5,7 @@
 -- 2. Group creation & status management
 -- 3. Course / material creation
 -- 4. Trainer assignment to groups
--- 5. Lecture scheduling & Jitsi meeting URL management
+-- 5. Lecture scheduling & Microsoft Teams meeting URL management
 -- 6. User role assignment & supervisor grants checklist management
 
 -- ============================================================================
@@ -163,7 +163,8 @@ revoke all on function public.assign_trainer_to_group(uuid, uuid, text) from pub
 grant execute on function public.assign_trainer_to_group(uuid, uuid, text) to authenticated;
 
 -- ============================================================================
--- 5. Lesson Scheduling & Meeting URL (Jitsi) Management RPC
+-- 5. Legacy lesson scheduling RPCs. Superseded by the group-level Teams
+-- meeting-link migration `20261201000000_group_teams_meeting_links.sql`.
 -- ============================================================================
 create or replace function public.schedule_group_lesson(
   p_group_id uuid,
@@ -194,7 +195,7 @@ begin
   insert into public.lessons (
     group_id, trainer_assignment_id, starts_at, meeting_url, status
   ) values (
-    p_group_id, v_assignment_id, p_starts_at, coalesce(p_meeting_url, 'https://meet.jit.si/tka-' || substr(md5(random()::text), 1, 8)), 'scheduled'
+    p_group_id, v_assignment_id, p_starts_at, coalesce(p_meeting_url, 'https://teams.microsoft.com/tka-' || substr(md5(random()::text), 1, 8)), 'scheduled'
   ) returning id into v_lesson_id;
 
   return v_lesson_id;

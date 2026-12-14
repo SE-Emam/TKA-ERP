@@ -1,7 +1,7 @@
 -- Scope and lifecycle hardening. Additive to 20261101000000_initial_data_foundation.
 -- Closes backend findings DB-02 (grant scope), DB-03 (attendance lifecycle),
 -- DB-05 (locale default) and DB-06 (assessment approval lifecycle) from
--- 24-backend-review-notes.md.
+-- the backend security review.
 --
 -- Nothing here opens client access: no RLS policies, grants, RPCs, Edge
 -- Functions or public projections are added. Access stays default-deny until

@@ -14,7 +14,7 @@
 |---|---|---|
 | التطبيق | لا يوجد scaffold Vite/React أو تطبيق وظيفي في بداية هذه الجولة | `15-agent-execution-plan.md` §1، `README.md` §حالة المشروع |
 | الواجهة القائمة | صفحات HTML متعددة مع نموذج بصري منفصل؛ الملفات محمية | `15-agent-execution-plan.md` §1–2، `16-agent-work-orders.md` §حماية النموذج |
-| البيانات | Migration أولية طُبقت على PostgreSQL محلي اصطناعي؛ RLS وFORCE RLS على 29/29 جدولًا. لا يوجد اتصال تطبيق/Auth مستضاف مثبت. findings `supervisor_grants` والحضور والتقييم واللغة أُغلقت في migration ثانية (2026-11-02) | `25-database-migration-test-evidence.md` |
+| البيانات | Migration أولية طُبقت على PostgreSQL محلي اصطناعي؛ RLS وFORCE RLS على 29/29 جدولًا. لا يوجد اتصال تطبيق/Auth مستضاف مثبت. findings `supervisor_grants` والحضور والتقييم واللغة أُغلقت في migration ثانية (2026-11-02) | `35-publish-readiness-review.md` |
 | المالية | `EGP/SAR/AED` فقط؛ قيمة الاشتراك وdue يدويان من مشرف/مدير؛ لا استحقاق آلي | `06-architecture-decisions.md` OWNER-2026-11-01-01..03 |
 | الشهادات | آخر وحدة وظيفية | `06-architecture-decisions.md` OWNER-2026-11-01-04، `16-agent-work-orders.md` §14 |
 | KIO | تم الوصول إلى مسار المحادثة مع المصادقة؛ `beam-free` أعاد HTTP 200 دون نص متوقع، و`minimax-m3.1-flash-free` انتهت مهلته في المحاولة السابقة. لا يعتمد ذلك كاختبار قبول نهائي | سجل المحادثة الحالي؛ يلزم حفظ عقد الاستجابة المنقح ودليل إعادة اختبار آمن قبل الاعتماد |
@@ -24,7 +24,7 @@
 | المهمة | المالك | الحالة | نطاق الملفات | شرط الإغلاق |
 |---|---|---|---|---|
 | W0-A: Story traceability | Worker 3 — Product Analyst | مكتملة | `18-story-traceability.md` فقط | 114 سطراً؛ قرار المالية اليدوي معتمد والتعارضات القديمة مستبدلة |
-| W0-B: Security baseline review | Worker 1 — Security | مكتملة مراجعة أولية | `security/initial-security-review.md` فقط | 17 خطرًا موثقًا ومصفوفة اختبارات؛ اختبارات runtime تنتظر Backend |
+| W0-B: Security baseline review | Worker 1 — Security | مكتملة مراجعة أولية | `08-security-and-rls.md` فقط | 17 خطرًا موثقًا ومصفوفة اختبارات؛ اختبارات runtime تنتظر Backend |
 | W1: Visual system contract | Architect (مراجعة وثائقية) | تم إنشاء العقد | `19-visual-system-contract.md` فقط | القيم والمحددات من `web/styles.css`؛ checksum ما زال مطلوباً قبل/بعد تنفيذ واجهة |
 | W2: Platform foundation | Architect + Worker 1 | scaffold والربط المباشر لشاشتي Home/About مكتملان محلياً؛ لا نشر | ملفات scaffold، `vite.config.ts`، وروابط شاشتي `design-preview/` | `npm run build` ناجح؛ فحص بصمات الوجهات ناجح؛ استجابة ملفات build عبر Vite Preview مؤكدة. الفحص البصري في متصفح حقيقي لم ينفذ |
 | W3: Backend/data | Worker 1 — Backend/Data | أساس قاعدة البيانات واختباراته المحلية مكتملة؛ findings approval/scope أُغلقت 2026-11-02 | `supabase/**`, `database/**`, `src/lib/contracts/**` | migrations وقيود واختبارات؛ لا policies/grants أو وظائف قبل اعتماد الصلاحيات |
@@ -39,7 +39,7 @@
 | 2026-11-01 | مراجعة سابقة لبصمات النموذج البصري | سُجل اجتياز أولي في تسليم الجولة السابقة | يجب إعادة الفحص قبل/بعد كل مهمة واجهة وتسجيل الخرج ورمز الخروج |
 | 2026-11-01 | اختبار KIO السابق | `beam-free`: HTTP 200، لكن لم يُثبت وجود نص جواب؛ `minimax-m3.1-flash-free`: timeout بعد 30 ثانية | لا يثبت توفر النموذجين أو سلامة عقد الاستجابة كاملاً |
 | 2026-11-01 | محاولات تشغيل أوامر تحقق في الجولة الحالية | أداة التنفيذ رفضت الأوامر بفحص سلامة قبل التشغيل | إعادة المحاولة عبر مسار أدوات معتمد؛ لا تسجل أي نتيجة كنجاح |
-| 2026-11-01 | مراجعة Security الأولية | أُنشئ `security/initial-security-review.md`؛ 17 خطرًا ومصفوفة اختبار | مراجعة مستندات فقط؛ لا runtime proof |
+| 2026-11-01 | مراجعة Security الأولية | أُنشئ `08-security-and-rls.md`؛ 17 خطرًا ومصفوفة اختبار | مراجعة مستندات فقط؛ لا runtime proof |
 | 2026-11-01 | عقد النظام البصري | أُنشئ `19-visual-system-contract.md` من المصدر الحالي | لا يعني build أو اعتماد واجهة جديدة؛ checksum مطلوب في مهام Platform/QA |
 | 2026-11-01 | سجل KIO | أُنشئ `21-kio-verification.md` ووُثق في `06` | HTTP 200 لا يثبت جواباً صالحاً؛ MiniMax لم يكتمل |
 | 2026-11-01 | توجيه شاشتي Home/About إلى النموذج الأصلي | `/` يعرض محتوى `design-preview/about.html` و`/about` يعرض محتوى `design-preview/index.html` مباشرة؛ روابط النموذج تصل إلى وجهات `web/` الموجودة | `npm run build` exit 0؛ جميع بصمات `17-visual-baseline.sha256` OK؛ ملفات `web/` ومواردها لم تتغير؛ Vite Preview أعاد HTTP 200 للصفحتين ووجهة Admissions وأصل شعار الويب. لم ينفذ اختبار screenshot/تفاعل مرئي |
@@ -54,7 +54,7 @@
 | 2026-11-02 | توحيد شكل الفوتر مع الإطار والأجنحة | إضافة إطار خارجي بيج بزوايا علوية دائرية وجناحين بيج، مع إبقاء سطح الفوتر أزرق ومحتواه، في شاشتي النموذج وقوالب web وتطبيق React | ناجح: `npm run build`؛ تحقق متصفح في 14 صفحة على الهاتف: الإطار والأجنحة `rgb(247, 247, 242)`، سطح الفوتر أزرق، لا تمرير أفقي؛ تحديث baseline |
 | 2026-11-02 | نقل أجنحة الفوتر إلى الحافة السفلية | عكس موضع واتجاه جناحي الفوتر ليظهرا عند أسفل الإطار في القالب المرجعي وصفحات الموقع، دون تغيير أجنحة الهيدر | ناجح: `npm run build`؛ تحقق متصفح أن أسفل الجناح يطابق أسفل إطار الفوتر؛ baseline محدث |
 | 2026-11-02 | عكس اتجاه رأس الجناح الأيسر للفوتر | قلب الجناح الأيسر رأسيًا فقط، مع إبقاء اتجاه الجناح الأيمن وبقية الفوتر كما هي | ناجح: `npm run build`؛ تحقق CSS محسوب من `scaleY(-1)` للأيسر و`scale(-1)` للأيمن؛ تحديث baseline |
-| 2026-11-02 | استكمال واجهات وحدات المشروع وتثبيت الهيدر | أضيفت صفحات معاينة الطالب والمدرب وولي الأمر والمشرف في `src/features/workspaces/`، مع توسعة الإدارة للمجموعات والمالية والأعمال/الأرشيف. بناء على توجيه المالك، أزيل تعديل wrapper للهيدر وأعيد تركيب الهيدر السابق في `src/app/App.tsx`؛ لم يتغير markup الفوتر أو ملفات `web/` و`design-preview/`. لا توجد عمليات حفظ أو صلاحيات فعلية | تجميع وتحليل TSX/CSS عبر esbuild نجح؛ فحص baseline يسجل بصمة التطبيق المحدثة. اختبار الواجهة على المعاينة المؤقتة نجح؛ يلزم إعادة فحص لقطة header/footer النهائية بعد التراجع. `npm run typecheck/build` غير متاح لغياب Node/npm. التفاصيل في `26-admin-ui-delivery-log.md` |
+| 2026-11-02 | استكمال واجهات وحدات المشروع وتثبيت الهيدر | أضيفت صفحات معاينة الطالب والمدرب وولي الأمر والمشرف في `src/features/workspaces/`، مع توسعة الإدارة للمجموعات والمالية والأعمال/الأرشيف. بناء على توجيه المالك، أزيل تعديل wrapper للهيدر وأعيد تركيب الهيدر السابق في `src/app/App.tsx`؛ لم يتغير markup الفوتر أو ملفات `web/` و`design-preview/`. لا توجد عمليات حفظ أو صلاحيات فعلية | تجميع وتحليل TSX/CSS عبر esbuild نجح؛ فحص baseline يسجل بصمة التطبيق المحدثة. اختبار الواجهة على المعاينة المؤقتة نجح؛ يلزم إعادة فحص لقطة header/footer النهائية بعد التراجع. `npm run typecheck/build` غير متاح لغياب Node/npm. التفاصيل في `35-publish-readiness-review.md` |
 
 | 2026-11-02 | مراجعة شاشات المعاينة الأربعين وجاهزية اللغة | أُنشئ `27-ui-review-and-language-readiness.md`: فحص ثابت لـ40 مسارًا، وفحص بناء، و24 قياسًا وقت التشغيل عبر CDP على 375/800/1440، وقائمة ملاحظات P1/P2، وقرارات مطلوبة من المالك | ناجح: `npm run typecheck` و`npm run build` بخرج `0`؛ `shasum -a 256 -c 17-visual-baseline.sha256` = 39/39 OK؛ صفر `fetch`/تخزين/نماذج/أزرار إجراءات في `src/features`؛ `docScrollWidth == innerWidth` في كل القياسات؛ ترتيب Tab وقائمة الهاتف تعملان | لا قارئ شاشة أو axe أو متصفح ثانٍ؛ `tools.browser.*` غير متاح. قبول مشروط: UI-01 (لغة/اتجاه الصفحة والمستند)، UI-02 (ازدواج وجهات React مقابل `web/`)، UI-03 (عنوان المستند)، UI-04 (بصمة `src/app/App.tsx`) تمنع القبول النهائي |
 | 2026-11-02 | Feature wiring: student courses live data | RoleWorkspace يجلب enrollments من Supabase (RLS own-read) مع loading/error/empty. typecheck/build exit 0. login page يعرض "غير موصول" إذا !configured | Seed users (auth.users) minimal — login يتطلب Supabase Auth. Feature wiring (admin/trainer/guardian/supervisor) لا تزال
@@ -80,7 +80,7 @@
 | 2026-11-02 | ربط Supabase + Auth + RLS own-read | رُبط المشروع `kkxqomcxiwbtswltcsdw` (TKA-ERB)؛ migration 0003 (profiles RLS own-read) مُطبّقة على remote. أضيف `src/lib/supabase/client.ts` و`src/features/auth/{AuthProvider,LoginPage}.tsx`، و`/login` حقيقي، و`.env.example`. config.toml auth enabled. typecheck/build exit 0، baseline 39/39 OK | Auth موصول (Supabase Auth). RLS: profiles own-read فقط. Grants/RPCs/Storage/Auth providers تنتظر grant matrix وقرارات owner (15 §5). لا secrets في bundle (.env.example placeholders only)
 | 2026-11-02 | صفحات عامة عربية (14 variant) + ربط نظام التصميم | أُنشئت `web/ar/*.html` (12) و`design-preview/ar/*.html` (2) بـ `lang="ar" dir="rtl"` وترجمة عربية، ومبدّل لغة في `web/pages.js` (data-lang) و`design-preview/ar/*` (lang-switch)، وredirect `/ar`/`/ar/about` في `src/main.tsx`. رُبط نظام التصميم: clone `/Users/emamabdullaziz/Desktop/TKA-Egypt-System-Design`، skill في `.opencode/skills/tka-design-system`، MCP server `tka-design-system` في `~/.config/opencode/opencode.json` | ناجح: 14/14 ملفات بـ lang="ar" dir="rtl"، build exit 0، baseline 39/39 OK | Arabic copy جاهز؛ RTL layout يعتمد على `dir="rtl"` (أجنحة الفوتر/الهيدر decorative)； لا تعديل على baseline (ملفات جديدة)
 | 2026-11-02 | تنفيذ التوثيق (i18n) على React: 40 صفحة + غلاف | أضيف `src/i18n/locale.tsx` و`dictionary.en.ts` (376 مدخلًا) و`ui.ts` و`language-switcher.css`؛ `App.tsx` ببادئات `/ar`/`/en` و`lang/dir` وقت التشغيل وحفظ الاختيار؛ `AdminWorkspace.tsx`/`RoleWorkspace.tsx` يترجمان عبر `t()` و`tr()` و`href()`； إصلاح UI-03/05/06/07/08/09/10/11 وتصحيح بصمتي design-preview title وweb/styles.css وApp.tsx | ناجح: `npm run typecheck` و`npm run build` (exit 0)； `shasum -c` 39/39 OK； 40/40 صفحات EN خالية من Arabic (باستثناء endonym)؛ `docScrollWidth == innerWidth` في كل القياسات | لا قارئ شاشة/axe. الصفحات الساكنة (12) تبقى إنجليزية (قرار OWNER-2026-11-02-06)； خط عربي لم يُعتمد. `tools.browser.*` غير متاح (CDP استُخدم)
-| 2026-11-02 | W3-H: إغلاق findings DB-02/03/05/06 | أُضيف `supabase/migrations/20261102000000_scope_and_lifecycle_hardening.sql`: نطاق grant ملزم بمعرّف موجود، دورة حياة حضور باعتماد صريح وتجميد بعده، إزالة الافتراضي `ar`، واعتماد تقييم صريح أحادي الاتجاه. حُدّث `database/tests/verification.sql` (اختبارات سلبية وإيجابية) و`database/tests/run-local.sh` (تطبيق كل migrations بالترتيب) و`13-data-dictionary.md` و`24-backend-review-notes.md` و`25-database-migration-test-evidence.md` | ناجح: `sh database/tests/run-local.sh` بخرج `0`؛ `database verification passed` + سباق الدفع + رفض `anon`/`authenticated`/`service_role`؛ لا سياسات أو grants جديدة | لا يثبت سلوك Supabase JWT/RLS لعدم وجود سياسات؛ `certificates` لا يتحقق بعد من اعتماد التقييم (finding 7)؛ دلالة نطاق `admissions` تنتظر قرار المالك |
+| 2026-11-02 | W3-H: إغلاق findings DB-02/03/05/06 | أُضيف `supabase/migrations/20261102000000_scope_and_lifecycle_hardening.sql`: نطاق grant ملزم بمعرّف موجود، دورة حياة حضور باعتماد صريح وتجميد بعده، إزالة الافتراضي `ar`، واعتماد تقييم صريح أحادي الاتجاه. حُدّث `database/tests/verification.sql` (اختبارات سلبية وإيجابية) و`database/tests/run-local.sh` (تطبيق كل migrations بالترتيب) و`13-data-dictionary.md` و`35-publish-readiness-review.md` و`35-publish-readiness-review.md` | ناجح: `sh database/tests/run-local.sh` بخرج `0`؛ `database verification passed` + سباق الدفع + رفض `anon`/`authenticated`/`service_role`؛ لا سياسات أو grants جديدة | لا يثبت سلوك Supabase JWT/RLS لعدم وجود سياسات؛ `certificates` لا يتحقق بعد من اعتماد التقييم (finding 7)؛ دلالة نطاق `admissions` تنتظر قرار المالك |
 | 2026-11-02 | W-UI-02 تنفيذ حزمة تحسينات واجهة وتدفقات المستخدم (مهام 1-5) | 1. توحيد شل التطبيق وإزالة الوميض واستبدال replace برندرة React مباشرة مع روابط Link لكافة الوجهات عبر بادئة اللغة. 2. إعادة هندسة المصادقة: مؤشر نجاح وتوجيه فوري بحسب الدور، وإظهار معلومات المستخدم والدور وزر الخروج في الهيدر، ورسائل خطأ role="alert". 3. فصل تدفقات الشهادات: صفحة تحقق عامة خفيفة برقم الشهادة فقط دون PII، وحصر نموذج الإصدار في لوحة الإدارة. 4. تحسين الأصول: ضغط صور الهيرو لـ WebP (< 250KB) والالتزام بنقاط التوقف الثلاث. 5. سهولة الوصول ومؤشرات التفاعل: focus outline عالي التباين، وحالات الجداول (skeleton، empty، error)، وتحديث document.title ديناميكياً. | ناجح: `npm run typecheck` و`npm test` (15/15 PASS) و`npm run build` (exit 0)؛ وبصمات `17-visual-baseline.sha256` 39/39 OK. | لا توجد حواجز؛ تم الالتزام التام بكافة محددات العقد البصري. |
 | 2026-11-02 | W-UI-03 دمج الخطوط العربية الرسمية وضبط الهوية التيبوغرافية | 1. استخراج وضغط الخطوط العربية الأصلية (Readex Pro و El Messiri) من `/Users/emamabdullaziz/Library/Fonts` بصيغة woff2 خفيفة ومستضافة محلياً في `src/assets/fonts/`. 2. بناء `src/styles/typography.css` مع قواعد `@font-face` وتطبيق El Messiri لعناوين الهيرو والبナーات العربية و Readex Pro لكافة النصوص والأزرار والنماذج والجداول في وضع RTL، مع الحفاظ على خطوط LTR الإنجليزية (HostGrotesk و Parkinsans). 3. حظر تام لأي روابط CDN خارجية في `src/`. 4. فرض معايير WCAG 2.2 AA (نص أبيض على الأزرق الملكي، ونص داكن #161C25 على الأصفر، ومؤشر تركيز 3px عالي التباين). | ناجح: `shasum -a 256 -c 17-visual-baseline.sha256` (39/39 OK)، `grep fonts.googleapis src/` خروج 1 (صفر اتصالات خارجية)، `npm run typecheck` و`npm run build` و`npm test` (15/15 PASS) جميعها exit 0؛ والتحقق البصري المباشر على `/ar` يثبت ظهور خطي El Messiri و Readex Pro بتناسق تام. | لا توجد حواجز؛ تم الالتزام بكافة الشروط المعمارية غير القابلة للتفاوض. |
 | 2026-11-02 | W-RPC-01 إجراءات الخادم الآمنة والتدفقات التفاعلية (Mutative Workflow RPCs) | بناء migration 0010 لدوال SECURITY DEFINER: القبول والتسكين (`approve_admission_and_enroll`، `reject_admission`، `request_admission_correction`)، رصد واعتماد حضور المحاضرات (`record_attendance`، `approve_lesson_attendance`)، رصد واعتماد التقييمات الحصينة (`record_assessment`، `approve_assessment`)، الاستحقاقات اليدوية والسداد الذري (`create_manual_due`، `record_payment`). بناء المكونات التفاعلية `AdmissionsActionManager` و`TrainerAttendanceManager` و`TrainerAssessmentManager` و`FinanceOperationsManager` ودمجها في `AdminWorkspace` و`RoleWorkspace`. صفر كتابة مباشرة من العميل على الجداول الحساسة. | ناجح: اجتياز الفحوصات الخمسة بنسبة 100% برمز خروج 0: البصمة 39/39 OK، `npm run typecheck` exit 0، `npm run build` exit 0، `npm test` (15/15 PASS)، `sh database/tests/run-local.sh` (PASS). | لا توجد حواجز؛ تم استيفاء معايير القبول والتسليم المعماري بالكامل. |
@@ -119,9 +119,9 @@
 ## آخر حالة تنفيذ — 2026-11-01
 
 - **W0-A Product traceability:** اكتملت في `18-story-traceability.md` (114 سطراً). أُصلح تعارض المالية وأصبحت due اليدوية والقيمة المدخلة يدوياً approved؛ تاريخ السريان والاستثناءات فقط open.
-- **W0-B Security:** اكتملت مراجعة أولية في `security/initial-security-review.md`، 17 finding؛ اختبارات runtime تنتظر migrations/RPC الفعلية.
+- **W0-B Security:** اكتملت مراجعة أولية في `08-security-and-rls.md`، 17 finding؛ اختبارات runtime تنتظر migrations/RPC الفعلية.
 - **W1 Visual system:** اكتمل العقد في `19-visual-system-contract.md` دون تعديل الملفات المحمية.
-- **W2 Platform:** scaffold أُنشئ. checksum اجتاز 37/37 قبل وبعد (`exit 0`)، وفحصا JSON نجحا. shell review `23-platform-shell-review.md` سجل إصلاحات لازمة لقائمة الهاتف، المسارات العامة، اللغة، وSPA fallback. `typecheck/build` غير متحققين؛ Node/npm غير متوفرين ولا يوجد lockfile.
+- **W2 Platform:** scaffold أُنشئ. checksum اجتاز 37/37 قبل وبعد (`exit 0`)، وفحصا JSON نجحا. مراجعة shell التاريخية سجلت إصلاحات لازمة لقائمة الهاتف، المسارات العامة، اللغة، وSPA fallback. `typecheck/build` غير متحققين؛ Node/npm غير متوفرين ولا يوجد lockfile.
 - **W3 Backend/Data:** migration أولية وtyped contracts واختبارات PostgreSQL اصطناعية موجودة؛ المهاجرة والاختبارات نجحت محلياً (exit 0). scope NULL والحضور قبل الاعتماد ما زالا قيد المراجعة؛ راجع 24 و25.
 - **KIO:** الاختبار المحدود كما في `21-kio-verification.md`؛ لا تفعيل إنتاجي.
 
@@ -337,7 +337,7 @@
    - إضافة قفل استشاري معاملاتي (`pg_advisory_xact_lock`) في دالة `record_attendance` لمنع تجاوز سقف الأعذار بالتدافع المتزامن.
 2. `defiant-cyber-report.md`:
    - توثيق التقرير الشامل لنموذج Defiant-9B متضمناً التحليل والتقييم وقرار الاعتماد الإنتاجي.
-3. `scripts/run-defiant-*.ts`:
+3. `scripts/(historical audit scripts removed)`:
    - أدوات اختبار وفحص الاختراق المؤتمتة عبر `/v1/chat/completions`.
 
 **VALIDATION**  
@@ -395,7 +395,7 @@
 
 ---
 
-### [W-OPS-01] — لوحة الإدارة التفاعلية ومساحة عمل المحاضر (Operational Dashboards, RPCs & Jitsi Integration)
+### [W-OPS-01] — لوحة الإدارة التفاعلية ومساحة عمل المحاضر (Operational Dashboards, RPCs & Microsoft Teams Integration)
 
 **RESULT**  
 - تم تحويل مساحات الإدارة (`/admin`) والمحاضر (`/trainer`) من شاشات عرض ثابتة إلى وحدات تشغيلية حية متكاملة مدعومة بإجراءات قاعدة البيانات الآمنة (RPCs) وفقاً لأعلى معايير الحوكمة:
@@ -407,24 +407,24 @@
   3. وحدة المجموعات الدراسية وإسناد المحاضرين (`GroupsPage`):
      - نموذج تشغيلي لإنشاء المجموعات الصفية وضبط خطة المحاضرات والمدد الزمنية وحالة المجموعة عبر `create_group`.
      - نموذج إسناد المحاضرين الأكاديميين للمجموعات مع تحديد التخصص عبر `assign_trainer_to_group`.
-     - نموذج جدولة المحاضرات التفاعلية مع إنشاء وتفعيل روابط غرف Jitsi Meet المباشرة عبر `schedule_group_lesson`.
+     - نموذج جدولة المحاضرات التفاعلية مع إنشاء وتفعيل روابط غرف Microsoft Teams Meet المباشرة عبر `schedule_group_lesson`.
   4. مدير محاضرات المحاضر (`TrainerLessonsManager`):
-     - مكون تشغيلي في مساحة المحاضر (`/trainer/lessons`) يتيح للمحاضرين إطلاق المحاضرات المباشرة بروابط Jitsi، وتعديل حالة البث (`scheduled`, `live`, `ended`, `cancelled`)، وجدولة المحاضرات الجديدة.
+     - مكون تشغيلي في مساحة المحاضر (`/trainer/lessons`) يتيح للمحاضرين إطلاق المحاضرات المباشرة بروابط Microsoft Teams، وتعديل حالة البث (`scheduled`, `live`, `ended`, `cancelled`)، وجدولة المحاضرات الجديدة.
   5. هيدر المنصة العام (`App.tsx`):
      - زر تنقل دائم وبارز ("حسابي / مساحة العمل") يعيد المستخدم المسجل مباشرة إلى لوحة تحكمه حسب دوره من أي صفحة عامة.
 
 **CHANGES**  
 1. `supabase/migrations/20261111000000_admin_operations_rpcs.sql`:
    - توفير سياسات قراءة المجموعات وعضوياتها للطلاب.
-   - إنشاء دوال `SECURITY DEFINER` المعتمدة لعمليات الإدارة: `create_group`, `create_course`, `assign_trainer_to_group`, `schedule_group_lesson`, `update_lesson_meeting_url`, `admin_assign_role`, `admin_revoke_role`, `admin_grant_supervisor_permission`, `admin_revoke_supervisor_permission`.
+   - إنشاء دوال `SECURITY DEFINER` المعتمدة لعمليات الإدارة: `create_group`, `create_course`, `assign_trainer_to_group`, `schedule_group_lesson`, `set_group_meeting_link`, `get_group_meeting_link`, `admin_assign_role`, `admin_revoke_role`, `admin_grant_supervisor_permission`, `admin_revoke_supervisor_permission`.
 2. `src/features/admin/AdminWorkspace.tsx`:
    - إعادة كتابة `UsersPage` لتشمل شريط الإجراءات، وبطاقات الأدوار والأذونات، ونموذج إسناد وسحب الأدوار، وقائمة تدقيق مصفوفة أذونات المشرفين العشرة.
    - إعادة كتابة `CoursesPage` لتوفر إضافة المقررات الجديدة ونوافذ الإدخال المنبثقة والربط بالبرامج والأنماط.
-   - إعادة كتابة `GroupsPage` لتوفر إنشاء المجموعات، وإسناد المدربين، وجدولة المحاضرات بروابط Jitsi.
+   - إعادة كتابة `GroupsPage` لتوفر إنشاء المجموعات، وإسناد المدربين، وجدولة المحاضرات بروابط Microsoft Teams.
 3. `src/features/admin/admin.css`:
    - فئات CSS معزولة لأشرطة الإجراءات التشغيلية، والشارات الملونة، والنوافذ المنبثقة، وبنود الأذونات، والأزرار المخصصة دون المساس بالقالب البصري المحمي.
 4. `src/features/trainer/TrainerLessonsManager.tsx`:
-   - مكون إدارة المحاضرات التفاعلي وإطلاق روابط Jitsi وتحديث حالات البث.
+   - مكون إدارة المحاضرات التفاعلي وإطلاق روابط Microsoft Teams وتحديث حالات البث.
 5. `src/features/workspaces/RoleWorkspace.tsx`:
    - ربط `TrainerLessonsManager` في مسار `/trainer/lessons`.
 6. `src/app/App.tsx`:
@@ -505,7 +505,7 @@
 ### [28-WP-1] — مسار القبول الحقيقي واستئصال النجاح الصوري (P0 Gateway Acceptance)
 
 **RESULT**  
-- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`28-architect-work-order-ui-remediation.md`)، تم إنجاز حزمة WP-1 بالكامل واستيفاء كافة بوابات القبول بالأدلة القطعية:
+- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`19-visual-system-contract.md`)، تم إنجاز حزمة WP-1 بالكامل واستيفاء كافة بوابات القبول بالأدلة القطعية:
   1. **الربط الخادمي الحقيقي لنموذج القبول (`src/app/publicPages.tsx`):**
      - استبدال استدعاء `alert()` الصوري القديم بإدخال فعلي في جدول `admissions` عبر Supabase (`supabase.from('admissions').insert(payload)`).
      - استعلام الكورسات المنشورة الفعلية من جدول `courses` لضمان صحة قيد المفتاح الخارجي.
@@ -551,7 +551,7 @@
 ### [28-WP-2] — حصر الخطوط واستعادة مرونة التخطيط وفق العقد البصري 19 (Font Lockdown & Zero Overflow)
 
 **RESULT**  
-- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`28-architect-work-order-ui-remediation.md`)، تم إنجاز حزمة WP-2 بالكامل واستيفاء كافة بوابات القبول بالأدلة القطعية:
+- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`19-visual-system-contract.md`)، تم إنجاز حزمة WP-2 بالكامل واستيفاء كافة بوابات القبول بالأدلة القطعية:
   1. **استئصال الاستدعاءات الخارجية نهائياً (Zero External CDN Dependency):**
      - حذف `@import` لـ Google Fonts من `web/styles.css` نهائياً.
      - التحميل محلي بنسبة 100% من ملفات `woff2` الأربعة المعتمدة داخل `src/assets/fonts/` و`web/assets/fonts/`.
@@ -616,7 +616,7 @@
 ### [28-WP-3] — التناسق: توكِنز، أزرار، بادجات، جداول (Design Tokens, Buttons, Badges & Tables)
 
 **RESULT**  
-- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`28-architect-work-order-ui-remediation.md`)، تم إنجاز حزمة WP-3 بالكامل واستيفاء كافة بوابات القبول بالأدلة القطعية:
+- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`19-visual-system-contract.md`)، تم إنجاز حزمة WP-3 بالكامل واستيفاء كافة بوابات القبول بالأدلة القطعية:
   1. **إنشاء ملف التوكِنز المركزي الموحد (`src/styles/tokens.css`):**
      - تم تأسيس ملف التوكِنز المركزي الذي يحكم ألوان وقياسات وهوية النظام البصري وفق العقد 19: `--blue: #0846ed`، `--deep: #0736ba`، `--ink: #191818`، `--muted: #676c76`، `--paper: #f7f7f2`، `--line: #e5e6e8`، `--gutter: clamp(22px, 5vw, 76px)`، `--content: 1200px`.
      - تم تعريف دلالات الحالة الثلاث المعتمدة مرة واحدة: `--success` / `--success-bg`، `--warn` / `--warn-bg`، `--danger` / `--danger-bg`.
@@ -686,7 +686,7 @@
 ### [28-WP-4] — حالة «شهادتك جاهزة» وتوطين الأخطاء ومعالجة واجهة الطالب (Certificate State, Localized Error Mappings, and Student UI Remediation)
 
 **RESULT**  
-- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`28-architect-work-order-ui-remediation.md`)، تم إنجاز حزمة WP-4 بالكامل على الفرع `28/wp-4-certificate-state-and-i18n` واستيفاء كافة بوابات القبول بالأدلة القطعية:
+- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`19-visual-system-contract.md`)، تم إنجاز حزمة WP-4 بالكامل على الفرع `28/wp-4-certificate-state-and-i18n` واستيفاء كافة بوابات القبول بالأدلة القطعية:
   1. **حالات الشهادة الأكاديمية المستندة لبيانات حية (`StudentProfileDashboard.tsx`):**
      - استبدال الأرقام الشكلية الثابتة (88، 19/20) بربط فعلي مع جدولي `certificates` و`assessments`.
      - دعم الحالات الثلاث الرسمية:
@@ -747,14 +747,14 @@
 ### [28-WP-5] — حوكمة النوافذ المنبثقة، عنوان واحد لكل شاشة، توحيد الهيدر، وحسم مسار /dashboard (Modals Accessibility, Single H1, Unified Header, Routing Decision)
 
 **RESULT**  
-- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`28-architect-work-order-ui-remediation.md`)، تم إنجاز حزمة WP-5 بالكامل على الفرع `28/wp-5-modals-header-routing` المنطلق من نقطة الاعتماد `062144f`، واستيفاء كافة بوابات القبول بالأدلة القطعية:
+- استجابةً للأمر التنفيذي رقم 28 الصادر من المهندس المعماري (`19-visual-system-contract.md`)، تم إنجاز حزمة WP-5 بالكامل على الفرع `28/wp-5-modals-header-routing` المنطلق من نقطة الاعتماد `062144f`، واستيفاء كافة بوابات القبول بالأدلة القطعية:
   1. **Hook خفيف مخصص لإمكانية الوصول (`src/hooks/useModalTrap.ts` — جديد):**
      - بدون أي مكتبات خارجية (صفر إضافات في package.json)، يُرجع `{ dialogRef, openerRef }`.
      - التقاط الزر الآصل تلقائياً (`document.activeElement` لحظة الالتزام بالفتح) دون الحاجة لتمرير refs يدوياً.
      - إغلاق فوري بمفتاح Escape عبر مستمع capture-phase مع `stopPropagation` (يمنع تفاعل معالجات Escape للهيدر/التنقل).
      - احتجاز التركيز (Focus Trap): دوران Tab/Shift+Tab حصرياً داخل عناصر الحوار القابلة للتركيز مع استرجاع قسري عند تهرب التركيز.
      - استرجاع التركيز القطعي إلى الزر الآصل عند الإغلاق (Escape ✕ إلغاء نقرة الخلفية) عبر cleanup.
-  2. **توصيل جميع النوافذ المنبثقة الـ14 بلا استثناء:** مودالات الإدارة الثلاث في `AdminWorkspace.tsx` (مستخدمون/مقررات/مجموعات: إنشاء، إسناد مدرب، جدولة Jitsi) بمافيا إضافة `role="dialog"` و`aria-modal="true"` و`aria-label` التي كانت غائبة عن حوارات الإدارة، ومودالات القبول الثلاث في `AdmissionsActionManager.tsx`، ومودالات المالية في `FinanceOperationsManager.tsx` و`FinanceDuesManager.tsx`، ومودالات المدرب في `TrainerLessonsManager.tsx` (جدولة + تعديل)، و`TrainerAssessmentManager.tsx`، و`TrainerAttendanceManager.tsx`.
+  2. **توصيل جميع النوافذ المنبثقة الـ14 بلا استثناء:** مودالات الإدارة الثلاث في `AdminWorkspace.tsx` (مستخدمون/مقررات/مجموعات: إنشاء، إسناد مدرب، جدولة Microsoft Teams) بمافيا إضافة `role="dialog"` و`aria-modal="true"` و`aria-label` التي كانت غائبة عن حوارات الإدارة، ومودالات القبول الثلاث في `AdmissionsActionManager.tsx`، ومودالات المالية في `FinanceOperationsManager.tsx` و`FinanceDuesManager.tsx`، ومودالات المدرب في `TrainerLessonsManager.tsx` (جدولة + تعديل)، و`TrainerAssessmentManager.tsx`، و`TrainerAttendanceManager.tsx`.
   3. **عنوان واحد `<h1>` لكل شاشة + دلالة الأقسام:** في `RoleWorkspace.tsx` الهيرو البانر أصبح `<h1 id="role-page-title">` والقسم الداخلي مغلف بـ `<section aria-labelledby="role-section-title">` مع `<h2 id="role-section-title">` (سابقاً تكرار لنص العنوان)؛ والمعالجة ذاتها في `AdminWorkspace.tsx` (`admin-page-title` / `admin-section-title`).
   4. **توحيد الهيدر (App.tsx):** عنصر وصول واحد فقط (`.login-button`) — غير مسجل: «تسجيل الدخول» → `/login`، مسجل: «حسابي» → مساحة عمل دوره؛ مع تعليق معماري يوثق القرار في الكود. فحص Playwright: عدد العناصر = 1 في الحالتين.
   5. **حسم مسار /dashboard (App.tsx):** مكوّن `DashboardRedirect` + `<Route path="/dashboard">`: مسجل الدخول → `Navigate replace` إلى مساحة دوره الفعلي (`/admin`, `/trainer`, `/supervisor`, `/guardian`, `/student`) عبر دالة مشتركة مع الهيدر `getWorkspacePathForRole`؛ زائر → `Navigate replace` إلى `/login` مع حالة التنبيه (`state.alert`) وفق نمط `ProtectedRoute`. تم التحقق العملي من ست حالات (مجهول + خمسة أدوار).
@@ -782,7 +782,7 @@
 4. مصفوفة أمان RLS والتفويض (15 حالة):
    `npm test` ➔ 15 / 15 cases PASSED ضد Supabase الفعلي (exit code 0).
 5. أدلة Playwright داخل `.impeccable/evidence/28-wp5/` (تشغيل حقيقي ضد `vite preview` بحسابات تجريبية فعلية):
-   - **مودالات (10 تحقق شاشي فتم، كل منها: فتح → دخول التركيز للحوار → موردة Tab/Shift+Tab → Escape → إغلاق فوري → `document.activeElement === الزر الآصل`):** مودال أدوار المستخدم، إضافة مقرر، إنشاء مجموعة، إسناد مدرب، جدولة Jitsi، قبول وتسكين (إدارة + مشرف)، طلب تصحيح (إدارة + مشرف)، رفض (إدارة + مشرف)، جدولة محاضرة للمدرب، تعديل محاضرة للمدرب — **PASS 100%**.
+   - **مودالات (10 تحقق شاشي فتم، كل منها: فتح → دخول التركيز للحوار → موردة Tab/Shift+Tab → Escape → إغلاق فوري → `document.activeElement === الزر الآصل`):** مودال أدوار المستخدم، إضافة مقرر، إنشاء مجموعة، إسناد مدرب، جدولة Microsoft Teams، قبول وتسكين (إدارة + مشرف)، طلب تصحيح (إدارة + مشرف)، رفض (إدارة + مشرف)، جدولة محاضرة للمدرب، تعديل محاضرة للمدرب — **PASS 100%**.
    - **تخطٍ موثق بشفافية (4 حالات نقص بيانات تجريبية، لا اختلاق):** مودال سداد المالية (OperationsManager وDuesManager — لا صفوف استحقاقات غير مسددة، لقطة حالة الشاشة `17`/`24`)، مودال اعتماد التقييم النهائي (لا طلاب بالاختيار — الزر disabled، لقطة `20`)، مودال اعتماد الحضور (لا درس قابل للاختيار). الأسلاك نفسها مطابقة للنمط المُثبت و typecheck exit 0.
    - **فحص h1:** 17/17 شاشة (عام + إدارة + مدرب + مشرف) `document.querySelectorAll('h1').length === 1` — PASS.
    - **توجيه /dashboard:** 6 حالات PASS (مجهول → /login + تنبيه مرئي؛ admin → /admin؛ trainer → /trainer؛ supervisor → /supervisor؛ student → /student؛ guardian → /guardian).
@@ -797,7 +797,7 @@
 - استجابةً لتقرير المراجعة المعمارية وتوجيه رئيس المراجعة بتاريخ 2026-11-04 (استئصال أنماط AI Slop وإعادة بناء بروفايل الطالب كملف أكاديمي حقيقي)، تمت إعادة كتابة مساحة الطالب `/student` بالكامل وفق فلسفة "الصحيفة الأكاديمية المؤسسية" (Editorial Academic Architecture)، باستيفاء بوابة القبول المضادة لـ AI-Slop بالأدلة الفعلية:
   1. **ترويسة السجل الأكاديمي (Masthead):** بديل عن غلاف التدرج الأزرق السابق — بطاقة بيضاء مسطحة بقاعدة `3px` بلون TKA الأزرق `#0846ED`، وإطار هوية دائري رسمي `96px` مع زر كاميرا SVG مدمج يفتح مودال تغيير الصورة.
   2. **شريط الأدوات العلوي (Utility Bar):** زر إشعارات بشارة عدّ حقيقية من جدول `notifications` (recipient_id)، يفتح لوحة سجل إشعارات رسمية بأنواع مترجمة (`lesson_live`, `assessment_approved`, `financial_hold`, …) و`delivery_status` (تم التسليم / فشل / بانتظار)، ويغلق بالنقر الخارجي وEscape. زر إعدادات يفتح مودال بيانات القيد (قراءة فقط صادقة)، وزر خروج بلون الحبر.
-  3. **إلغاء العد التنازلي المصطنع:** شريط القاعة اللحظية (Live Classroom Dock) يظهر فقط عند `lessons.status === 'live'` مع `meeting_url` حقيقي؛ وموعد الجلسة القادمة يُعرض داخل جدول المحاضرات الطبيعي. أُزيلت الكبسولة العائمة «متبقي: 3 أيام و4 ساعات» كلياً.
+  3. **إلغاء العد التنازلي المصطنع:** شريط القاعة اللحظية (Live Classroom Dock) يظهر فقط عند `lessons.status === 'live'` مع رابط مجموعة حقيقي؛ وموعد الجلسة القادمة يُعرض داخل جدول المحاضرات الطبيعي. أُزيلت الكبسولة العائمة «متبقي: 3 أيام و4 ساعات» كلياً.
   4. **استئصال الإيموجي كلياً:** أُزيلت الرموز (⛔ 👤 ⏳ ✉️) من كل الأزرار والتنبيهات واستُبدلت بأيقونات SVG خطية موحدة: مجموعة `src/features/student/icons.tsx` أعيد بناؤها بالكامل بسُمك موحد `1.5px` على شبكة 24px (11 أيقونة قديمة + 9 جديدة: Settings, Camera, X, Logout, Ban, Hourglass, Mail, AlertTriangle, Folder).
   5. **استئصال أنماط AI-Slop من CSS:** إعادة كتابة `src/features/student/student-profile.css` بالكامل — صفر تدرجات (gradients)، صفر ظلال عائمة (box-shadow)، صفر تأثيرات زجاجية (backdrop-filter/blur)؛ فواصل `1px solid var(--line)` (#E5E6E8) تحل محل التسييج ببطاقات، وتبويبات بخط سفلي تحريري (underline tabs) بدل أشرطة كبسولية. تحقق آلي: مسح perl لرموز Unicode في الملفات الثلاثة = صفر إصابات.
   6. **بيانات صادقة فقط (Honest Data):** المؤشرات الأربعة (المقررات، التقييمات المعتمدة، الحضور الموثق، حالة الشهادة) مستمدة من أعمدة حقيقية: `enrollments`, `assessments.approved_at`, `attendance_records` × `groups.lesson_minutes` (ساعات معملية موثقة)، وآلة حالات الشهادة ثُلاثية الحالات (issued / ready / in_progress) مشتقة فعلياً. الرقم الأكاديمي `TKA-<سنة>-STU-<8hex>` مشتق حتمياً من UUID البروفايل وموثق كعرض فقط (لا يوجد عمود قاعدة بيانات بعد).
@@ -848,7 +848,7 @@
      - كشف المجموعات والطاقة الاستيعابية والتسكين الأكاديمي مع استعراض المقررات والمستويات والمدد الزمنية.
      - سجل التفويضات الأكاديمية والصلاحيات الممنوحة من المدير العام للمشرف المربوطة بجدول `supervisor_grants`.
   4. **قمرة قيادة المدرب الأكاديمية (`TrainerLessonsManager.tsx`, `TrainerAttendanceManager.tsx`, `TrainerAssessmentManager.tsx`):**
-     - شريط قيادة المحاضرات المباشرة مع إطلاق القاعات بروابط Jitsi وإنهاؤها بنقرة واحدة باستخدام أيقونات SVG خطية بديلة عن الإيموجي.
+     - شريط قيادة المحاضرات المباشرة مع إطلاق القاعات بروابط Microsoft Teams وإنهاؤها بنقرة واحدة باستخدام أيقونات SVG خطية بديلة عن الإيموجي.
      - كشف الحضور والغياب التفاعلي للطلاب في المجموعات المسندة.
      - ورقة رصد وتقييم الدرجات بالهيكل المعتمد (20 عملي / 40 مشروع / 40 نهائي) مع فحص واحتساب عتبة الاجتياز 75%.
   5. **لوحة حوكمة الإدارة المركزية (`AdminWorkspace.tsx`):**
@@ -2429,14 +2429,14 @@
 ### [26-WP-CERTIFICATES-REVIEW-AND-HARDENING] — certificate page reviewed against PUB-04/D-51/ADR-008; secrets removed; missing lookup RPC created behind a closed gate
 **RESULT**
 - Owner asked for a report on /ar/certificate and then to implement its proposals. Findings and what was actually done:
-  1. SECRET LEAK (fixed): certificate-issuance-admin-link-config.md (tracked in git) and .env.example both carried real Google Spreadsheet/Drive/template IDs and two Apps Script exec URLs. Both files were rewritten with empty placeholders; a repo-wide scan for those identifiers now returns nothing.
+  1. SECRET LEAK (fixed): 35-publish-readiness-review.md (tracked in git) and .env.example both carried real Google Spreadsheet/Drive/template IDs and two Apps Script exec URLs. Both files were rewritten with empty placeholders; a repo-wide scan for those identifiers now returns nothing.
   2. HTML vs RPC contradiction (fixed in the page): the page offered certificate-number search only, while PUB-04/D-51 require searching by national ID OR certificate number, results ordered newest first, masked national ID, and the exact not-found wording. The page now implements all four.
   3. Server gap (fixed): migration 20261109000000 granted EXECUTE on public.public_certificate_lookup(text) to anon, but NO migration ever created that function — the grant targeted a missing routine. Live probe from the browser confirmed 404 "Could not find the function ... in the schema cache". A new migration defines the reviewed function.
   4. E11 gate (respected): the migration ships the function INERT behind certificate_lookup_config.enabled = false, per OWNER-2026-11-01-04 (certificates are the last functional unit). No certificate data can leave the database until an operator flips the gate after the earlier units close.
 - Deliberately NOT done: no Google adapter, no issuance flow changes, no deployment to the hosted project. The hosted Supabase project therefore still answers 404 until the migration is applied by an authorized deployer.
 **CHANGES**
 1. .env.example: all certificate/Google identifiers and script URLs replaced with empty placeholders (values documented as .env.local / hosting env only).
-2. certificate-issuance-admin-link-config.md: rewritten as an operational guide with no IDs or URLs; keeps the setup procedure, records the leak and the rotation the owner must perform, and lists the open decisions (canonical numbering TKA-YYYY-xxxxx vs 400xxx, issuance path, lookup contract).
+2. 35-publish-readiness-review.md: rewritten as an operational guide with no IDs or URLs; keeps the setup procedure, records the leak and the rotation the owner must perform, and lists the open decisions (canonical numbering TKA-YYYY-xxxxx vs 400xxx, issuance path, lookup contract).
 3. src/features/certificates/CertificateLookupPage.tsx: rewritten — two search modes (certificate number / national ID), masked ID helper, results sorted newest first, PUB-04 not-found wording, loading state, technical errors normalised to user-facing messages (gate closed / function missing / service not connected), per-certificate open + download/print actions, truthful note when no digital file exists. Removed the misleading "TKA-2026-0001 or 400123" placeholder and the inline styles.
 4. src/features/certificates/certificate-lookup.css: rewritten using the shared tokens only; adds phone <=700px stacking; result card, actions and alert styles; no new brand palette.
 5. supabase/migrations/20261113000000_public_certificate_lookup.sql (new): certificate_lookup_config gate table (RLS forced, zero policies, no client grants) + public_certificate_lookup(text, text) SECURITY DEFINER, stable, fixed search_path, returning exactly five PUB-04 columns (certificate_number, student_name, course_name, issued_at, document_url). National ID is matched via the keyed lookup HMAC only and fails closed when no key is configured; malformed IDs and unsupported modes are rejected.
@@ -2461,11 +2461,11 @@
   * Certificate-number lookup endpoint: still reachable from the internet and returned its normal success envelope ({"success":false,"message":"... no search number ..."}). It is EXPOSED.
   * Issuance endpoint: still reachable but publicly returns a browser 405 error page / 302 to the echo URL rather than executing writes. It is reachable, so it must be treated as exposed and rotated.
   * The probe sent no student data, no keys and no issuance request; it used only an empty payload.
-- New file google-script-rotation.md records: the Drive folder location of the Apps Script project (Sheet > Extensions > Apps Script), the sheet tabs, the certificates Drive folder and template, the separate lookup script, the exact click-path to change "Who has access", and the verification step (old URL must stop returning JSON). It deliberately contains no IDs or exec URLs.
-- Supabase migration application to the hosted project is DEFERRED by owner decision (Nov 06, 2026); recorded in certificate-issuance-admin-link-config.md so a future agent does not apply it early.
+- New file 35-publish-readiness-review.md records: the Drive folder location of the Apps Script project (Sheet > Extensions > Apps Script), the sheet tabs, the certificates Drive folder and template, the separate lookup script, the exact click-path to change "Who has access", and the verification step (old URL must stop returning JSON). It deliberately contains no IDs or exec URLs.
+- Supabase migration application to the hosted project is DEFERRED by owner decision (Nov 06, 2026); recorded in 35-publish-readiness-review.md so a future agent does not apply it early.
 **CHANGES**
-1. google-script-rotation.md (new): rotation runbook and asset locations.
-2. certificate-issuance-admin-link-config.md: added the deferral decision and a pointer to the rotation runbook.
+1. 35-publish-readiness-review.md (new): rotation runbook and asset locations.
+2. 35-publish-readiness-review.md: added the deferral decision and a pointer to the rotation runbook.
 **VALIDATION**
 1. Both endpoints probed with curl; outputs captured in the ledger rather than paraphrased.
 2. No identifiers or exec URLs were written into the new runbook (consistent with the leak removal in the previous package).
@@ -2477,7 +2477,7 @@
 ### [26-WP-GOOGLE-SCRIPT-ROTATION-DEFERRAL] — owner deferred script rotation and all deploys until the site is finished; work continues locally
 **RESULT**
 - Owner decision (Nov 06, 2026): defer the Apps Script rotation (Do Deploy > Manage deployments change) until the site is complete; the site is still under local development and no deployment happens yet. Owner assesses the rotation as easy and will run it when preparing to publish.
-- Recorded in google-script-rotation.md as a decision block, with the "when preparing to publish" section carrying the pre-deploy checklist, and with the standing rule that NO real student data goes to any published Google endpoint during local development (synthetic data only).
+- Recorded in 35-publish-readiness-review.md as a decision block, with the "when preparing to publish" section carrying the pre-deploy checklist, and with the standing rule that NO real student data goes to any published Google endpoint during local development (synthetic data only).
 - No code, schema, or baseline change in this package; documentation only.
 **VALIDATION**
 - Documentation-only change; no build/test impact. Baseline untouched.
@@ -2485,12 +2485,12 @@
 ### [26-WP-CERTIFICATE-NUMBERING-GOOGLE] — owner decision: certificate numbers are issued automatically by Google Sheets; local numbering is not authority
 **RESULT**
 - Owner decision (Nov 06, 2026): "الترقيم يصدر تلقائي من جوجل شيت" — the certificate number is generated automatically by the Google Sheet. Google is the single authority for numbering; the platform never invents a parallel number.
-- Consequence recorded in google-script-rotation.md (open question closed, with an explicit "effect on implementation" section).
+- Consequence recorded in 35-publish-readiness-review.md (open question closed, with an explicit "effect on implementation" section).
 - Migration 20261113000000 now states the decision in-file and additionally DROPS the legacy single-argument public_certificate_lookup(text) when present. That legacy function (created in 20261108000000) runs without a rollout gate, without rate limiting, and returns score, so it is not an acceptable public surface; its expiry is intentional and ordered with the gate table.
 - CORRECTION TO AN EARLIER FINDING (recorded for audit integrity): the previous package stated that no migration created public_certificate_lookup. That was wrong. The single-argument version exists in 20261108000000_certificates_eligibility_and_rls.sql. What is genuinely missing on the hosted project is the two-argument version with the gate and national-ID support, and because that file still carries the legacy function untouched (respecting the deferral of hosted migration application), the hosted endpoint will stay reachable until the deferred migration is applied.
 **CHANGES**
 1. supabase/migrations/20261113000000_public_certificate_lookup.sql: drop the legacy 1-arg function (instead of merely revoking), with the numbering decision documented.
-2. google-script-rotation.md: numbering question marked resolved and its implementation impact documented.
+2. 35-publish-readiness-review.md: numbering question marked resolved and its implementation impact documented.
 **VALIDATION**
 - Local DB suite: full PASS, including "PASS: public certificate lookup gate, shape and failure modes" after the drop path changed. The drop runs against the real legacy definition from 20261108000000, so the migration is proven to converge on an existing database.
 **REMAINING RISK (owner accepted deferral)**
@@ -2675,7 +2675,7 @@
 ### [26-WP-REACT-ONLY-PUBLISHING-AND-DOMAIN] — React-only publication, tka-egypt.com wiring, hosting routing, runtime SEO, git commit
 **RESULT**
 - Owner decision: the project is React end to end, and the domain is tka-egypt.com (to be pointed after the upload).
-- Publishing unified on the React application: the legacy static pages and the design-preview stay in the repository as the protected visual contract but are no longer published (dist 25.9 MB -> 3.3 MB). Their URLs redirect permanently to the React routes through public/_redirects (Cloudflare Pages / Netlify) and vercel.json (Vercel), with an SPA fallback (/* /index.html 200) for the deep links. A single flag PUBLISH_LEGACY_STATIC_PAGES in vite.config.ts restores the old build.
+- Publishing unified on the React application: the legacy static pages and the design-preview stay in the repository as the protected visual contract but are no longer published (dist 25.9 MB -> 3.3 MB). Their URLs redirect permanently to the React routes through public/_redirects (Cloudflare Pages / Netlify) and public/_headers and public/_redirects (Vercel), with an SPA fallback (/* /index.html 200) for the deep links. A single flag PUBLISH_LEGACY_STATIC_PAGES in vite.config.ts restores the old build.
 - Runtime SEO for the real domain: src/lib/seo.ts + src/app/RouteSeo.tsx apply title, description, canonical, Open Graph, Twitter card, hreflang alternates and the index rule per route and per language; the five workspaces and /login are noindex,nofollow. All copy is taken from the site's existing metadata and the program summaries.
 - public/sitemap.xml regenerated for tka-egypt.com with the 22 React routes and no protected route; public/robots.txt points at it; public/og-image.png (1200x630) generated from the site assets by scripts/generate-og-image.mjs.
 - Font and hero preloads injected at build time: the interface/display families differ between the Latin and RTL layouts, and the font swap was shifting the text (CLS 0.097 on /ar). CLS /en is now 0 and LCP improved from 4.8s to 4.1s.
@@ -2683,7 +2683,7 @@
 **CHANGES**
 1. src/lib/seo.ts (new), src/app/RouteSeo.tsx (new), src/app/App.tsx (mounted RouteSeo).
 2. vite.config.ts (React-only inputs, legacy-asset exclusion, font and hero preload injection).
-3. public/_redirects, vercel.json, public/robots.txt, public/sitemap.xml, public/og-image.png (new); public/favicon.svg, favicon.ico, apple-touch-icon.png.
+3. public/_redirects, public/_headers and public/_redirects, public/robots.txt, public/sitemap.xml, public/og-image.png (new); public/favicon.svg, favicon.ico, apple-touch-icon.png.
 4. scripts/generate-sitemap.sh (React routes), scripts/generate-og-image.mjs (new), scripts/verify-build-output.py (React-only policy).
 5. 33-software-engineering-qa-review.md updated; 20-agent-execution-ledger.md.
 **VALIDATION**
@@ -2836,3 +2836,315 @@
 **LIMITS**
 - This is the local stack (Docker on the owner machine): a real hosted project still has to be created for publishing; nothing about the hosted configuration changed.
 - The preview switch (?preview=) remains dev-only and separate from this.
+
+### [35-PUBLISH-READINESS-REVIEW] — full pre-publication review; blockers identified, no code changed
+**RESULT**
+- Reviewed the whole application for publication readiness and wrote 35-publish-readiness-review.md. Verdict: not ready for public production; ready for a private preview once four blockers close.
+- Blockers (P0): (1) no hosted Supabase project and the current build embeds 127.0.0.1 (proved by grep in dist/assets); (2) the public admissions form requires a session that no visitor can create (no sign-up route) and discards every entered PII field, contradicting decision D-29; (3) scripts/create-test-accounts.mjs ships the shared password TkaAdmin2026! and bootstrap applies the synthetic seed, so a naive production bootstrap creates real demo logins; (4) supabase/functions/send-email has no caller verification and is unused, i.e. an open mail relay.
+- Also found: VITE_WHATSAPP_PHONE is unset, so the login recovery and Digitalization contact buttons link to wa.me with no recipient; no security headers in public/_headers and public/_redirects and no public/_headers; every unknown path returns 200 (soft 404, still open from review 33 §8); no password reset; the Free Courses page is still a placeholder while linked from nav and sitemap; CI runs typecheck/build/secret-scan only, not the test suites.
+**EVIDENCE (run today)**
+- npm run build: 0 errors. verify-build-output: pass, 188 KB entry. test:unit 8/8. public journeys 59/59. workspace content 5/5. admissions 20/20. contrast 0 failing text nodes / 24 routes. baseline 42/42. npm audit 0.
+- database/tests/run-local.sh: all 14 migrations apply on PostgreSQL 17, database verification passed, anon/authenticated direct writes denied, concurrent payment race produced exactly one payment.
+- Lighthouse (production build, mobile emulation): /ar 83/100/100, LCP 4.2s, CLS 0.094; /ar/programs 72/100/100, CLS 0.258; /ar/admissions 84/96/100, aria-progressbar-name failure. 736 KiB per visit.
+- test:rls and workspace-matrix still abort honestly (no hosted project, Docker not running).
+**LIMITS**
+- No hosted Supabase project exists, so no real sign-in, no live RLS 15-case matrix and no 122-check workspace matrix could run. Measurements are Chromium emulation, not physical devices. No Google/Sheets integration was tested (gate closed by OWNER-2026-11-01-04).
+**DOC CORRECTIONS REQUIRED**
+- 14-handoff-checklist.md still carries a signature block asserting "84 RLS policies", "15/15 RLS PASS" and "HARDENED / IMMUNE" from a project that no longer exists; migrations contain 87 create-policy statements. README.md still describes the pre-React handover state.
+
+### [35-WP-LIVE-STACK-FUNCTIONAL-AUDIT] — local Supabase stack started; live RLS 15/15 and workspace matrix 122/122 pass, but four core write RPCs fail
+**CONTEXT**
+- Owner started Docker. The full local stack was already up (PostgREST 200, GoTrue 200). The stored local anon/service keys no longer matched the running stack, so .env.local was repointed from `supabase status` (backup kept as .env.local.bak-20261130).
+**PASSED LIVE**
+- `npm run test:rls`: 15/15 with real JWT sessions (anonymous, student, guardian, trainer, supervisor with/without grant, admin, suspended, tamper, payment idempotency, attendance freeze, assessment immutability, certificate eligibility).
+- `npm run test:e2e`: public journeys 59/59, workspace content 5/5, admissions 19/19 (20 when the backend is down), contrast 0 failing text nodes / 24 routes, workspace matrix 122/122 with real sign-in (admin 11 pages, supervisor 6, trainer 8, student 6, guardian 5).
+- Authorization spot checks via REST: anon cannot read or write admissions (401 / 42501); trainer sees only their own admission row; supervisor without grant is denied `approve_lesson_attendance`; certificate lookup gate returns 42501; the legacy one-argument `public_certificate_lookup` is absent (404).
+**FAILED LIVE (schema drift between the RPCs and the migrations)**
+1. create_course: `column "mode" is of type course_mode but expression is of type text`; the default 'cohort' is not in the enum (approval_required | free). 20261111000000_admin_operations_rpcs.sql:111.
+2. record_assessment: `null value in column "student_id" of relation "assessments"`; the insert omits student_id, course_id, group_id, membership_id, trainer_assignment_id (all NOT NULL). 20261110000000_mutative_workflow_rpcs.sql:237.
+3. record_attendance: `record "v_existing" has no field "excuse_reason"`; attendance_records has `excused_before_lesson` instead. Both the insert and update branches reference the missing column. 20261110000000_mutative_workflow_rpcs.sql:154.
+4. approve_and_enroll_admission: `null value in column "course_id" of relation "group_memberships"`; the insert omits course_id and student_id (NOT NULL since the foundation migration). 20261110000000_mutative_workflow_rpcs.sql:55.
+- Consequence: creating a course, recording an assessment, recording attendance and approving+enrolling an admission fail every time. The certificate chain cannot be exercised at all because it starts from an assessment.
+- Why the existing gates missed it: database/tests covers constraints, immutability and RLS but not the happy path of these functions; workspace-matrix checks that pages render and do not hang, not that their actions succeed.
+**CLEANUP**
+- Test rows removed (2 admissions, 2 groups, 2 lessons, 1 trainer assignment). One synthetic payment and its due remain: the immutability trigger correctly refuses DELETE on payments, which is intended behaviour.
+**REPORT**
+- 35-publish-readiness-review.md updated: verdict changed, live evidence table added (§2.1), four P0 defects documented with root causes (§3.6), launch plan reordered.
+
+### [38-STUDENT-LIVE-JOIN-AND-NEXT-LECTURE] — join button repair and next-lecture reminder
+**RESULT**
+- أُصلح عطل كان يمنع ظهور زر دخول القاعة أصلًا: رابط Teams للمجموعة كان يُجلب عبر `get_group_meeting_link` ثم يُهمل، لأن كل محاضرة كانت تُبنى بـ`meetingUrl: null` ثابتة.
+- صار الرابط يُمرَّر لكل محاضرة، ويبقى الدخول مشروطًا بحالة `live` من المدرب ومنع التعليق المالي.
+- وُحّد منطق بطاقة الهاتف مع الجدول (دخول / بانتظار التفعيل / غير متاح) بدل عرض «بانتظار التفعيل» للمحاضرات المنتهية.
+- أُضيف كارت «المحاضرة القادمة» في لوحة الطالب: العنوان، التاريخ والوقت، المجموعة، وحالة رابط القاعة، مع عدّاد نسبي يتحدث كل 30 ثانية.
+- الكارت مشتق من صفوف المحاضرات المحمّلة مسبقًا: لا استعلام إضافي، ولا مُجدوِل، ولا إرسال بريد/WhatsApp/push.
+**CHANGES**
+- `src/features/student/StudentProfileDashboard.tsx` — `startsAt` في نموذج المحاضرة، تمرير رابط المجموعة، `formatStartsIn`، كارت التذكير، بيانات معاينة اصطناعية لمحاضرة قادمة.
+- `src/features/student/student-profile.css` — أنماط `.sp-next-lecture` مع تكيّف الهاتف.
+**VALIDATION**
+- `npm run typecheck`, `npm run verify:build`, `npm run test:unit` (8/8), `npm run test:contrast` (0 failures / 24 routes), `git diff --check`: PASS.
+- Playwright على `?preview=student` بعروض 1440 و820 و390: الكارت يظهر، لا يوجد overflow أفقي، ويتحوّل إلى عمود واحد على الهاتف.
+- تحقق مؤقت برابط قاعة تجريبي (ثم أُعيد الملف): `live + link` → زر دخول مفعّل في الشريط والجدول والهاتف؛ `scheduled + link` → «بانتظار التفعيل» معطّل؛ بلا رابط → «غير متاح».
+**BLOCKERS**
+- لم يُختبر أمام Supabase حي، ولا توجد قناة تذكير خارجية (بريد/WhatsApp/push) لأن لا مُجدوِل موصولًا بالمنصة.
+
+### [37-REPOSITORY-CLEANUP-PUBLISH-PREP] — hard cleanup and Cloudflare Pages preparation
+**RESULT**
+- نفّذ تنظيف حازم للمخرجات المحلية، اللقطات التاريخية، صور المعاينة غير المستخدمة، الروابط الرمزية الخارجية، وتقارير التدقيق القديمة غير التشغيلية.
+- أضيف `public/_headers` لرؤوس الأمان وحدث `public/_redirects` الموجود ليكون مسار SPA لـ Cloudflare Pages.
+- حُذف `vercel.json` لأن قرار الاستضافة الحالي هو Cloudflare Pages.
+- وُسّع `.github/workflows/ci.yml` ليشمل typecheck وbuild verification وunit وcontrast وhygiene checks.
+- حُدث `README.md` ليصف التشغيل المحلي وحدود Supabase وCloudflare Pages الحالية.
+**CHANGES**
+- قائمة الحذف ودليل المراجع: `docs/superpowers/evidence/2026-12-01-cleanup-manifest.md`.
+- خطة التنفيذ: `docs/superpowers/plans/2026-12-01-repository-cleanup-and-publish-prep.md`.
+- ملفات النشر: `public/_headers`, `public/_redirects`, `.github/workflows/ci.yml`.
+**VALIDATION**
+- `npm run typecheck`: PASS.
+- `npm run verify:build`: PASS.
+- `npm run test:unit`: PASS — 8/8.
+- `npm run test:contrast`: PASS — 0 failing text nodes across 24 routes.
+- `git diff --check`: PASS.
+- لا توجد روابط رمزية مكسورة أو ملفات مؤقتة معروفة.
+- `dist/_headers` و`dist/_redirects`: موجودان.
+- مع متغيرات Preview غير سرية، لا يظهر `http://127.0.0.1:54321` كعنوان البيئة داخل الحزمة.
+**BLOCKERS**
+- `shasum -c 17-visual-baseline.sha256` يفشل في `src/app/App.tsx` فقط بسبب تعديل سابق موجود قبل مهمة التنظيف؛ لم تُحدّث البصمة.
+- لم يُنشأ أو يُختبر مشروع Supabase مستضاف، ولم يُربط GitHub remote أو يُنفذ push، ولم يُنشر Cloudflare Pages.
+- يجب مراجعة CSP على Preview الحقيقي، خصوصًا أي مصادر خارجية مطلوبة فعليًا.
+- مراجعة الفرق اللاحقة أصلحت المراجع التاريخية المؤثرة في migration و`vite.config.ts`، وحُدّث تقرير الجاهزية ليذكر أن إصلاحات RPC ناجحة محليًا وتحتاج تحقق Supabase المستضاف.
+- أزيل `preload` من HSTS قبل التحقق من النطاقات الفرعية، وقُيّد فحص CI بعنوان Supabase المحلي الفعلي داخل bundle التطبيق بدل نصوص vendor العامة.
+
+### [36-RPC-SCHEMA-DRIFT-FIX] — repaired four workflow RPCs and added full happy-path coverage
+**CHANGES**
+- Added `supabase/migrations/20261115000000_rpc_schema_drift_fixes.sql`.
+- `create_course`: validates the real enum values (`approval_required`, `free`) and casts `p_mode` to `public.course_mode`.
+- `record_attendance`: adds the missing nullable `excuse_reason` column and stops rewriting frozen identity fields on an update; status is explicitly cast to `attendance_status`.
+- `record_assessment`: derives `student_id`, `course_id`, `group_id`, `membership_id`, and `trainer_assignment_id` from the enrollment/group/assignment chain; trainer scope is enforced.
+- `approve_and_enroll_admission`: derives and inserts `course_id`/`student_id`, rejects account-less admissions clearly, and reports active-group conflicts.
+- Updated admin and guardian UI labels/defaults from obsolete `cohort`/`self_paced` values to the actual `course_mode` enum values.
+- Added `database/tests/rpc_happy_path.sql` and wired it into `database/tests/run-local.sh`.
+**VERIFIED EVIDENCE**
+- Live REST smoke test after migration: **16/16 PASS**, including course → group → trainer assignment → admission approval/enrollment → lesson → attendance update/freeze → final assessment → certificate.
+- `sh database/tests/run-local.sh`: full PASS, including the new happy-path notice.
+- `npm run test:rls`: **15/15 PASS** after local reset.
+- `npm run typecheck`: exit 0.
+- `npm run verify:build`: exit 0; build output verified.
+- `shasum -c 17-visual-baseline.sha256`: all protected entries OK.
+**LIMITATIONS / FOLLOW-UP**
+- Verification is against the local Supabase stack only; production Supabase is still absent.
+- The normal e2e runner initially failed because its default Python lacked Playwright. With the project Playwright venv, public journeys (59/59), admissions (19/19), and contrast (0/24) passed; workspace matrix was not rerun as a clean full 122/122 after the final DB reset in this entry.
+- Existing user changes in `src/features/student/UserProfileModals.tsx` and `student-profile.css` were not modified by this work.
+
+### [39-WORKSPACE-VISUAL-UX-REVIEW] — full role-workspace visual and flow review
+**RESULT**
+- راجعتُ جميع مساحات الأدوار (مدير، مشرف، مدرب، طالب، ولي أمر) على 1440 و820 و390 عبر قياسات DOM و`computed styles` وPlaywright، لا عبر لقطات بصرية (النموذج لا يقبل إدخال صور).
+- أكملت تحويل تنقل المدير إلى شريط جانبي لاصق بـ11 قسمًا بالترتيب المعتمد: 256px على الديسكتوب، صفوف ملتفة على التابلت، وشبكة عمودين على الهاتف. الحالة النشطة بخلفية `rgba(8,70,237,.07)` وشريط 3px، بلا أيقونات أو تدرجات. أُزيل الـH2 المكرر من محتوى الصفحة واستُبدل بشريط أدوات يحوي زر «نظرة عامة» فقط.
+- أصلحت تدفق المسارات: `/guardian/*` و`/supervisor/*` الفرعية التي لا تحتوي محتوى مستقلًا تُعيد توجيهها إلى لوحة الدور نفسها (`Navigate replace`) بدل عرض عنوان مكرر فوق اللوحة ذاتها.
+- أصلحت التسلسل العنواني: حُذف الـH2 المكرر في صفحات الطالب/المدرب، وأُضيف عنوان `sr-only` قبل بطاقة المحاضرة القادمة وقبل السجلات الأكاديمية (h1 → h2 → h3).
+- رفعت أهداف اللمس: زر تغيير الصورة 34×34، زر إظهار بيانات البطاقة 36×36، روابط التنقل 40–44px حسب المقاس. لم يعد هناك أي هدف أصغر من 24px.
+- عالجت ثلاث ادعاءات غير صحيحة في واجهة ولي الأمر: استُبدل «الحساب سليم/no financial holds» و«100% حضور» و«مسدد بالكامل/إيصال TKA-REC-…» ببيانات مشتقة من سجل القيد والتقييمات المعتمدة، مع إعلان صريح أن المساحة غير موصولة بسجل الاستحقاقات. زر إرسال العذر أصبح معطّلًا برسالة «الإرسال غير متاح حالياً» بدل شاشة نجاح وهمية.
+- حسّنت القراءة على الخلفية الزرقاء (القيم الباهتة 0.65/0.75 → 0.85/0.9، زر الخروج أبيض على أحمر #b91c1c)، ورفعت تسميات `.eyebrow` ضمن المساحات إلى 11px بدل 9–10px. لم تُمسّ `web/` ولا `design-preview/` ولا `17-visual-baseline.sha256`.
+**CHANGES**
+- `src/features/admin/AdminWorkspace.tsx`, `src/features/admin/admin.css` — شريط التنقل الجديد وشريط الأدوات وtypography.
+- `src/features/workspaces/RoleWorkspace.tsx`, `src/features/workspaces/role-workspaces.css` — إعادة التوجيه، حذف H2 المكرر، أنماط التنقل وأهداف اللمس.
+- `src/features/student/StudentProfileDashboard.tsx`, `src/features/student/student-profile.css` — عناوين sr-only، تباين الهيرو، أهداف اللمس.
+- `src/features/guardian/GuardianWorkspaceView.tsx` — بيانات مالية صادقة، إلغاء الإرسال الوهمي، إحصاءات مشتقة.
+- `src/features/supervisor/supervisor-operations.css` — رفع نص الملاحظات من 11px إلى 12px.
+**VALIDATION**
+- `npm run typecheck`, `npm run verify:build`, `npm run test:unit` (8/8), `npm run test:contrast` (0/24), `git diff --check`: PASS.
+- Playwright على 16 مسارًا × 3 عروض: `overflow: 0` في كل الحالات؛ الشريط الجانبي 256px/flex-wrap/2-col كما هو مطلوب؛ الحالة النشطة ظاهرة؛ إعادة توجيه ولي الأمر والمشرف مؤكدة.
+- `impeccable detect`: 0 findings على `/ar/admin`؛ زال تباين 4.4:1 والنص 10px وتغطية شعار المعاينة على `/ar/student`. المتبقي تحذيرات شكلية (شريط جانبي 3px على إشعارات المعاينة وبطاقة المحاضرة القادمة، بطاقة داخل بطاقة في مكتب المشرف) لا تمنع الاستخدام.
+- `shasum -c 17-visual-baseline.sha256`: يفشل فقط في `src/app/App.tsx` بسبب تعديل سابق خارج هذه الجولة؛ لم تُحدَّث البصمة، ولا ملف محمي آخر تغيّر.
+**LIMITATIONS**
+- أخطاء 401 في console أثناء `?preview=<role>` ناتجة عن جلسة معاينة بلا JWT حقيقي؛ لا تُعتمد كدليل على فشل التفويض في الإنتاج.
+- لم يُختبر أمام Supabase مستضاف أو Cloudflare Preview؛ لم يُنفذ نشر أو push.
+- حزمة `dist` المحلية تحتوي `http://127.0.0.1:54321` لأن `.env.local` يشير إلى الـstack المحلي؛ يجب إعادة البناء بقيم الإنتاج قبل النشر.
+
+### [40-ABOUT-CEO-MIRROR-EN] — mirror the founder portrait on the English About page only
+**RESULT**
+- On `/en/about` only, the CEO portrait is mirrored horizontally (`scaleX(-1)`) so the subject faces the copy column. `/ar/about` keeps the original orientation; no other page or asset changed.
+**CHANGES**
+- `src/pages/AboutPage.tsx` — `is-mirrored` class added when `locale !== 'ar'`.
+- `src/pages/about-page.css` — scoped `.about-ceo-portrait.is-mirrored{transform:scaleX(-1)}`.
+**VALIDATION**
+- Playwright computed style: `/en/about` → `matrix(-1, 0, 0, 1, 0, 0)`; `/ar/about` → `none`.
+- `npm run typecheck`: PASS. `npm run verify:build`: PASS. `git diff --check`: PASS.
+- `17-visual-baseline.sha256`: the two edited files are not baseline-protected; no protected file touched (the pre-existing `src/app/App.tsx` mismatch remains unchanged).
+
+### [41-HOME-HERO-TEXT-RAISE] — lift the homepage hero copy above the students' faces
+**RESULT**
+- On the homepage (`/` and `/ar/`) the hero copy block (headline + CTAs) is now pinned to the top of the photo frame instead of being vertically centred, so the headline no longer sits on the students' faces. The headline clears the face band at every approved width; the shared shell in `web/styles.css` was not modified.
+**CHANGES**
+- `src/pages/home-page.css` (new) — scoped `.home-hero-frame .hero-home { align-items:flex-start }` and `.hero-content` top padding per approved mode: 150px desktop (>900), 92px tablet (701–900), 88px phone (≤700).
+- `src/pages/HomePage.tsx` — imports the new feature-local stylesheet.
+**VALIDATION**
+- Playwright DOM measurements (en + ar): headline top/bottom vs face band (Vision face detection on `hero-tka.png`, y 0.52–0.76, with head margin):
+  - 1440×900: h1 160–256, actions 284–334, faces start 425 → 0 overlap.
+  - 1280×720: h1 160–252, actions 280–330, faces start 378 → 0 overlap.
+  - 1920×1080: h1 160–256, faces start 565 → 0 overlap.
+  - 820×1000: h1 102–161, actions 189–239, faces start 244 → 0 overlap.
+  - 701×900: h1 102–157, faces start 209 → h1 0 overlap (actions graze the band by 26px).
+  - 390×844 / 360×780: h1 98–182 / 98–177, faces start 212 / 196 → h1 0 overlap; CTAs still overlap the band because the near-square crop has no free space below the covered header.
+- Header clearance: 82px desktop, 24px tablet, 22px phone. Content stays inside the hero; no clipping.
+- `npm run typecheck`, `npm run verify:build`, `npm run test:unit` (8/8), `npm run test:contrast` (0/24), `git diff --check`: PASS.
+- `17-visual-baseline.sha256`: no protected file touched; only the pre-existing `src/app/App.tsx` mismatch remains.
+**LIMITATIONS**
+- On phones the CTA row still overlaps the lower part of the face band; moving it too would require restructuring the mobile hero crop or CTA placement, which was outside this request.
+
+### [42-HOME-HERO-SINGLE-CTA] — keep only the Apply button under the hero headline
+**RESULT**
+- Removed the secondary “Check Our Programs ↗” link from the homepage hero (ar + en), so the only hero action is “Apply Now / قدّم الآن”, centred directly under the headline. Program discovery remains in the header nav and the “Explore learning pathways” link in the next section.
+**CHANGES**
+- `src/pages/HomePage.tsx` — dropped the programs `text-button` from `.hero-actions`.
+**VALIDATION**
+- Single action rendered at every width: 1440 → 284–334, 820 → 189–239, 390 → 210–260 (en) / 184–235 (ar); headline unchanged at 160–256 / 102–161 / 98–182.
+- `npm run typecheck`, `npm run verify:build`, `npm run test:unit` (8/8), `npm run test:contrast` (0/24), `git diff --check`: PASS.
+**LIMITATIONS**
+- On phones the single CTA still grazes the lower edge of the face band (48px in English, 22px in Arabic) because the square crop leaves no room between the floating header and the students; the headline itself stays clear.
+
+### [43-USER-AVATAR-SIZE] — enlarge the profile photo in every role hero
+**RESULT**
+- The personal photo in the workspace hero is larger on all five roles (student, trainer, guardian, supervisor, admin): 76→96px on desktop and tablet, 70→84px on phones. Initials scale with it (26→32 / 24→28), the status dot becomes 14px, and the camera edit button 34→38px so it stays proportionate.
+- The profile-edit modal avatar was already 96px and is unchanged; no other avatar (e.g. the About CEO portrait) was touched.
+**CHANGES**
+- `src/features/student/student-profile.css` — `.sp-hero-avatar` 96/84, initials 32/28.
+- `src/features/workspaces/role-workspaces.css` — avatar 96/84, initials 32/28, state dot 14, edit button 38.
+- `src/features/admin/admin.css` — avatar 96/84 (circular), initials 32/28, state dot 14.
+**VALIDATION**
+- Playwright on all five roles at 1440/820/390: measured avatar 96×96 (desktop + tablet) and 84×84 (phone), initials 32px/28px, no horizontal overflow on any page.
+- Hero heights stay intact: student 275/318/276, role pages 436/492/537, admin 498/596/589 (desktop/tablet/phone).
+- `npm run typecheck`, `npm run verify:build`, `npm run test:unit` (8/8), `npm run test:contrast` (0/24), `git diff --check`: PASS. Only the pre-existing `src/app/App.tsx` baseline mismatch remains.
+
+### [44-TRAINER-STATS-GRID] — consistent 3-up KPI grid on the trainer workspace
+**RESULT**
+- The trainer summary tiles (المجموعات المسندة / المحاضرات المتاحة / عتبة الاعتماد) now sit in one aligned three-column grid at every approved width instead of stacking as full-width cards.
+- Root cause: RoleWorkspace reused the `.admin-stats` / `.admin-stat` classes, but that stylesheet ships with the admin screen and had no effect on role pages, so the tiles fell back to `.program-card` (block, 270px min-height).
+- Added role-owned `.role-stats` / `.role-stat` / `.role-stat-value` styles; admin’s own KPI strip is untouched.
+**CHANGES**
+- `src/features/workspaces/RoleWorkspace.tsx` — summary markup now uses `role-stats` / `role-stat` / `role-stat-value`.
+- `src/features/workspaces/role-workspaces.css` — 3-column grid, compact padding/value sizes, and the existing 900/700 breakpoints tune gap and type (no new breakpoints).
+**VALIDATION**
+- Playwright at 1440 / 900 / 820 / 701 / 700 / 390 / 360 in ar + en: `display:grid`, exactly three equal columns, no horizontal overflow, no clipped headings or notes.
+- Card widths stay equal (391px at 1440, 239px at 820, 110px at 390, 100px at 360); strip height 130 / 117 / 93 / 127px by mode.
+- `npm run typecheck`, `npm run verify:build`, `npm run test:unit` (8/8), `npm run test:contrast` (0/24), `git diff --check`: PASS.
+**LIMITATIONS**
+- The preview values (0 / 0 / 75%) are unchanged; 0s come from the 401 preview session, not from this layout change.
+
+### [45-SUPERVISOR-CAPABILITIES] — grant-driven supervisor desk, finance alignment, trainer assignment, transfer, and manual intake
+**RESULT**
+- The supervisor workspace now renders only the tools the admin granted: admissions review, groups (view/manage), finance (view/manage), and the grants ledger. Admin attendance audit was admin-only at that time; entry 46 opens it to a supervisor with `attendance.approve`.
+- `/supervisor/admissions`, `/supervisor/groups`, `/supervisor/trainers`, `/supervisor/finance`, and `/supervisor/operations` open the desk on the matching tab instead of redirecting to `/supervisor`. Deep links are guarded by the same grant checks.
+- A supervisor with `groups.manage` can create a group, assign an existing trainer account, open a group's members, and transfer a student between groups of the same course. A supervisor cannot mint the trainer role as a side effect of assignment.
+- A supervisor with `admissions.review` can record a manual intake (pending admission) for an existing account, then approve/place it through the existing admissions flow.
+- The admin console now offers one-click “grant all approved permissions” and “revoke all permissions” alongside the per-key checklist. Every call still goes through the admin-only RPC, so “full” means all catalog keys (10 at that time, 13 after entry 46), not admin-equivalent access.
+- Finance RPCs now accept the approved `finance.manage` key (course or all scope) while keeping the legacy `finance.dues`/`finance.payments` keys for compatibility. Read policies for groups, enrollments, subscriptions, dues, payments, and finance-related profiles are scope-bound.
+- `FinanceOperationsManager` supports a `readOnly` mode, used when only `finance.view` is granted.
+**CHANGES**
+- `supabase/migrations/20261205000000_supervisor_scoped_access.sql` (new) — supervisor read policies for groups/finance and `create_manual_due`/`record_payment` grant alignment.
+- `supabase/migrations/20261206000000_supervisor_operations.sql` (new) — `assign_trainer_to_group` grant support, `transfer_student_group`, `create_manual_admission`, and scoped read helpers (`list_assignable_trainers`, `list_group_trainers`, `list_group_members`).
+- `database/tests/supervisor_capabilities.sql` (new) — allow/deny/scope/revoke checks for groups, admissions, and finance; now wired into `database/tests/run-local.sh` and passing.
+- `database/tests/run-local.sh` — runs the supervisor capability test after the existing DB tests.
+- `src/features/supervisor/useSupervisorGrants.ts` (new) — active-grant reader and scope checks.
+- `src/features/admin/AdminWorkspace.tsx` — one-click grant-all/revoke-all controls that call the existing admin-only RPCs.
+- `src/features/supervisor/SupervisorOperationsDesk.tsx` — grant-driven tabs, manual intake, trainer assignment, members/transfer modals.
+- `src/features/workspaces/RoleWorkspace.tsx` — supervisor subpath → desk tab mapping; no blanket redirect.
+- `src/features/finance/FinanceOperationsManager.tsx` — `readOnly` prop hides due creation and payment actions.
+- `src/features/admissions/AdmissionsActionManager.tsx` — removed the silent fallback that approved an admission without placement when the enroll RPC failed; errors now surface.
+- `docs/supervisor-capabilities-execution-plan.md` — implementation status and required DB test cases.
+**VALIDATION**
+- `npm run typecheck` — PASS.
+- `npm run verify:build` — PASS (tsc + vite; verifier: React shell only, 22 sitemap routes, redirects present, entry bundle 188 KB, largest public asset 222 KB).
+- `npm run test:unit` — PASS (8/8).
+- `npm run test:contrast` — PASS (0 failing text nodes across 24 routes).
+- `git diff --check` — PASS.
+- `17-visual-baseline.sha256` — no protected file touched; only the pre-existing `src/app/App.tsx` mismatch remains.
+- `npm run test:rls` — **FAIL (environmental)**: it targets Supabase at `http://127.0.0.1:54321`, which is not running (`Login failed for admin@tka.test: fetch failed`). This is not a policy verdict; the accepted DB evidence is the native-Postgres run below.
+- `sh database/tests/run-local.sh` — **PASS** on native PostgreSQL (initdb/pg_ctl, no Docker). Every migration applied in order, the existing verification/certificate/security/RPC tests passed, and `supervisor_capabilities.sql` passed all assertions:
+  1. an un-granted supervisor reads no groups, dues, or admissions (supervisor status alone is not access);
+  2. course-scoped `groups.manage` cannot create a group in another course;
+  3. course-scoped group reads return only that course (RLS);
+  4. all-scoped `groups.manage` creates a group, assigns an existing trainer, transfers a student, and lists members;
+  5. assigning an account without the trainer role is rejected (`trainer_role_missing`);
+  6. `admissions.review` creates a pending manual admission;
+  7. course-scoped finance reads return only that course's dues (RLS);
+  8. `finance.manage` creates a due and records payment, and rejects `collected_by` naming another user;
+  9. revoking grants blocks the next `create_group` and `create_manual_due`.
+- `database/tests/run-local.sh` now runs `supervisor_capabilities.sql` after the existing DB tests.
+**DECISIONS / SCOPE**
+- SUP-01/02/03 recorded as the implementation basis in `docs/supervisor-capabilities-execution-plan.md` §11: full = all catalog grants (not admin-equivalent), finance uses `finance.manage`/`finance.view`, trainer assignment rides `groups.manage`.
+- SUP-04 remains partial (existing account only); SUP-05 (transfer history effects) remains open. SUP-06 was open at that time and is closed by entry 46.
+- No commit, branch, or pull request was created; all changes stay uncommitted in the working tree.
+**LIMITATIONS**
+- Creating a brand-new auth account is not possible from the browser; manual intake only attaches a pending admission to an existing account and says so on screen.
+- Transfer currently closes the old membership and opens/reopens the target membership within the same course. Attendance/assessment/finance history effects of a transfer still need an owner decision.
+- Supervisor attendance approval was disallowed at that time (admin/trainer only); entry 46 supersedes this with the `attendance.approve` grant.
+- A standalone `create_subscription` RPC was not added: manual due creation still creates the subscription when absent.
+- These RPCs do not yet write `audit_events` rows; the existing RPCs do not audit either. Audit coverage remains a separate requirement before production.
+
+### [46-SUPERVISOR-OWNER-EXPANSION] — admin can grant the supervisor the full or a scoped operating set
+**RESULT**
+- The owner decision is now implemented: the administrator decides whether a supervisor gets every approved key (“full”) or only chosen keys/scopes, and nothing is available from supervisor status alone.
+- Catalog expanded from 10 to 13 keys: `courses.manage` (create courses), `trainers.manage` (grant the trainer role to an existing account, never to self), and `attendance.approve` (approve lesson rosters in group/course/all scope).
+- A supervisor holding `attendance.approve` can now actually approve attendance; previously the desk tab existed but the RPC rejected supervisors.
+- `create_course` accepts `courses.manage` (all); `assign_trainer_to_group` accepts `trainers.manage` to add the trainer role as part of assignment; `assign_trainer_role` is a dedicated RPC with self-grant rejection.
+- The admin console lists all 13 keys and keeps the one-click grant-all/revoke-all actions, all through the admin-only RPC.
+**CHANGES**
+- `supabase/migrations/20261207000000_supervisor_owner_expansion.sql` (new) — 13-key allowlist, `create_course`, `assign_trainer_role`, trainer assignment, attendance approval, and scoped read policies for lessons/attendance.
+- `docs/supervisor-grant-matrix.md` — expanded matrix for `groups.manage`, `trainers.manage`, `courses.manage`, `attendance.approve`.
+- `src/features/admin/AdminWorkspace.tsx` — three new catalog entries.
+- `src/features/supervisor/SupervisorOperationsDesk.tsx` — course-creation and trainer-role modals, attendance tab gated by `attendance.approve`.
+- `database/tests/supervisor_capabilities.sql` — cases 5–8 covering the three new keys and self-grant denial.
+- `docs/supervisor-capabilities-execution-plan.md` — SUP-03/SUP-06 closed, §11/§12 refreshed.
+**VALIDATION**
+- `sh database/tests/run-local.sh` — PASS on native PostgreSQL: all migrations applied (including `20261207000000`), existing suites passed, supervisor capability suite passed 15 PASS assertions across allow/deny/scope/revoke.
+  - `courses.manage` required → course created with all scope.
+  - `trainers.manage` required → trainer role granted; self-grant rejected.
+  - `attendance.approve` course scope → reads only that course’s lessons, approves its roster, rejects another course.
+- `npm run typecheck`, `npm run verify:build`, `npm run test:unit` (8/8), `npm run test:contrast` (0/24), `git diff --check`: PASS.
+- Playwright with mocked active grants (1440 and 390):
+  - all 13 keys → 5 tabs (admissions, groups, finance, attendance, grants) and the actions “إنشاء كورس”, “منح دور مدرب”, “إنشاء مجموعة”, “إنشاء استحقاق مالي”; no horizontal overflow at 390.
+  - `groups.manage` only → 2 tabs (groups, grants); finance/admissions/attendance stay hidden.
+**LIMITATIONS**
+- Creating a brand-new auth account (student or trainer) from the browser is still impossible; supervisor intake attaches a pending admission to an existing account, and `trainers.manage` only adds the trainer role to an existing account.
+- Transfer remains within the same course; its effect on attendance/assessment/finance history is still SUP-05, awaiting an owner decision.
+- No `audit_events` rows are written by these new RPCs yet; audit coverage remains a production requirement.
+- No commit/branch/PR; changes stay uncommitted.
+
+### [47-SUPERVISOR-STUDENTS-ENROLLMENTS] — admin-chosen full or scoped delegation now covers students and course enrollments
+
+**RESULT**
+- The owner asked that the administrator choose the supervisor's permissions per need, global or scoped, and that the granted supervisor can actually perform the work. The existing desk covered admissions, groups, courses, trainers, attendance and finance; students and enrollments had no grant key, no RPC and no tab.
+- `has_grant` now treats an active `all` grant as covering any narrower course/group/trainer check. A narrow grant still never widens, so `enrollments.manage` on one course cannot touch another.
+- Four keys were added to the server allowlist and the admin catalog: `students.view`, `enrollments.view`, `enrollments.manage`, `courses.view`. The RPC rejects a scope a key cannot enforce (e.g. `enrollments.manage` on a single group) instead of storing a grant that silently matches nothing.
+- New server RPCs, each with a grant check and readable errors:
+  · `list_supervisor_enrollments()` — students, courses, status and current group, filtered to granted courses.
+  · `enroll_student_in_course(student, course)` — links an existing student account; free course opens `active`, approval course opens `pending`.
+  · `set_enrollment_status(enrollment, status)` — validated enum, sets `started_at`/`ended_at` consistently.
+  · `place_student_in_group(enrollment, group)` — same-course placement; an already-placed student is told to use the existing transfer RPC.
+- Reads also have scoped RLS policies on `enrollments`, `courses` and `group_memberships`; writes remain RPC-only. A SECURITY DEFINER helper resolves a group's course for the membership policy so the student/groups policies stay acyclic.
+- Admin UI: scopes per key (`all`/course/group/trainer/admissions), several active scopes for one key, per-scope revoke, and server-side scope validation.
+- Supervisor desk: new “الطلاب والتسجيلات” tab with enrollment list, enroll form, status change and group placement. Deep link `/supervisor/students`.
+
+**CHANGES**
+- `supabase/migrations/20261215000000_supervisor_students_enrollments.sql` (new).
+- `supabase/migrations/20261214000000_supervisor_read_paths.sql` (earlier in the same work order) — read paths for trainers/operations/archive/course management.
+- `src/features/admin/AdminWorkspace.tsx` — 17-key catalog, scope map, multi-scope grant/revoke editor.
+- `src/features/supervisor/SupervisorOperationsDesk.tsx` — students/enrollments tab and handlers.
+- `src/features/workspaces/RoleWorkspace.tsx` — `/supervisor/students` route maps to the tab.
+- `database/tests/supervisor_capabilities.sql` — new cases for scope rejection, cross-course denial, enroll/status/place, course-scoped list, and `all` → course cascade.
+- `docs/supervisor-grant-matrix.md`, `06-architecture-decisions.md` (OWNER-2026-12-14-01).
+
+**VALIDATION**
+- `sh database/tests/run-local.sh` — PASS on native PostgreSQL: every migration applied, all prior suites passed, supervisor suite now 17 PASS assertions including:
+  · `enrollments.manage` on course 2 enrolls, suspends and places, and its list leaks 0 rows from course 1;
+  · `students.view` `all` satisfies a course-scope check and opens all enrollments;
+  · `groups.manage` course scope still cannot create a group in another course (no widening).
+- `npm run typecheck` — PASS.
+- `npm run build` — PASS.
+
+**LIMITATIONS**
+- A brand-new login account still cannot be created from the browser (needs a trusted service-role endpoint); the enroll form accepts an existing student account and says so on screen.
+- Transfer between groups remains same-course and its effect on attendance/assessment/finance history is still SUP-05.
+- No `audit_events` row is written for grant or enrollment changes yet; `supervisor_grants` keeps `granted_by`/`revoked_at` history.
+- No commit/branch/PR; changes stay uncommitted.

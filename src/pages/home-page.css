@@ -1,0 +1,26 @@
+/* Homepage hero only.
+   Owner review 2026-12-03: the headline used to sit over the students' faces in
+   the hero photograph, so the copy block is pinned to the top of the frame and
+   padded clear of the floating header. The shared shell in web/styles.css stays
+   untouched; values follow the three approved modes:
+   phone <= 700px, tablet 701-900px, desktop > 900px. */
+
+.home-hero-frame .hero-home {
+  align-items: flex-start;
+}
+
+.home-hero-frame .hero-home .hero-content {
+  padding-block: 150px 80px;
+}
+
+@media (min-width: 701px) and (max-width: 900px) {
+  .home-hero-frame .hero-home .hero-content {
+    padding-block: 92px 60px;
+  }
+}
+
+@media (max-width: 700px) {
+  .home-hero-frame .hero-home .hero-content {
+    padding-block: 88px 40px;
+  }
+}

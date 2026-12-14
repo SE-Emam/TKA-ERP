@@ -114,12 +114,9 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
       });
 
       if (rpcErr) {
-        // Fallback to standard approve_admission if schema cache differs
-        const { error: fallbackErr } = await supabase.rpc('approve_admission', {
-          p_admission_id: enrollModalAdm.id,
-          p_decision: 'approved',
-        });
-        if (fallbackErr) throw rpcErr;
+        // Do not silently downgrade to a placement-less approval: surface the
+        // real error so the operator can fix the group/course mismatch.
+        throw rpcErr;
       }
 
       setActionNotice({

@@ -39,9 +39,11 @@ interface EnrollmentOption {
   student_id: string;
   student_name: string;
   course_title: string;
+  amount_major?: number | null;
+  currency?: AllowedCurrency | null;
 }
 
-export function FinanceOperationsManager() {
+export function FinanceOperationsManager({ readOnly = false }: { readOnly?: boolean }) {
   const { user } = useAuth();
   const { t, locale } = useLocale();
 
@@ -92,7 +94,7 @@ export function FinanceOperationsManager() {
         supabase.from('payments').select('id, due_id, paid_at, method, idempotency_key'),
         supabase
           .from('enrollments')
-          .select('id, student_id, course:courses(title)')
+          .select('id, student_id, course:courses(title), subscriptions(amount_minor, currency, starts_on)')
           .in('status', ['active', 'pending']),
         supabase.from('profiles').select('id, display_name'),
       ]);
@@ -121,12 +123,19 @@ export function FinanceOperationsManager() {
 
       setDues(formattedDues);
 
-      const enrollOpts: EnrollmentOption[] = (enrollsRes.data ?? []).map((e: any) => ({
-        id: e.id,
-        student_id: e.student_id,
-        student_name: profMap.get(e.student_id) || e.student_id.slice(0, 8),
-        course_title: e.course?.title || t('مقرر'),
-      }));
+      const enrollOpts: EnrollmentOption[] = (enrollsRes.data ?? []).map((e: any) => {
+        const subs = Array.isArray(e.subscriptions) ? e.subscriptions : [];
+        const latest = [...subs].sort((a, b) => String(b.starts_on).localeCompare(String(a.starts_on)))[0];
+        const subCurrency = latest && ALLOWED_CURRENCIES.includes(latest.currency) ? latest.currency : null;
+        return {
+          id: e.id,
+          student_id: e.student_id,
+          student_name: profMap.get(e.student_id) || e.student_id.slice(0, 8),
+          course_title: e.course?.title || t('مقرر'),
+          amount_major: latest ? Number(latest.amount_minor) / 100 : null,
+          currency: subCurrency,
+        };
+      });
 
       setEnrollments(enrollOpts);
       if (enrollOpts.length > 0 && !selectedEnrollmentId) {
@@ -142,6 +151,17 @@ export function FinanceOperationsManager() {
   useEffect(() => {
     loadData();
   }, [user]);
+
+  // Keep the due form aligned with the selected enrollment's subscription.
+  useEffect(() => {
+    const selected = enrollments.find((enrollment) => enrollment.id === selectedEnrollmentId);
+    if (selected?.amount_major != null && selected.amount_major > 0) {
+      setAmountMajor(selected.amount_major);
+    }
+    if (selected?.currency) {
+      setCurrency(selected.currency);
+    }
+  }, [selectedEnrollmentId, enrollments]);
 
   // Handle Manual Due creation
   async function handleCreateManualDue(e: React.FormEvent) {
@@ -320,7 +340,8 @@ export function FinanceOperationsManager() {
         </article>
       </div>
 
-      {/* Manual Due Creation Card */}
+      {/* Manual Due Creation Card (hidden in read-only mode) */}
+      {!readOnly && (
       <div className="admin-table-card" style={{ padding: 20 }}>
         <div style={{ marginBottom: 16 }}>
           <p className="eyebrow eyebrow-blue">{t('الاستحقاقات اليدوية')}</p>
@@ -467,6 +488,7 @@ export function FinanceOperationsManager() {
           </div>
         </form>
       </div>
+      )}
 
       {/* Dues and Payments Table */}
       <div className="admin-table-card">
@@ -576,6 +598,10 @@ export function FinanceOperationsManager() {
                         {isPaid ? (
                           <span style={{ fontSize: 11, color: 'var(--success)', fontWeight: 700 }}>
                             {t('مقفل')}
+                          </span>
+                        ) : readOnly ? (
+                          <span style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 700 }}>
+                            {t('عرض فقط')}
                           </span>
                         ) : (
                           <button

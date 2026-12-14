@@ -214,9 +214,51 @@ const SUPERVISOR_GRANTS_CATALOG = [
     defaultScope: 'all',
   },
   {
+    key: 'students.view',
+    title: 'استعراض بيانات الطلاب',
+    description: 'الاطلاع على حسابات الطلاب وتسجيلاتهم وأعضاء مجموعاتهم ضمن النطاق الممنوح.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'enrollments.view',
+    title: 'استعراض تسجيلات الطلاب',
+    description: 'الاطلاع على تسجيلات الطلاب في الكورسات وحالتها.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'enrollments.manage',
+    title: 'إدارة تسجيلات الطلاب',
+    description: 'تسجيل حساب طالب قائم في كورس وتعديل حالة التسجيل (نشط/موقوف/منسحب/مكتمل).',
+    defaultScope: 'all',
+  },
+  {
     key: 'trainers.view',
     title: 'استعراض بيانات المدربين',
     description: 'الاطلاع على ملفات المدربين وجداول محاضراتهم.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'trainers.manage',
+    title: 'إضافة مدربين للحسابات',
+    description: 'منح دور المدرب لحساب قائم (لا يمنح المشرف نفسه دورًا ولا ينشئ حسابات دخول).',
+    defaultScope: 'all',
+  },
+  {
+    key: 'attendance.approve',
+    title: 'اعتماد حضور المحاضرات',
+    description: 'اعتماد وتوثيق كشوف الحضور داخل نطاق الكورس أو المجموعة الممنوح.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'courses.manage',
+    title: 'إنشاء الكورسات',
+    description: 'إنشاء كورس جديد وإتاحته للمجموعات، دون إدارة صلاحيات المستخدمين.',
+    defaultScope: 'all',
+  },
+  {
+    key: 'courses.view',
+    title: 'استعراض الكورسات',
+    description: 'الاطلاع على كل الكورسات المنشورة وغير المنشورة لاختيار الكورس المناسب.',
     defaultScope: 'all',
   },
   {
@@ -257,6 +299,43 @@ const SUPERVISOR_GRANTS_CATALOG = [
   },
 ];
 
+// Allowed scope types per approved grant key. The admin may grant the whole
+// key globally ("all") or restrict it to one course, group, trainer, or the
+// admissions queue. Keys that operate on global objects (courses, trainer
+// roles) only accept "all" because a narrower scope would not match the
+// server-side check.
+const SUPERVISOR_GRANT_SCOPES: Record<string, string[]> = {
+  'admissions.review': ['admissions'],
+  'groups.view': ['all', 'course', 'group'],
+  'groups.manage': ['all', 'course', 'group'],
+  'students.view': ['all', 'course'],
+  'enrollments.view': ['all', 'course'],
+  'enrollments.manage': ['all', 'course'],
+  'trainers.view': ['all', 'trainer'],
+  'trainers.manage': ['all'],
+  'attendance.approve': ['all', 'course', 'group'],
+  'courses.manage': ['all'],
+  'courses.view': ['all'],
+  'finance.view': ['all', 'course'],
+  'finance.manage': ['all', 'course'],
+  'operations.view': ['all'],
+  'archive.view': ['all'],
+  'reports.view': ['all'],
+  'permissions.view': ['all'],
+};
+
+const SCOPE_LABELS: Record<string, string> = {
+  all: 'كل النطاقات (عام)',
+  course: 'كورس محدد',
+  group: 'مجموعة محددة',
+  trainer: 'مدرب محدد',
+  admissions: 'طلبات القبول',
+};
+
+function scopeNeedsId(scopeType: string) {
+  return scopeType === 'course' || scopeType === 'group' || scopeType === 'trainer';
+}
+
 function getRoleBadge(role: string, t: (s: string) => string) {
   switch (role) {
     case 'admin':
@@ -286,6 +365,13 @@ function UsersPage() {
   const [modalNotice, setModalNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
   const [processing, setProcessing] = useState(false);
 
+  // Scope editor: a grant can be global or restricted to a concrete course,
+  // group, trainer, or the admissions queue.
+  const [grantDraft, setGrantDraft] = useState<{ key: string; scopeType: string; scopeId: string } | null>(null);
+  const [scopeCourses, setScopeCourses] = useState<{ id: string; title: string }[]>([]);
+  const [scopeGroups, setScopeGroups] = useState<{ id: string; code: string; course_id: string }[]>([]);
+  const [scopeTrainers, setScopeTrainers] = useState<{ id: string; display_name: string }[]>([]);
+
   // WP-5 modal accessibility (Escape close, focus trap, focus return)
   const userRolesModal = useModalTrap(Boolean(selectedUser), () => setSelectedUser(null));
 
@@ -302,6 +388,26 @@ function UsersPage() {
 
       if (pRes.error) throw pRes.error;
       if (rRes.error) throw rRes.error;
+
+      const [coursesRes, groupsRes] = await Promise.all([
+        supabase.from('courses').select('id, title').order('title'),
+        supabase.from('groups').select('id, code, course_id').order('code'),
+      ]);
+      if (coursesRes.error) throw coursesRes.error;
+      if (groupsRes.error) throw groupsRes.error;
+      setScopeCourses(coursesRes.data ?? []);
+      setScopeGroups(groupsRes.data ?? []);
+
+      const profileById = new Map((pRes.data ?? []).map((p) => [p.id, p]));
+      const trainerIds = (rRes.data ?? [])
+        .filter((r) => r.role === 'trainer' && !r.revoked_at)
+        .map((r) => r.user_id);
+      setScopeTrainers(
+        trainerIds.map((id) => ({
+          id,
+          display_name: profileById.get(id)?.display_name ?? id.slice(0, 8),
+        })),
+      );
 
       const roleMap = new Map<string, string[]>();
       for (const r of rRes.data ?? []) {
@@ -390,22 +496,36 @@ function UsersPage() {
     }
   }
 
-  async function handleGrantSupervisorPermission(grantKey: string, defaultScope: string) {
+  async function handleGrantSupervisorPermission(grantKey: string, scopeType: string, scopeId: string | null) {
     if (!supabase || !selectedUser) return;
+    if (scopeNeedsId(scopeType) && !scopeId) {
+      setModalNotice({
+        kind: 'error',
+        message:
+          locale === 'ar'
+            ? 'اختر النطاق المحدد (كورس/مجموعة/مدرب) قبل منح الإذن.'
+            : 'Choose the concrete scope (course/group/trainer) before granting.',
+      });
+      return;
+    }
     setProcessing(true);
     setModalNotice(null);
     try {
       const { error: rpcErr } = await supabase.rpc('admin_grant_supervisor_permission', {
         p_supervisor_id: selectedUser.id,
         p_permission_key: grantKey,
-        p_scope_type: defaultScope,
-        p_scope_id: null,
+        p_scope_type: scopeType,
+        p_scope_id: scopeNeedsId(scopeType) ? scopeId : null,
       });
       if (rpcErr) throw rpcErr;
       setModalNotice({
         kind: 'success',
-        message: locale === 'ar' ? `تم منح الإذن (${grantKey}) للمشرف بنجاح.` : `Permission (${grantKey}) granted successfully.`,
+        message:
+          locale === 'ar'
+            ? `تم منح الإذن (${grantKey}) بنطاق (${SCOPE_LABELS[scopeType] ?? scopeType}).`
+            : `Permission (${grantKey}) granted with scope (${scopeType}).`,
       });
+      setGrantDraft(null);
       await loadData();
     } catch (err: unknown) {
       setModalNotice({ kind: 'error', message: humanizeErrorMessage(err) });
@@ -435,6 +555,87 @@ function UsersPage() {
     }
   }
 
+  // "Full supervisor permissions" = every approved catalog key, granted one by
+  // one through the same admin-only RPC. This is not admin-equivalent access.
+  async function handleGrantAllSupervisorPermissions() {
+    if (!supabase || !selectedUser) return;
+    setProcessing(true);
+    setModalNotice(null);
+    try {
+      const missing = SUPERVISOR_GRANTS_CATALOG.filter(
+        (item) =>
+          !selectedUser.grants.some(
+            (grant) =>
+              grant.permission_key === item.key &&
+              grant.scope_type === item.defaultScope &&
+              grant.scope_id === null,
+          ),
+      );
+      if (missing.length === 0) {
+        setModalNotice({
+          kind: 'success',
+          message: locale === 'ar' ? 'كل الصلاحيات المعتمدة ممنوحة بالفعل.' : 'All approved permissions are already granted.',
+        });
+        return;
+      }
+      for (const item of missing) {
+        const { error: rpcErr } = await supabase.rpc('admin_grant_supervisor_permission', {
+          p_supervisor_id: selectedUser.id,
+          p_permission_key: item.key,
+          p_scope_type: item.defaultScope,
+          p_scope_id: null,
+        });
+        if (rpcErr) throw new Error(`${item.key}: ${rpcErr.message}`);
+      }
+      setModalNotice({
+        kind: 'success',
+        message:
+          locale === 'ar'
+            ? `تم منح ${missing.length} صلاحية معتمدة للمشرف.`
+            : `Granted ${missing.length} approved permissions to the supervisor.`,
+      });
+      await loadData();
+    } catch (err: unknown) {
+      setModalNotice({ kind: 'error', message: humanizeErrorMessage(err) });
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  async function handleRevokeAllSupervisorPermissions() {
+    if (!supabase || !selectedUser) return;
+    setProcessing(true);
+    setModalNotice(null);
+    try {
+      const grants = selectedUser.grants;
+      if (grants.length === 0) {
+        setModalNotice({
+          kind: 'success',
+          message: locale === 'ar' ? 'لا توجد صلاحيات نشطة لسحبها.' : 'No active permissions to revoke.',
+        });
+        return;
+      }
+      for (const grant of grants) {
+        const { error: rpcErr } = await supabase.rpc('admin_revoke_supervisor_permission', {
+          p_grant_id: grant.id,
+        });
+        if (rpcErr) throw new Error(`${grant.permission_key}: ${rpcErr.message}`);
+      }
+      setModalNotice({
+        kind: 'success',
+        message:
+          locale === 'ar'
+            ? `تم سحب ${grants.length} صلاحية من المشرف.`
+            : `Revoked ${grants.length} permissions from the supervisor.`,
+      });
+      await loadData();
+    } catch (err: unknown) {
+      setModalNotice({ kind: 'error', message: humanizeErrorMessage(err) });
+    } finally {
+      setProcessing(false);
+    }
+  }
+
   const filteredUsers = users.filter((u) => {
     const q = searchQuery.toLowerCase();
     const nameMatch = (u.display_name || '').toLowerCase().includes(q);
@@ -448,7 +649,7 @@ function UsersPage() {
       <div className="admin-action-bar">
         <div>
           <h3>{t('إدارة المستخدمين والصلاحيات وحزم المشرفين')}</h3>
-          <p>{t('تعيين الأدوار الأكاديمية وإدارة مصفوفة أذونات المشرفين العشرة المعتمدة وفقاً للائحة الحوكمة.')}</p>
+          <p>{t('تعيين الأدوار الأكاديمية وإدارة مصفوفة أذونات المشرفين المعتمدة وفقاً للائحة الحوكمة.')}</p>
         </div>
       </div>
 
@@ -506,7 +707,7 @@ function UsersPage() {
                       <td>
                         {isSupervisor ? (
                           <span className="badge badge-blue">
-                            {u.grants.length} / 10 {t('أذونات نشطة')}
+                            {new Set(u.grants.map((g) => g.permission_key)).size} / {SUPERVISOR_GRANTS_CATALOG.length} {t('أذونات نشطة')}
                           </span>
                         ) : (
                           <span style={{ color: 'var(--muted)' }}>—</span>
@@ -525,6 +726,7 @@ function UsersPage() {
                           onClick={() => {
                             setSelectedUser(u);
                             setModalNotice(null);
+                            setGrantDraft(null);
                           }}
                         >
                           {t('إدارة الأدوار والأذونات')}
@@ -651,9 +853,9 @@ function UsersPage() {
             {/* Section 2: Supervisor Grants Checklist */}
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                <h4 style={{ margin: 0, fontSize: 15 }}>{t('مصفوفة أذونات المشرفين العشرة المعتمدة')}</h4>
+                <h4 style={{ margin: 0, fontSize: 15 }}>{t('مصفوفة أذونات المشرفين المعتمدة')}</h4>
                 <span className="badge badge-blue">
-                  {selectedUser.grants.length} / 10 {t('مفعل')}
+                  {new Set(selectedUser.grants.map((g) => g.permission_key)).size} / {SUPERVISOR_GRANTS_CATALOG.length} {t('مفعل')}
                 </span>
               </div>
               <p style={{ margin: '0 0 14px', fontSize: 12, color: 'var(--muted)' }}>
@@ -662,39 +864,146 @@ function UsersPage() {
                 )}
               </p>
 
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+                <button
+                  type="button"
+                  disabled={processing}
+                  className="btn btn-success btn-sm"
+                  onClick={handleGrantAllSupervisorPermissions}
+                >
+                  {locale === 'ar' ? 'منح كل الصلاحيات المعتمدة' : 'Grant all approved permissions'}
+                </button>
+                <button
+                  type="button"
+                  disabled={processing || selectedUser.grants.length === 0}
+                  className="btn btn-danger btn-sm"
+                  onClick={handleRevokeAllSupervisorPermissions}
+                >
+                  {locale === 'ar' ? 'سحب كل الصلاحيات' : 'Revoke all permissions'}
+                </button>
+              </div>
+
               <div style={{ display: 'grid', gap: 8, maxHeight: 340, overflowY: 'auto', paddingInlineEnd: 4 }}>
                 {SUPERVISOR_GRANTS_CATALOG.map((item) => {
-                  const activeGrant = selectedUser.grants.find((g) => g.permission_key === item.key);
-                  const isActive = Boolean(activeGrant);
+                  const activeGrants = selectedUser.grants.filter((g) => g.permission_key === item.key);
+                  const allowedScopes = SUPERVISOR_GRANT_SCOPES[item.key] ?? ['all'];
+                  const draft = grantDraft?.key === item.key ? grantDraft : null;
+                  const scopeOptions =
+                    draft?.scopeType === 'course'
+                      ? scopeCourses.map((c) => ({ value: c.id, label: c.title }))
+                      : draft?.scopeType === 'group'
+                        ? scopeGroups.map((g) => ({
+                            value: g.id,
+                            label: `${g.code} — ${scopeCourses.find((c) => c.id === g.course_id)?.title ?? ''}`,
+                          }))
+                        : draft?.scopeType === 'trainer'
+                          ? scopeTrainers.map((tr) => ({ value: tr.id, label: tr.display_name }))
+                          : [];
 
                   return (
                     <div key={item.key} className="admin-grant-item">
                       <div style={{ flex: 1, marginInlineEnd: 12 }}>
                         <span>{t(item.title)}</span>
                         <small>{t(item.description)}</small>
-                        <code style={{ fontSize: 10, color: 'var(--muted)' }}>{item.key} ({item.defaultScope})</code>
+                        <code style={{ fontSize: 10, color: 'var(--muted)' }}>{item.key}</code>
                       </div>
-                      <div>
-                        {isActive && activeGrant ? (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span className="badge badge-success">{t('مفعل')}</span>
-                            <button
-                              type="button"
+                      <div style={{ display: 'grid', gap: 6, justifyItems: 'end' }}>
+                        {activeGrants.length > 0 && (
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                            {activeGrants.map((grant) => (
+                              <span
+                                key={grant.id}
+                                className="badge badge-success"
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                              >
+                                {SCOPE_LABELS[grant.scope_type] ?? grant.scope_type}
+                                {grant.scope_id ? ` · ${grant.scope_id.slice(0, 8)}` : ''}
+                                <button
+                                  type="button"
+                                  disabled={processing}
+                                  onClick={() => handleRevokeSupervisorPermission(grant.id)}
+                                  aria-label={`${t('سحب')} ${item.key}`}
+                                  style={{ border: 0, background: 'transparent', cursor: 'pointer', color: 'inherit', fontWeight: 700, padding: 0 }}
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {draft ? (
+                          <div style={{ display: 'grid', gap: 6, minWidth: 220 }}>
+                            <select
+                              value={draft.scopeType}
                               disabled={processing}
-                              className="btn btn-danger btn-sm"
-                              onClick={() => handleRevokeSupervisorPermission(activeGrant.id)}
+                              onChange={(e) =>
+                                setGrantDraft({ key: item.key, scopeType: e.target.value, scopeId: '' })
+                              }
+                              style={{ padding: '5px 8px', borderRadius: 8, border: '1px solid var(--line)', fontSize: 12 }}
+                              aria-label={t('نوع النطاق')}
                             >
-                              {t('سحب')}
-                            </button>
+                              {allowedScopes.map((scope) => (
+                                <option key={scope} value={scope}>
+                                  {SCOPE_LABELS[scope] ?? scope}
+                                </option>
+                              ))}
+                            </select>
+                            {scopeNeedsId(draft.scopeType) && (
+                              <select
+                                value={draft.scopeId}
+                                disabled={processing}
+                                onChange={(e) =>
+                                  setGrantDraft({ ...draft, scopeId: e.target.value })
+                                }
+                                style={{ padding: '5px 8px', borderRadius: 8, border: '1px solid var(--line)', fontSize: 12 }}
+                                aria-label={t('النطاق المحدد')}
+                              >
+                                <option value="">{t('اختر النطاق…')}</option>
+                                {scopeOptions.map((option) => (
+                                  <option key={option.value} value={option.value}>
+                                    {option.label}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            <div style={{ display: 'flex', gap: 6 }}>
+                              <button
+                                type="button"
+                                disabled={
+                                  processing || (scopeNeedsId(draft.scopeType) && !draft.scopeId)
+                                }
+                                className="btn btn-success btn-sm"
+                                onClick={() =>
+                                  handleGrantSupervisorPermission(item.key, draft.scopeType, draft.scopeId)
+                                }
+                              >
+                                {t('تأكيد المنح')}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={processing}
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => setGrantDraft(null)}
+                              >
+                                {t('إلغاء')}
+                              </button>
+                            </div>
                           </div>
                         ) : (
                           <button
                             type="button"
                             disabled={processing}
                             className="btn btn-success btn-sm"
-                            onClick={() => handleGrantSupervisorPermission(item.key, item.defaultScope)}
+                            onClick={() =>
+                              setGrantDraft({
+                                key: item.key,
+                                scopeType: allowedScopes.includes('all') ? 'all' : allowedScopes[0],
+                                scopeId: '',
+                              })
+                            }
                           >
-                            + {t('منح الإذن')}
+                            + {activeGrants.length > 0 ? t('إضافة نطاق') : t('منح الإذن')}
                           </button>
                         )}
                       </div>
@@ -813,7 +1122,7 @@ function CoursesPage() {
   const [modalTitle, setModalTitle] = useState('');
   const [modalSlug, setModalSlug] = useState('');
   const [modalProgramId, setModalProgramId] = useState('');
-  const [modalMode, setModalMode] = useState<'cohort' | 'self_paced'>('cohort');
+  const [modalMode, setModalMode] = useState<'approval_required' | 'free'>('approval_required');
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
@@ -979,7 +1288,7 @@ function CoursesPage() {
                     <td>{c.program?.title || t('مسار عام')}</td>
                     <td>
                       <span className="badge badge-blue">
-                        {c.mode === 'cohort' ? t('مجموعات تفاعلية') : t('دراسة ذاتية')}
+                        {c.mode === 'approval_required' ? t('يتطلب موافقة القبول') : t('تسجيل مفتوح')}
                       </span>
                     </td>
                     <td>
@@ -1078,13 +1387,13 @@ function CoursesPage() {
               </div>
 
               <div className="admin-form-group">
-                <label>{t('نمط التدريس')} *</label>
+                <label>{t('سياسة القبول')} *</label>
                 <select
                   value={modalMode}
-                  onChange={(e) => setModalMode(e.target.value as any)}
+                  onChange={(e) => setModalMode(e.target.value as 'approval_required' | 'free')}
                 >
-                  <option value="cohort">{t('مجموعات صفية تفاعلية (Cohort)')}</option>
-                  <option value="self_paced">{t('دراسة ذاتية (Self-Paced)')}</option>
+                  <option value="approval_required">{t('يتطلب موافقة على طلب القبول (Approval Required)')}</option>
+                  <option value="free">{t('تسجيل مفتوح مجاني (Free)')}</option>
                 </select>
               </div>
 
@@ -1336,17 +1645,25 @@ function GroupsPage() {
     setScheduleSubmitting(true);
     setScheduleError(null);
     try {
+      if (scheduleMeetingUrl.trim()) {
+        const { error: linkErr } = await supabase.rpc('set_group_meeting_link', {
+          p_group_id: scheduleModalGroup.id,
+          p_provider: 'teams',
+          p_meeting_url: scheduleMeetingUrl.trim(),
+        });
+        if (linkErr) throw linkErr;
+      }
+
       const { error: rpcErr } = await supabase.rpc('schedule_group_lesson', {
         p_group_id: scheduleModalGroup.id,
         p_starts_at: new Date(scheduleStartsAt).toISOString(),
-        p_meeting_url: scheduleMeetingUrl.trim(),
       });
 
       if (rpcErr) throw rpcErr;
 
       setActionNotice({
         kind: 'success',
-        message: locale === 'ar' ? `تمت جدولة المحاضرة للمجموعة (${scheduleModalGroup.code}) بنجاح وتفعيل رابط Jitsi.` : `Lesson scheduled for group (${scheduleModalGroup.code}) with Jitsi link.`,
+        message: locale === 'ar' ? `تمت جدولة المحاضرة للمجموعة (${scheduleModalGroup.code}) بنجاح. يستخدم الرابط الثابت للمجموعة.` : `Lesson scheduled for group (${scheduleModalGroup.code}) successfully. The group link is reused.`,
       });
       setScheduleModalGroup(null);
       await loadData();
@@ -1372,7 +1689,7 @@ function GroupsPage() {
       <div className="admin-action-bar">
         <div>
           <h3>{t('المجموعات الدراسية والتدريب')}</h3>
-          <p>{t('إنشاء المجموعات وإسناد المدربين الأكاديميين وجدولة المحاضرات التفاعلية مع Jitsi.')}</p>
+          <p>{t('إنشاء المجموعات وإسناد المدربين الأكاديميين وجدولة المحاضرات التفاعلية مع Microsoft Teams.')}</p>
         </div>
         <div className="admin-action-buttons">
           <button
@@ -1485,12 +1802,11 @@ function GroupsPage() {
                             className="btn btn-primary btn-sm"
                             onClick={() => {
                               setScheduleModalGroup(g);
-                              const cleanCode = g.code.toLowerCase().replace(/[^a-z0-9]/g, '');
-                              setScheduleMeetingUrl(`https://meet.jit.si/tka-${cleanCode}-${Date.now().toString(36)}`);
+                               setScheduleMeetingUrl('');
                               setScheduleError(null);
                             }}
                           >
-                            {t('جدولة محاضرة (Jitsi)')}
+                            {t('جدولة محاضرة واستخدام رابط Teams للمجموعة')}
                           </button>
                         </div>
                       </td>
@@ -1718,7 +2034,7 @@ function GroupsPage() {
         </div>
       )}
 
-      {/* Modal 3: Schedule Lesson (Jitsi) */}
+      {/* Modal 3: Schedule Lesson with Group Teams Link */}
       {scheduleModalGroup && (
         <div className="admin-modal-overlay" onClick={() => setScheduleModalGroup(null)}>
           <div
@@ -1726,12 +2042,12 @@ function GroupsPage() {
             className="admin-modal-card"
             role="dialog"
             aria-modal="true"
-            aria-label={t('جدولة محاضرة تفاعلية (Jitsi)')}
+            aria-label={t('جدولة محاضرة باستخدام رابط Teams للمجموعة')}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="admin-modal-header">
               <div>
-                <h3>{t('جدولة محاضرة تفاعلية (Jitsi)')}</h3>
+                <h3>{t('جدولة محاضرة باستخدام رابط Teams للمجموعة')}</h3>
                 <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--muted)' }}>
                   {scheduleModalGroup.code} — {scheduleModalGroup.course?.title}
                 </p>
@@ -1773,16 +2089,15 @@ function GroupsPage() {
               </div>
 
               <div className="admin-form-group">
-                <label>{t('رابط غرفة الاجتماع التفاعلي (Jitsi Meet)')} *</label>
+                <label>{t('رابط Microsoft Teams الثابت للمجموعة (اختياري)')}</label>
                 <input
                   type="url"
-                  required
                   value={scheduleMeetingUrl}
                   onChange={(e) => setScheduleMeetingUrl(e.target.value)}
-                  placeholder="https://meet.jit.si/tka-room-..."
+                  placeholder="https://teams.microsoft.com/l/meetup-join/..."
                 />
                 <small style={{ fontSize: 11, color: 'var(--muted)' }}>
-                  {t('يتم إنشاء رابط Jitsi عشوائي ومباشر بدون تسجيل دخول خارجي.')}
+                  {t('يُحفظ الرابط على المجموعة ويُستخدم في جميع محاضراتها. قبول الدخول والحضور يدويان.')}
                 </small>
               </div>
 
@@ -1848,7 +2163,7 @@ function CertificatesPage() {
   }, []);
 
   return (
-    <div style={{ display: 'grid', gap: 24 }}>
+    <div className="admin-certificates-page" style={{ display: 'grid', gap: 24 }}>
       <article className="program-card admin-info-card">
         <p className="eyebrow eyebrow-blue">{t('وحدة إدارة الشهادات')}</p>
         <h3>{t('إصدار الشهادات المعتمدة (Google AutoCrat)')}</h3>
@@ -2230,36 +2545,33 @@ export function AdminWorkspace() {
       </section>
 
       <div className="wrap admin-content">
-        <nav className="admin-nav" aria-label={t('صفحات لوحة الإدارة')}>
-          {pages.map((item) => (
-            <Link
-              key={item.id}
-              to={href(item.path)}
-              className={item.path === page.path ? 'active' : ''}
-              aria-current={item.path === page.path ? 'page' : undefined}
-            >
-              {t(item.label)}
-            </Link>
-          ))}
-        </nav>
-      </div>
-
-      <section className="section admin-section" aria-labelledby="admin-section-title">
-        <div className="wrap">
-          <div className="section-heading admin-section-heading">
-            <div>
-              <p className="eyebrow eyebrow-blue"><span />{t('إدارة المنصة')}</p>
-              <h2 id="admin-section-title">{t(page.title)}</h2>
-            </div>
-            {page.id !== 'overview' && (
-              <Link className="button button-blue" to={href('/admin')}>
-                {t('نظرة عامة')}
+        <div className="admin-layout">
+          <nav className="admin-nav" aria-label={t('صفحات لوحة الإدارة')}>
+            <p className="admin-nav-title">{t('أقسام اللوحة')}</p>
+            {pages.map((item) => (
+              <Link
+                key={item.id}
+                to={href(item.path)}
+                className={`admin-nav-link${item.path === page.path ? ' active' : ''}`}
+                aria-current={item.path === page.path ? 'page' : undefined}
+              >
+                {t(item.label)}
               </Link>
+            ))}
+          </nav>
+
+          <section className="admin-main" aria-label={t(page.label)}>
+            {page.id !== 'overview' && (
+              <div className="admin-content-bar">
+                <Link className="button button-blue" to={href('/admin')}>
+                  {t('نظرة عامة')}
+                </Link>
+              </div>
             )}
-          </div>
-          {renderPageContent()}
+            {renderPageContent()}
+          </section>
         </div>
-      </section>
+      </div>
     </div>
   );
 }

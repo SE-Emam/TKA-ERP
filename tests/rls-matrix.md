@@ -21,7 +21,7 @@ Required negative/positive tests per `08-security-and-rls.md` §6. Execute again
 
 ## Execution
 - Run via Supabase SQL editor or `psql` with `SET ROLE authenticated; SET request.jwt.claims = '...'`.
-- Record results in `25-database-migration-test-evidence.md`.
+- Record results in `35-publish-readiness-review.md`.
 
 ## Status
 Automated via `tests/run-rls-matrix.ts` (`npm test`).

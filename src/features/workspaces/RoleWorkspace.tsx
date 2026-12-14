@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useAuth } from '../auth/AuthProvider';
@@ -18,7 +18,7 @@ import { TrainerAssessmentManager } from '../trainer/TrainerAssessmentManager';
 import { TrainerLessonsManager } from '../trainer/TrainerLessonsManager';
 import { StudentProfileDashboard } from '../student/StudentProfileDashboard';
 import { GuardianWorkspaceView } from '../guardian/GuardianWorkspaceView';
-import { SupervisorOperationsDesk } from '../supervisor/SupervisorOperationsDesk';
+import { SupervisorOperationsDesk, type DeskTab } from '../supervisor/SupervisorOperationsDesk';
 import { IconSettings, IconCamera } from '../student/icons';
 import { AvatarEditModal, SettingsModal, readLocalAvatar } from '../student/UserProfileModals';
 import './role-workspaces.css';
@@ -273,6 +273,16 @@ const pages: WorkspacePage[] = [
     cards: [{ eyebrow: 'القبول', title: 'مراجعة الطلبات', description: 'مراجعة بيانات المتقدمين واتخاذ قرارات القبول.' }],
   },
   {
+    path: '/supervisor/students',
+    role: 'supervisor',
+    navLabel: 'الطلاب',
+    title: 'الطلاب والتسجيلات',
+    description: 'تسجيلات الطلاب وحالتها ضمن نطاق المشرف.',
+    notice: 'بيانات حية للتسجيلات حسب النطاق الممنوح.',
+    isLiveBacked: true,
+    cards: [{ eyebrow: 'الطلاب', title: 'تسجيلات الكورسات', description: 'تسجيل الطلاب وتعديل حالة التسجيل ضمن النطاق.' }],
+  },
+  {
     path: '/supervisor/groups',
     role: 'supervisor',
     navLabel: 'المجموعات',
@@ -320,6 +330,23 @@ const roleDetails = {
   guardian: { title: 'مساحة ولي الأمر', basePath: '/guardian' },
   supervisor: { title: 'مساحة المشرف', basePath: '/supervisor' },
 };
+
+function supervisorTabForPath(path: string): DeskTab {
+  switch (path) {
+    case '/supervisor/students':
+      return 'students';
+    case '/supervisor/groups':
+    case '/supervisor/trainers':
+      return 'groups';
+    case '/supervisor/finance':
+      return 'finance';
+    case '/supervisor/operations':
+      return 'grants';
+    case '/supervisor/admissions':
+    default:
+      return 'admissions';
+  }
+}
 
 function LiveDataTable({
   caption,
@@ -563,17 +590,17 @@ export function RoleWorkspace() {
           } else if (page.path === '/trainer/lessons') {
             const { data, error: lErr } = await supabase
               .from('lessons')
-              .select('id, starts_at, ended_at, status, meeting_url, group:groups(code)')
+              .select('id, starts_at, ended_at, status, group:groups(code)')
               .order('starts_at', { ascending: false });
             if (cancelled) return;
             if (lErr) throw lErr;
-            setTableColumns([t('المجموعة'), t('الموعد'), t('الحالة'), t('رابط المحاضرة')]);
+            setTableColumns([t('المجموعة'), t('الموعد'), t('الحالة'), t('رابط Teams للمجموعة')]);
             setTableRows(
               (data ?? []).map((l: any) => [
                 l.group?.code ?? '—',
                 l.starts_at ? new Date(l.starts_at).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—',
                 translateLessonStatus(l.status, locale),
-                l.meeting_url ? t('رابط متاح') : t('غير محدد'),
+                t('متاح من إعدادات المجموعة'),
               ]),
             );
             setEmptyMessage(t('لا توجد محاضرات مجدولة حالياً.'));
@@ -809,6 +836,13 @@ export function RoleWorkspace() {
     return <StudentProfileDashboard />;
   }
 
+  // The guardian desk is a single screen with its own tabs; its extra catalogue
+  // paths had no separate content, so they canonicalise to the desk. Supervisor
+  // subpaths stay addressable and open the matching desk tab.
+  if (page.role === 'guardian' && page.path !== '/guardian') {
+    return <Navigate to={href('/guardian')} replace />;
+  }
+
   return (
     <div className="role-workspace" dir={dir} lang={locale}>
       <section className="page-banner role-banner">
@@ -931,30 +965,21 @@ export function RoleWorkspace() {
         )}
       </div>
 
-      <section className="section role-section" aria-labelledby="role-section-title">
+      <section className="section role-section" aria-label={t(page.title)}>
         <div className="wrap">
-          {page.path !== '/student' && page.role !== 'guardian' && page.role !== 'supervisor' && (
-            <div className="section-heading role-section-heading">
-              <div>
-                <p className="eyebrow eyebrow-blue"><span /> {t('مساحة العمل')}</p>
-                <h2 id="role-section-title">{t(page.title)}</h2>
-              </div>
-            </div>
-          )}
-
           {page.path === '/student' ? (
             <StudentProfileDashboard />
           ) : page.role === 'guardian' ? (
             <GuardianWorkspaceView />
           ) : page.role === 'supervisor' ? (
-            <SupervisorOperationsDesk />
+            <SupervisorOperationsDesk initialTab={supervisorTabForPath(page.path)} />
           ) : (
             <>
               {summaryStats.length > 0 && (
-                <div className="admin-stats" style={{ marginBottom: 24 }}>
+                <div className="role-stats">
                   {summaryStats.map(([value, label, note]) => (
-                    <article className="program-card admin-stat" key={label}>
-                      <span className="admin-stat-value">{value}</span>
+                    <article className="program-card role-stat" key={label}>
+                      <span className="role-stat-value">{value}</span>
                       <h3>{label}</h3>
                       <p>{note}</p>
                     </article>
@@ -962,15 +987,17 @@ export function RoleWorkspace() {
                 </div>
               )}
 
-              <div className="role-cards" style={{ marginBottom: 24 }}>
-                {page.cards.map((card) => (
-                  <article className="program-card role-card" key={card.title}>
-                    <p className="eyebrow eyebrow-blue">{t(card.eyebrow)}</p>
-                    <h3>{t(card.title)}</h3>
-                    <p>{t(card.description)}</p>
-                  </article>
-                ))}
-              </div>
+              {page.path === `/${page.role}` && page.cards.length > 0 && (
+                <div className="role-cards" style={{ marginBottom: 24 }}>
+                  {page.cards.map((card) => (
+                    <article className="program-card role-card" key={card.title}>
+                      <p className="eyebrow eyebrow-blue">{t(card.eyebrow)}</p>
+                      <h3>{t(card.title)}</h3>
+                      <p>{t(card.description)}</p>
+                    </article>
+                  ))}
+                </div>
+              )}
 
               {page.path === '/trainer/lessons' ? (
                 <TrainerLessonsManager />

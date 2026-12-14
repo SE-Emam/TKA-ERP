@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useLocale, rememberLocale, type Locale } from '../../i18n/locale';
+import { useLocale } from '../../i18n/locale';
 import { IconCamera, IconX, IconMail, IconSettings } from './icons';
 import './student-profile.css';
 
 /**
  * Shared user-profile surfaces (student masthead + workspace hero):
  * - AvatarEditModal: functional *local* photo management (device-local storage).
- * - SettingsModal: official enrollment data + functional interface-language switch.
+ * - SettingsModal: official enrollment data. The interface-language switch
+ *   lives in the site header only (owner decision 2026-11-17) — the settings
+ *   card no longer duplicates it.
  *
  * Per project governance (03-roles-workflows-decisions.md / 08-security-and-rls.md):
  * no server-side avatar storage or auth flow is provisioned yet — the modal works,
@@ -185,26 +186,11 @@ export interface SettingsModalProps {
 }
 
 export function SettingsModal({ displayName, email, academicCode, open, onClose }: SettingsModalProps) {
-  const { locale, appPath } = useLocale();
-  const navigate = useNavigate();
+  const { locale } = useLocale();
   const isAr = locale === 'ar';
 
   useEscapeKey(onClose, open);
   if (!open) return null;
-
-  // Mirrors App.tsx languageTarget(): the browser URL is the authoritative
-  // locale carrier (LocaleGate), so switching navigates to the sibling path.
-  const switchLocale = (next: Locale) => {
-    if (next === locale) return;
-    rememberLocale(next);
-    onClose();
-    navigate(appPath === '/' ? `/${next}` : `/${next}${appPath}`);
-  };
-
-  const languageOptions: { id: Locale; ar: string; en: string }[] = [
-    { id: 'ar', ar: 'العربية', en: 'العربية (Arabic)' },
-    { id: 'en', ar: 'الإنجليزية', en: 'English' },
-  ];
 
   return (
     <div className="sp-modal-overlay" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -242,30 +228,6 @@ export function SettingsModal({ displayName, email, academicCode, open, onClose 
                 </span>
               </div>
             )}
-          </div>
-
-          {/* Functional interface language switch (URL-carried locale, same as the site header) */}
-          <div>
-            <label>{isAr ? 'لغة الواجهة' : 'Interface Language'}</label>
-            <div className="sp-language-row" role="group" aria-label={isAr ? 'اختيار لغة الواجهة' : 'Interface language'}>
-              {languageOptions.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  className={`sp-language-option${opt.id === locale ? ' active' : ''}`}
-                  aria-pressed={opt.id === locale}
-                  onClick={() => switchLocale(opt.id)}
-                >
-                  {isAr ? opt.ar : opt.en}
-                  {opt.id === locale && <span className="sp-language-badge">{isAr ? 'مفعّلة' : 'Active'}</span>}
-                </button>
-              ))}
-            </div>
-            <p className="sp-modal-hint" style={{ marginTop: 6 }}>
-              {isAr
-                ? 'يتغير مفعّل التبديل فوراً في هذه البيانات والقوالب كلاها (نفس آلية استبدال الترويسة الرسمي).'
-                : 'Switching applies immediately across the page (same official mechanism as the site header).'}
-            </p>
           </div>
 
           <div className="sp-setting-disabled">

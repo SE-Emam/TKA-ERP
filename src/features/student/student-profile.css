@@ -9,7 +9,8 @@
 /* Development preview marker: states plainly that the data on screen is
    synthetic. Token-only colours; sits flush at the top of the workspace. */
 .dev-preview-banner {
-  margin: 0;
+  /* Clears the absolute site header so the notice is not covered by it. */
+  margin: 88px 0 0;
   padding: 10px 20px;
   background: var(--warn-bg);
   color: var(--warn);
@@ -23,6 +24,20 @@
   gap: 0;
   width: 100%;
   margin: 0 auto;
+}
+
+/* Screen-reader-only heading: keeps the document outline (h1 → h2 → h3)
+   intact on the dashboard without adding a visible duplicate title. */
+.sp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -91,8 +106,8 @@
 
 .sp-hero-avatar {
   position: relative;
-  width: 76px;
-  height: 76px;
+  width: 96px;
+  height: 96px;
   border-radius: 18px;
   border: 2px solid rgba(255, 255, 255, 0.45);
   background: rgba(255, 255, 255, 0.15);
@@ -120,7 +135,7 @@
   position: relative;
   z-index: 1;
   font-family: var(--font-display, 'HostGrotesk', 'El Messiri', serif);
-  font-size: 26px;
+  font-size: 32px;
   font-weight: 700;
   color: #ffffff;
   line-height: 1;
@@ -195,7 +210,7 @@
 }
 
 .sp-hero-meta-label {
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.9);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -211,7 +226,7 @@
 }
 
 .sp-hero-meta-dot {
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.55);
   font-size: 14px;
   line-height: 1;
   user-select: none;
@@ -234,7 +249,7 @@
 }
 
 .sp-hero-item-label {
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.85);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -344,13 +359,14 @@
 }
 
 .sp-hero-util-btn-danger {
-  color: var(--danger);
-  border-color: rgba(252, 165, 165, 0.4);
+  color: #ffffff;
+  border-color: rgba(252, 165, 165, 0.6);
+  background: rgba(185, 28, 28, 0.3);
 }
 
 .sp-hero-util-btn-danger:hover {
-  border-color: var(--danger);
-  background: rgba(239, 68, 68, 0.25);
+  border-color: #b91c1c;
+  background: #b91c1c;
   color: #ffffff;
 }
 
@@ -418,12 +434,12 @@
   }
 
   .sp-hero-avatar {
-    width: 70px;
-    height: 70px;
+    width: 84px;
+    height: 84px;
   }
 
   .sp-hero-avatar-initials {
-    font-size: 24px;
+    font-size: 28px;
   }
 
   .sp-hero-identity-info {
@@ -464,7 +480,7 @@
 
   .sp-hero-meta-label {
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.9);
   }
 
   .sp-hero-meta-val {
@@ -492,7 +508,7 @@
 
   .sp-hero-item-label {
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.85);
   }
 
   .sp-hero-item-value {
@@ -944,6 +960,88 @@
   margin: 2px 0 0;
   font-size: 12px;
   color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   3b. NEXT LECTURE REMINDER (in-app only; derived from loaded lessons)
+   -------------------------------------------------------------------------- */
+
+.sp-next-lecture {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 12px 18px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--blue);
+  border-radius: 8px;
+}
+
+.sp-next-lecture-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: rgba(8, 70, 237, 0.08);
+  color: var(--blue);
+}
+
+.sp-next-lecture-body {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.sp-next-lecture-eyebrow {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--blue);
+}
+
+.sp-next-lecture-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sp-next-lecture-meta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sp-next-lecture-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sp-next-lecture-countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--line);
+  text-align: end;
+}
+
+.sp-next-lecture-countdown-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.sp-next-lecture-countdown-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -1490,55 +1588,6 @@
   line-height: 1.6;
 }
 
-/* Language switch (functional; mirrors the site-header mechanism) */
-.sp-language-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.sp-language-row-single {
-  grid-template-columns: 1fr !important;
-}
-
-.sp-language-option {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: #ffffff;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color .15s ease, color .15s ease, background .15s ease;
-}
-
-.sp-language-option:hover {
-  border-color: #0846ed;
-  color: #0846ed;
-}
-
-.sp-language-option.active {
-  border-color: #0846ed;
-  color: #0846ed;
-  background: var(--mark-bg);
-  cursor: default;
-}
-
-.sp-language-badge {
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: #0846ed;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 800;
-}
-
 /* Destructive action row (e.g. removing the selected photo) */
 .sp-btn-danger {
   display: inline-flex;
@@ -1715,6 +1764,18 @@
   .sp-live-dock {
     flex-direction: column;
     align-items: stretch;
+  }
+  .sp-next-lecture {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sp-next-lecture-countdown {
+    align-items: flex-start;
+    padding-inline-start: 0;
+    padding-top: 8px;
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+    text-align: start;
   }
   .sp-position-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2089,7 +2150,7 @@
 
   .student-hero-banner .sp-hero-meta-label {
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.9);
   }
 
   .student-hero-banner .sp-hero-meta-val {
@@ -2106,8 +2167,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 30px;
-    min-height: 30px;
+    min-width: 36px;
+    min-height: 36px;
     padding: 0;
     border: 1px solid rgba(255, 255, 255, 0.32);
     border-radius: 9999px;

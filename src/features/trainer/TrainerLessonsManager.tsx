@@ -28,7 +28,7 @@ interface LessonItem {
   starts_at: string;
   ended_at: string | null;
   status: 'scheduled' | 'live' | 'ended' | 'cancelled';
-  meeting_url: string | null;
+  group_meeting_url: string | null;
   group_id: string;
   group_code: string;
   level_name: string;
@@ -47,23 +47,18 @@ export function TrainerLessonsManager() {
 
   // Modal states
   const [showScheduleModal, setShowScheduleModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [selectedLessonForEdit, setSelectedLessonForEdit] = useState<LessonItem | null>(null);
+  const [groupMeetingUrls, setGroupMeetingUrls] = useState<Record<string, string | null>>({});
 
   // WP-5 modal accessibility (Escape close, focus trap, focus return)
   const scheduleModal = useModalTrap(showScheduleModal, () => setShowScheduleModal(false));
-  const editModal = useModalTrap(showEditModal && Boolean(selectedLessonForEdit), () => setShowEditModal(false));
-
   // Form states - Schedule
   const [scheduleGroupId, setScheduleGroupId] = useState('');
   const [scheduleStartsAt, setScheduleStartsAt] = useState('');
   const [scheduleMeetingUrl, setScheduleMeetingUrl] = useState('');
+  const [editingGroupLink, setEditingGroupLink] = useState(false);
   const [schedulingSubmitting, setSchedulingSubmitting] = useState(false);
 
   // Form states - Edit
-  const [editMeetingUrl, setEditMeetingUrl] = useState('');
-  const [editStatus, setEditStatus] = useState<'scheduled' | 'live' | 'ended' | 'cancelled'>('scheduled');
-  const [editSubmitting, setEditSubmitting] = useState(false);
 
   async function loadData() {
     if (!supabase || !user) return;
@@ -91,11 +86,21 @@ export function TrainerLessonsManager() {
         setScheduleGroupId(groupOptions[0].id);
       }
 
+      const meetingEntries = await Promise.all(
+        groupOptions.map(async (group) => {
+          const { data } = await supabase!.rpc('get_group_meeting_link', { p_group_id: group.id });
+          const row = Array.isArray(data) ? data[0] : data;
+          return [group.id, row?.meeting_url ?? null] as const;
+        }),
+      );
+      const meetingUrlMap = Object.fromEntries(meetingEntries);
+      setGroupMeetingUrls(meetingUrlMap);
+
       // 2. Fetch lessons for these groups
       const groupIds = groupOptions.map((g) => g.id);
       let query = supabase
         .from('lessons')
-        .select('id, starts_at, ended_at, status, meeting_url, group_id, group:groups(code, level_name, course:courses(title))')
+        .select('id, starts_at, ended_at, status, group_id, group:groups(code, level_name, course:courses(title))')
         .order('starts_at', { ascending: false });
 
       if (groupIds.length > 0) {
@@ -110,7 +115,7 @@ export function TrainerLessonsManager() {
         starts_at: l.starts_at,
         ended_at: l.ended_at,
         status: l.status || 'scheduled',
-        meeting_url: l.meeting_url,
+        group_meeting_url: meetingUrlMap[l.group_id] ?? null,
         group_id: l.group_id,
         group_code: l.group?.code || '—',
         level_name: l.group?.level_name || '—',
@@ -132,21 +137,36 @@ export function TrainerLessonsManager() {
   // Handle Schedule Lecture Submission
   async function handleScheduleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!scheduleGroupId || !scheduleStartsAt) return;
+    if (!scheduleGroupId || (!editingGroupLink && !scheduleStartsAt)) return;
     setSchedulingSubmitting(true);
     setToastNotice(null);
 
-    const generatedUrl =
-      scheduleMeetingUrl.trim() ||
-      `https://meet.jit.si/tka-room-${Math.random().toString(36).substring(2, 8)}`;
-
     try {
+      if (editingGroupLink) {
+        if (!supabase) throw new Error(locale === 'ar' ? 'الخدمة غير متاحة.' : 'Service unavailable.');
+        const { error: linkErr } = await supabase.rpc('set_group_meeting_link', {
+          p_group_id: scheduleGroupId,
+          p_provider: 'teams',
+          p_meeting_url: scheduleMeetingUrl.trim() || null,
+        });
+        if (linkErr) throw linkErr;
+        setShowScheduleModal(false);
+        setEditingGroupLink(false);
+        setScheduleMeetingUrl('');
+        await loadData();
+        setToastNotice({ kind: 'success', message: locale === 'ar' ? 'تم تحديث رابط Teams للمجموعة.' : 'Group Teams link updated.' });
+        return;
+      }
+
       let createdLessonId: string | null = null;
       if (supabase) {
+        if (scheduleMeetingUrl.trim()) {
+          const { error: linkErr } = await supabase.rpc('set_group_meeting_link', { p_group_id: scheduleGroupId, p_provider: 'teams', p_meeting_url: scheduleMeetingUrl.trim() });
+          if (linkErr) throw linkErr;
+        }
         const { data: newLessonId, error: rpcErr } = await supabase.rpc('schedule_group_lesson', {
           p_group_id: scheduleGroupId,
           p_starts_at: new Date(scheduleStartsAt).toISOString(),
-          p_meeting_url: generatedUrl,
         });
 
         if (rpcErr) {
@@ -161,7 +181,7 @@ export function TrainerLessonsManager() {
         starts_at: new Date(scheduleStartsAt).toISOString(),
         ended_at: null,
         status: 'scheduled',
-        meeting_url: generatedUrl,
+        group_meeting_url: groupMeetingUrls[scheduleGroupId] ?? null,
         group_id: scheduleGroupId,
         group_code: grp?.code || 'GROUP',
         level_name: grp?.level_name || 'Level',
@@ -172,9 +192,11 @@ export function TrainerLessonsManager() {
       setShowScheduleModal(false);
       setScheduleMeetingUrl('');
       setScheduleStartsAt('');
+      setEditingGroupLink(false);
+      await loadData();
       setToastNotice({
         kind: 'success',
-        message: locale === 'ar' ? 'تمت جدولة المحاضرة بنجاح وإنشاء رابط الغرفة التفاعلية.' : 'Lecture scheduled successfully with interactive meeting room.',
+        message: locale === 'ar' ? 'تمت جدولة المحاضرة بنجاح. رابط Teams ثابت على مستوى المجموعة.' : 'Lecture scheduled successfully. The group Teams link is reused.'
       });
     } catch (err: any) {
       setToastNotice({
@@ -186,74 +208,22 @@ export function TrainerLessonsManager() {
     }
   }
 
-  // Open Edit Modal
-  function openEditModal(lesson: LessonItem) {
-    setSelectedLessonForEdit(lesson);
-    setEditMeetingUrl(lesson.meeting_url || '');
-    setEditStatus(lesson.status);
-    setShowEditModal(true);
-  }
-
-  // Handle Edit Submission
-  async function handleEditSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!selectedLessonForEdit) return;
-    setEditSubmitting(true);
-    setToastNotice(null);
-
-    try {
-      if (supabase && !selectedLessonForEdit.id.startsWith('local-')) {
-        const { error: rpcErr } = await supabase.rpc('update_lesson_meeting_url', {
-          p_lesson_id: selectedLessonForEdit.id,
-          p_meeting_url: editMeetingUrl.trim(),
-          p_status: editStatus,
-        });
-
-        if (rpcErr && rpcErr.code !== 'PGRST202') {
-          throw new Error(rpcErr.message || (locale === 'ar' ? 'فشل استدعاء الخادم لتحديث المحاضرة.' : 'Server RPC failed to update lecture.'));
-        }
-      }
-
-      setLessons((prev) =>
-        prev.map((l) =>
-          l.id === selectedLessonForEdit.id
-            ? { ...l, meeting_url: editMeetingUrl.trim(), status: editStatus }
-            : l,
-        ),
-      );
-
-      setShowEditModal(false);
-      setToastNotice({
-        kind: 'success',
-        message: locale === 'ar' ? 'تم تحديث رابط وبيانات المحاضرة بنجاح.' : 'Meeting URL and status updated successfully.',
-      });
-    } catch (err: any) {
-      setToastNotice({
-        kind: 'error',
-        message: err.message || (locale === 'ar' ? 'تعذر تعديل المحاضرة.' : 'Failed to update lecture.'),
-      });
-    } finally {
-      setEditSubmitting(false);
-    }
-  }
-
+  // Quick-action: update lesson lifecycle; the meeting URL belongs to the group.
   // Quick-action: Start and activate lecture for students
   async function handleQuickStartLecture(lesson: LessonItem) {
-    const meetingUrl =
-      lesson.meeting_url?.trim() ||
-      `https://meet.jit.si/tka-room-${lesson.id.slice(0, 8)}`;
+    const meetingUrl = lesson.group_meeting_url?.trim();
+    if (!meetingUrl) {
+      setToastNotice({ kind: 'error', message: locale === 'ar' ? 'أضف رابط Teams للمجموعة أولاً.' : 'Set the group Teams link first.' });
+      return;
+    }
 
     try {
       if (supabase) {
-        const { error: rpcErr } = await supabase.rpc('update_lesson_meeting_url', {
-          p_lesson_id: lesson.id,
-          p_meeting_url: meetingUrl,
-          p_status: 'live',
-        });
+        const { error: rpcErr } = await supabase.rpc('update_lesson_status', { p_lesson_id: lesson.id, p_status: 'live' });
         if (rpcErr && rpcErr.code !== 'PGRST202') throw rpcErr;
       }
       setLessons((prev) =>
-        prev.map((l) => (l.id === lesson.id ? { ...l, status: 'live', meeting_url: meetingUrl } : l)),
+        prev.map((l) => (l.id === lesson.id ? { ...l, status: 'live' } : l)),
       );
       setToastNotice({
         kind: 'success',
@@ -274,11 +244,7 @@ export function TrainerLessonsManager() {
   async function handleQuickEndLecture(lesson: LessonItem) {
     try {
       if (supabase) {
-        const { error: rpcErr } = await supabase.rpc('update_lesson_meeting_url', {
-          p_lesson_id: lesson.id,
-          p_meeting_url: lesson.meeting_url || '',
-          p_status: 'ended',
-        });
+        const { error: rpcErr } = await supabase.rpc('update_lesson_status', { p_lesson_id: lesson.id, p_status: 'ended' });
         if (rpcErr && rpcErr.code !== 'PGRST202') throw rpcErr;
       }
       setLessons((prev) =>
@@ -299,7 +265,7 @@ export function TrainerLessonsManager() {
     }
   }
 
-  // Launch Jitsi Meeting
+  // Launch Microsoft Teams Meeting
   function launchMeeting(url: string) {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
@@ -333,8 +299,8 @@ export function TrainerLessonsManager() {
           </h3>
           <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
             {locale === 'ar'
-              ? 'إدارة محاضرات المجموعات المسندة وإطلاق روابط البث المباشر المعتمدة عبر Jitsi Meet.'
-              : 'Manage scheduled lectures and launch verified Jitsi Meet live interactive sessions.'}
+              ? 'إدارة محاضرات المجموعات المسندة واستخدام رابط Microsoft Teams الثابت للمجموعة.'
+              : 'Manage scheduled lectures and launch the group Microsoft Teams meeting.'}
           </p>
         </div>
 
@@ -344,6 +310,7 @@ export function TrainerLessonsManager() {
           onClick={() => {
             const defaultDate = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
             setScheduleStartsAt(defaultDate);
+            setEditingGroupLink(false);
             setShowScheduleModal(true);
           }}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 42, padding: '0 18px' }}
@@ -382,7 +349,7 @@ export function TrainerLessonsManager() {
                   <th>{locale === 'ar' ? 'المجموعة والكورس' : 'Group & Course'}</th>
                   <th>{locale === 'ar' ? 'الموعد المحدد' : 'Scheduled Time'}</th>
                   <th>{locale === 'ar' ? 'الحالة' : 'Status'}</th>
-                  <th>{locale === 'ar' ? 'رابط المحاضرة (Jitsi)' : 'Meeting URL (Jitsi)'}</th>
+                  <th>{locale === 'ar' ? 'رابط Teams للمجموعة' : 'Group Teams Link'}</th>
                   <th>{locale === 'ar' ? 'الإجراءات' : 'Actions'}</th>
                 </tr>
               </thead>
@@ -445,10 +412,10 @@ export function TrainerLessonsManager() {
                         </span>
                       </td>
                       <td>
-                        {lesson.meeting_url ? (
+                        {lesson.group_meeting_url ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <a
-                              href={lesson.meeting_url}
+                              href={lesson.group_meeting_url}
                               target="_blank"
                               rel="noopener noreferrer"
                               style={{
@@ -462,15 +429,15 @@ export function TrainerLessonsManager() {
                                 whiteSpace: 'nowrap',
                                 display: 'inline-block',
                               }}
-                              title={lesson.meeting_url}
+                              title={lesson.group_meeting_url}
                             >
-                              {lesson.meeting_url.replace('https://', '')}
+                              {lesson.group_meeting_url.replace('https://', '')}
                             </a>
                             <button
                               type="button"
                               onClick={() => {
-                                if (lesson.meeting_url) {
-                                  navigator.clipboard?.writeText(lesson.meeting_url);
+                                if (lesson.group_meeting_url) {
+                                  navigator.clipboard?.writeText(lesson.group_meeting_url);
                                   setToastNotice({
                                     kind: 'success',
                                     message: locale === 'ar' ? 'تم نسخ رابط المحاضرة للحافظة!' : 'Meeting link copied to clipboard!',
@@ -553,11 +520,11 @@ export function TrainerLessonsManager() {
                             </button>
                           )}
 
-                          {lesson.meeting_url && (
+                          {lesson.group_meeting_url && (
                             <button
                               type="button"
                               className="button button-primary"
-                              onClick={() => launchMeeting(lesson.meeting_url!)}
+                              onClick={() => launchMeeting(lesson.group_meeting_url!)}
                               style={{
                                 minHeight: 32,
                                 padding: '0 12px',
@@ -572,16 +539,16 @@ export function TrainerLessonsManager() {
                                 <polygon points="23 7 16 12 23 17 23 7"></polygon>
                                 <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
                               </svg>
-                              <span>{locale === 'ar' ? 'دخول الغرفة' : 'Join Room'}</span>
+                              <span>{locale === 'ar' ? 'دخول Teams' : 'Join Teams'}</span>
                             </button>
                           )}
                           <button
                             type="button"
                             className="button button-outline"
-                            onClick={() => openEditModal(lesson)}
+                            onClick={() => { setScheduleGroupId(lesson.group_id); setScheduleMeetingUrl(lesson.group_meeting_url || ''); setEditingGroupLink(true); setShowScheduleModal(true); }}
                             style={{ minHeight: 32, padding: '0 10px', fontSize: 12 }}
                           >
-                            {locale === 'ar' ? 'تعديل' : 'Edit'}
+                            {locale === 'ar' ? 'تعديل رابط المجموعة' : 'Edit Group Link'}
                           </button>
                         </div>
                       </td>
@@ -600,7 +567,7 @@ export function TrainerLessonsManager() {
           ref={scheduleModal.dialogRef}
           role="dialog"
           aria-modal="true"
-          aria-label={locale === 'ar' ? 'جدولة محاضرة جديدة' : 'Schedule New Lecture'}
+          aria-label={editingGroupLink ? (locale === 'ar' ? 'تعديل رابط المجموعة' : 'Edit Group Link') : (locale === 'ar' ? 'جدولة محاضرة جديدة' : 'Schedule New Lecture')}
           style={{
             position: 'fixed',
             inset: 0,
@@ -624,7 +591,7 @@ export function TrainerLessonsManager() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>
-                {locale === 'ar' ? 'جدولة محاضرة جديدة' : 'Schedule New Lecture'}
+                {editingGroupLink ? (locale === 'ar' ? 'تعديل رابط المجموعة' : 'Edit Group Link') : (locale === 'ar' ? 'جدولة محاضرة جديدة' : 'Schedule New Lecture')}
               </h3>
               <button
                 type="button"
@@ -662,7 +629,7 @@ export function TrainerLessonsManager() {
                 </select>
               </div>
 
-              <div>
+              {!editingGroupLink && <div>
                 <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
                   {locale === 'ar' ? 'تاريخ وموعد المحاضرة' : 'Lecture Date & Time'}
                 </label>
@@ -680,15 +647,15 @@ export function TrainerLessonsManager() {
                     fontSize: 13,
                   }}
                 />
-              </div>
+              </div>}
 
               <div>
                 <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
-                  {locale === 'ar' ? 'رابط غرفة Jitsi Meet (اختياري، سيتم إنشاؤه تلقائياً)' : 'Jitsi Meeting URL (Optional, autogenerated if empty)'}
+                  {locale === 'ar' ? 'رابط Microsoft Teams الثابت للمجموعة (اختياري)' : 'Group Microsoft Teams Link (optional)'}
                 </label>
                 <input
                   type="url"
-                  placeholder="https://meet.jit.si/tka-group-..."
+                  placeholder="https://teams.microsoft.com/l/meetup-join/..."
                   value={scheduleMeetingUrl}
                   onChange={(e) => setScheduleMeetingUrl(e.target.value)}
                   style={{
@@ -718,7 +685,7 @@ export function TrainerLessonsManager() {
                 >
                   {schedulingSubmitting
                     ? (locale === 'ar' ? 'جارٍ الحفظ…' : 'Saving…')
-                    : (locale === 'ar' ? 'تأكيد وحفظ المحاضرة' : 'Confirm & Schedule')}
+                    : (editingGroupLink ? (locale === 'ar' ? 'حفظ رابط المجموعة' : 'Save Group Link') : (locale === 'ar' ? 'تأكيد وحفظ المحاضرة' : 'Confirm & Schedule'))}
                 </button>
               </div>
             </form>
@@ -726,115 +693,7 @@ export function TrainerLessonsManager() {
         </div>
       )}
 
-      {/* MODAL 2: Edit Lecture URL & Status */}
-      {showEditModal && selectedLessonForEdit && (
-        <div
-          ref={editModal.dialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label={locale === 'ar' ? 'تعديل بيانات المحاضرة' : 'Edit Lecture Details'}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: 16,
-          }}
-        >
-          <div
-            style={{
-              background: '#fff',
-              borderRadius: 14,
-              padding: 24,
-              maxWidth: 480,
-              width: '100%',
-              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>
-                {locale === 'ar' ? 'تعديل بيانات المحاضرة' : 'Edit Lecture Details'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowEditModal(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', color: 'var(--muted)' }}
-              >
-                <IconX width={18} height={18} />
-              </button>
-            </div>
 
-            <form onSubmit={handleEditSubmit} style={{ display: 'grid', gap: 14 }}>
-              <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
-                  {locale === 'ar' ? 'رابط غرفة Jitsi Meet' : 'Jitsi Meeting URL'}
-                </label>
-                <input
-                  type="url"
-                  value={editMeetingUrl}
-                  onChange={(e) => setEditMeetingUrl(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    minHeight: 40,
-                    padding: '8px 12px',
-                    borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    fontSize: 13,
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
-                  {locale === 'ar' ? 'حالة المحاضرة' : 'Lecture Status'}
-                </label>
-                <select
-                  value={editStatus}
-                  onChange={(e) => setEditStatus(e.target.value as any)}
-                  style={{
-                    width: '100%',
-                    minHeight: 40,
-                    padding: '8px 12px',
-                    borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    background: '#fff',
-                    fontSize: 13,
-                  }}
-                >
-                  <option value="scheduled">{locale === 'ar' ? 'مجدولة (Scheduled)' : 'Scheduled'}</option>
-                  <option value="live">{locale === 'ar' ? 'مباشر الآن (Live)' : 'Live'}</option>
-                  <option value="ended">{locale === 'ar' ? 'منتهية (Ended)' : 'Ended'}</option>
-                  <option value="cancelled">{locale === 'ar' ? 'ملغاة (Cancelled)' : 'Cancelled'}</option>
-                </select>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 12 }}>
-                <button
-                  type="button"
-                  className="button button-outline"
-                  onClick={() => setShowEditModal(false)}
-                  disabled={editSubmitting}
-                >
-                  {locale === 'ar' ? 'إلغاء' : 'Cancel'}
-                </button>
-                <button
-                  type="submit"
-                  className="button button-primary"
-                  disabled={editSubmitting}
-                >
-                  {editSubmitting
-                    ? (locale === 'ar' ? 'جارٍ التحديث…' : 'Updating…')
-                    : (locale === 'ar' ? 'حفظ التعديلات' : 'Save Changes')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

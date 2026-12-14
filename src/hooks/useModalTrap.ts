@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 /**
  * WP-5 — Lightweight modal accessibility hook (no external dependencies).
  *
- * Contract (28-architect-work-order-ui-remediation.md, WP-5 §1):
+ * Contract (19-visual-system-contract.md, WP-5 §1):
  * 1. Escape key closes the open modal immediately.
  * 2. Tab / Shift+Tab focus cycles exclusively between focusable elements
  *    inside the dialog while it is open (focus trap).

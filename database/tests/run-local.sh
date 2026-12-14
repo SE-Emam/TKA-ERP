@@ -38,6 +38,8 @@ done
 $PSQL -f "$ROOT/database/tests/verification.sql"
 $PSQL -f "$ROOT/database/tests/certificate_lookup.sql"
 $PSQL -f "$ROOT/database/tests/security_hardening.sql"
+$PSQL -f "$ROOT/database/tests/rpc_happy_path.sql"
+$PSQL -f "$ROOT/database/tests/supervisor_capabilities.sql"
 
 # Two independent sessions race to pay the same synthetic due. The unique due
 # constraint is the final database guard even before a trusted payment RPC exists.

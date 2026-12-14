@@ -15,8 +15,34 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run build
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build verification
+        run: npm run verify:build
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Contrast audit
+        run: npm run test:contrast
+      - name: Repository hygiene
+        run: |
+          if git ls-files -z | grep -zvE '(^|/)\.env\.(example|sample)$' | grep -zEq '(^|/)(\.env($|\.)|.*\.pem$|.*\.key$)'; then
+            echo 'Tracked environment or private-key file detected'
+            exit 1
+          fi
+          broken_symlink=0
+          while IFS= read -r -d '' link; do
+            if [ ! -e "$link" ]; then
+              echo "Broken symlink: $link"
+              broken_symlink=1
+            fi
+          done < <(find . -type l -not -path './node_modules/*' -print0)
+          if [ "$broken_symlink" -ne 0 ]; then
+            exit 1
+          fi
+          if grep -RIn 'http://127\.0\.0\.1:54321' dist/assets --exclude='vendor-*.js' --exclude='*.map'; then
+            echo 'Local Supabase URL found in production application bundle'
+            exit 1
+          fi
       - name: Secret scan
         run: |
           if grep -RInE '(sbp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)' --exclude-dir=node_modules --exclude-dir=dist . ; then

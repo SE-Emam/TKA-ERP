@@ -51,6 +51,7 @@ interface ScheduledLecture {
   attendanceStatus: 'present' | 'absent' | 'excused' | 'upcoming';
   lessonStatus: 'scheduled' | 'live' | 'ended' | 'cancelled';
   meetingUrl: string | null;
+  startsAt: string | null;
 }
 
 interface StudentNotification {
@@ -97,6 +98,33 @@ function readNotificationMessage(payload: Record<string, unknown>, locale: strin
   return null;
 }
 
+/**
+ * Relative time until a lecture starts, for the "next lecture" reminder card.
+ * Deliberately coarse (days/hours/minutes) so a 30s tick never flickers, and
+ * phrased with the numeric style already used in the student workspace
+ * ("3 ساعة" / "15 دقيقة") rather than Arabic dual/plural inflection.
+ */
+function formatStartsIn(targetMs: number, nowMs: number, isAr: boolean): string {
+  const diff = targetMs - nowMs;
+  if (diff <= 0) return isAr ? 'الآن' : 'now';
+
+  const minutes = Math.ceil(diff / 60000);
+  if (minutes < 1) return isAr ? 'أقل من دقيقة' : 'less than a minute';
+  if (minutes < 60) return isAr ? `${minutes} دقيقة` : `${minutes} min`;
+
+  const hours = Math.floor(minutes / 60);
+  const restMinutes = minutes % 60;
+  if (hours < 24) {
+    if (restMinutes === 0) return isAr ? `${hours} ساعة` : `${hours} h`;
+    return isAr ? `${hours} ساعة و${restMinutes} دقيقة` : `${hours} h ${restMinutes} min`;
+  }
+
+  const days = Math.floor(hours / 24);
+  const restHours = hours % 24;
+  if (restHours === 0) return isAr ? `${days} يوم` : `${days} d`;
+  return isAr ? `${days} يوم و${restHours} ساعة` : `${days} d ${restHours} h`;
+}
+
 export function StudentProfileDashboard() {
   const { user } = useAuth();
   const { locale, dir, href, t } = useLocale();
@@ -117,6 +145,14 @@ export function StudentProfileDashboard() {
   const [lectures, setLectures] = useState<ScheduledLecture[]>([]);
   const [notifications, setNotifications] = useState<StudentNotification[]>([]);
   const [dataLoading, setDataLoading] = useState<boolean>(true);
+
+  // Ticking clock for the "next lecture" reminder. One interval for the whole
+  // dashboard; a 30s tick is enough for a date/time countdown and costs nothing.
+  const [clockNow, setClockNow] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setClockNow(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
 
   // Real counts (position strip)
   const [stats, setStats] = useState({
@@ -152,7 +188,7 @@ export function StudentProfileDashboard() {
     setHeaderActionsEl(document.getElementById('header-mobile-actions'));
   }, []);
 
-  // Live-join confirmation toast (kept: opening a real Jitsi room is outward action)
+  // Live-join confirmation toast (opening the group Teams room is an outward action)
   const [liveJoinedMessage, setLiveJoinedMessage] = useState<string | null>(null);
 
   /**
@@ -186,39 +222,62 @@ export function StudentProfileDashboard() {
         startedAt: new Date().toISOString(),
       },
     ]);
+    const previewNow = Date.now();
+    const previewLiveStart = new Date(previewNow - 10 * 60 * 1000);
+    const previewNextStart = new Date(previewNow + 3 * 60 * 60 * 1000);
+    const previewPast = (days: number) => new Date(previewNow - days * 86400000);
+    const previewDate = (d: Date) => d.toISOString().slice(0, 10);
+    const previewTime = (d: Date) =>
+      d.toLocaleTimeString(isAr ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+
     setLectures([
+      {
+        id: 'dev-lecture-0',
+        num: 5,
+        title: isAr ? 'محاضرة تجريبية: الدرس الخامس' : 'Synthetic lecture: lesson five',
+        groupCode: 'GRP-DEV-01',
+        dateStr: previewDate(previewNextStart),
+        timeStr: previewTime(previewNextStart),
+        attendanceStatus: 'upcoming',
+        lessonStatus: 'scheduled',
+        meetingUrl: null,
+        startsAt: previewNextStart.toISOString(),
+      },
       {
         id: 'dev-lecture-1',
         num: 4,
         title: isAr ? 'محاضرة تجريبية: الدرس الرابع' : 'Synthetic lecture: lesson four',
         groupCode: 'GRP-DEV-01',
-        dateStr: new Date().toISOString().slice(0, 10),
-        timeStr: '16:00',
+        dateStr: previewDate(previewLiveStart),
+        timeStr: previewTime(previewLiveStart),
         attendanceStatus: 'upcoming',
         lessonStatus: 'live',
         meetingUrl: null,
+        startsAt: previewLiveStart.toISOString(),
       },
       {
         id: 'dev-lecture-2',
         num: 3,
         title: isAr ? 'محاضرة تجريبية: الدرس الثالث' : 'Synthetic lecture: lesson three',
         groupCode: 'GRP-DEV-01',
-        dateStr: new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10),
-        timeStr: '16:00',
+        dateStr: previewDate(previewPast(7)),
+        timeStr: previewTime(previewPast(7)),
         attendanceStatus: 'present',
         lessonStatus: 'ended',
         meetingUrl: null,
+        startsAt: previewPast(7).toISOString(),
       },
       {
         id: 'dev-lecture-3',
         num: 2,
         title: isAr ? 'محاضرة تجريبية: الدرس الثاني' : 'Synthetic lecture: lesson two',
         groupCode: 'GRP-DEV-01',
-        dateStr: new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10),
-        timeStr: '16:00',
+        dateStr: previewDate(previewPast(14)),
+        timeStr: previewTime(previewPast(14)),
         attendanceStatus: 'absent',
         lessonStatus: 'ended',
         meetingUrl: null,
+        startsAt: previewPast(14).toISOString(),
       },
     ]);
     setNotifications([
@@ -347,9 +406,18 @@ export function StudentProfileDashboard() {
         // 5. Lessons for the student's groups (real schedule; title derived from
         //    group code + ordinal — lessons table exposes no subject column yet)
         if (groupIds.length > 0) {
+          const meetingEntries = await Promise.all(
+            groupIds.map(async (groupId) => {
+              const { data } = await supabase!.rpc('get_group_meeting_link', { p_group_id: groupId });
+              const row = Array.isArray(data) ? data[0] : data;
+              return [groupId, row?.meeting_url ?? null] as const;
+            }),
+          );
+          const groupMeetingUrlMap = Object.fromEntries(meetingEntries);
+
           const { data: lessonRows } = await supabase
             .from('lessons')
-            .select('id, group_id, starts_at, meeting_url, status')
+            .select('id, group_id, starts_at, status')
             .in('group_id', groupIds)
             .order('starts_at', { ascending: true });
 
@@ -409,7 +477,11 @@ export function StudentProfileDashboard() {
                   timeStr: d ? d.toLocaleTimeString(isAr ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '—',
                   attendanceStatus: mappedStatus,
                   lessonStatus: (l.status || 'scheduled') as ScheduledLecture['lessonStatus'],
-                  meetingUrl: l.meeting_url?.trim() || null,
+                  // Group-level Teams link (get_group_meeting_link). The join
+                  // control stays gated on the trainer setting the lesson to
+                  // 'live'; the link alone never unlocks the room.
+                  meetingUrl: groupMeetingUrlMap[String(l.group_id)] ?? null,
+                  startsAt: l.starts_at ?? null,
                 };
               }),
             );
@@ -557,14 +629,29 @@ export function StudentProfileDashboard() {
 
   const activeLiveLecture = lectures.find((l) => l.lessonStatus === 'live' && Boolean(l.meetingUrl));
 
+  // Next scheduled lecture for the reminder card. Derived from the same lesson
+  // rows already loaded (no extra query, no scheduler): the earliest scheduled
+  // lecture whose start time is still ahead. A live lecture is not repeated
+  // here because the live dock above already carries the join action.
+  const nextLecture =
+    lectures
+      .filter(
+        (l) =>
+          l.startsAt &&
+          l.lessonStatus === 'scheduled' &&
+          new Date(l.startsAt).getTime() > clockNow,
+      )
+      .sort((a, b) => new Date(a.startsAt as string).getTime() - new Date(b.startsAt as string).getTime())[0] ??
+    null;
+
   const handleJoinLive = (lecture?: ScheduledLecture) => {
     if (financialHold.active) return;
     const targetUrl = lecture?.meetingUrl || activeLiveLecture?.meetingUrl;
     if (!targetUrl) return;
     setLiveJoinedMessage(
       isAr
-        ? `جاري فتح القاعة الافتراضية المعتمدة للمحاضرة: ${lecture?.title ?? activeLiveLecture?.title} (مؤسسة: Jitsi Meet).`
-        : `Opening the approved virtual classroom for: ${lecture?.title ?? activeLiveLecture?.title} (Jitsi Meet).`,
+        ? `جاري فتح القاعة الافتراضية المعتمدة للمحاضرة: ${lecture?.title ?? activeLiveLecture?.title} (Microsoft Teams).`
+        : `Opening the approved virtual classroom for: ${lecture?.title ?? activeLiveLecture?.title} (Microsoft Teams).`,
     );
     window.open(targetUrl, '_blank', 'noopener,noreferrer');
   };
@@ -821,6 +908,49 @@ export function StudentProfileDashboard() {
           </section>
         )}
 
+      {/* Keeps the outline valid before the lecture heading below. */}
+      <h2 className="sp-sr-only">{isAr ? 'ملخص الطالب والمحاضرات' : 'Student summary and lectures'}</h2>
+
+      {/* ------------------------------------------------------------------
+          1b. NEXT LECTURE REMINDER — in-app only. Derived from the lesson
+          rows already loaded; no reminder is sent by email/WhatsApp/push
+          because no scheduler is connected yet.
+          ------------------------------------------------------------------ */}
+      {nextLecture && (
+        <section
+          className="sp-next-lecture"
+          aria-label={isAr ? 'المحاضرة القادمة' : 'Next lecture'}
+        >
+          <span className="sp-next-lecture-icon" aria-hidden="true">
+            <IconCalendarClock width="22" height="22" />
+          </span>
+          <div className="sp-next-lecture-body">
+            <p className="sp-next-lecture-eyebrow">{isAr ? 'المحاضرة القادمة' : 'Next lecture'}</p>
+            <h3 className="sp-next-lecture-title">{nextLecture.title}</h3>
+            <p className="sp-next-lecture-meta">
+              {nextLecture.dateStr} — {nextLecture.timeStr}
+              {' • '}
+              <span className="sp-doc-tag">{nextLecture.groupCode}</span>
+            </p>
+            <p className="sp-next-lecture-hint">
+              {nextLecture.meetingUrl
+                ? isAr
+                  ? 'يفتح زر الدخول عند تفعيل المدرب للقاعة، لا قبل ذلك.'
+                  : 'The join button unlocks when the trainer activates the room.'
+                : isAr
+                  ? 'لم يُضف رابط القاعة لهذه المجموعة بعد؛ يضيفه المدرب بنفسه.'
+                  : 'No room link has been added for this group yet; the trainer adds it.'}
+            </p>
+          </div>
+          <div className="sp-next-lecture-countdown">
+            <span className="sp-next-lecture-countdown-label">{isAr ? 'تبدأ بعد' : 'Starts in'}</span>
+            <strong className="sp-next-lecture-countdown-value">
+              {formatStartsIn(new Date(nextLecture.startsAt as string).getTime(), clockNow, isAr)}
+            </strong>
+          </div>
+        </section>
+      )}
+
       {/* ------------------------------------------------------------------
           2. LIVE CLASSROOM DOCK — rendered only when a lesson is truly live
           ------------------------------------------------------------------ */}
@@ -899,6 +1029,7 @@ export function StudentProfileDashboard() {
           4. ACADEMIC RECORDS: Tabs on desktop, dropdown on mobile/tablet
           ------------------------------------------------------------------ */}
       <section className="sp-records" style={{ marginTop: 20 }} aria-label={isAr ? 'مركز السجلات الأكاديمية' : 'Academic Records Center'}>
+        <h2 className="sp-sr-only">{isAr ? 'السجلات الأكاديمية للطالب' : 'Student academic records'}</h2>
 
         {/* Desktop tabs */}
         <div className="sp-tabs-nav sp-tabs-desktop-only" role="tablist" aria-label={isAr ? 'سجلات الطالب' : 'Student Records'}>
@@ -1127,7 +1258,7 @@ export function StudentProfileDashboard() {
                         <IconLiveVideo width="14" height="14" />
                         <span>{isAr ? 'دخول الغرفة الافتراضية' : 'Join Virtual Room'}</span>
                       </button>
-                    ) : (
+                    ) : lec.lessonStatus === 'scheduled' && lec.meetingUrl ? (
                       <button
                         type="button"
                         className="sp-btn-join"
@@ -1137,6 +1268,16 @@ export function StudentProfileDashboard() {
                       >
                         <IconHourglass width="14" height="14" />
                         <span>{isAr ? 'بانتظار التفعيل' : 'Awaiting Activation'}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="sp-btn-join"
+                        disabled
+                        style={{ width: '100%', justifyContent: 'center' }}
+                        title={isAr ? 'لا توجد قاعة مؤهلة لهذا التسجيل الزمني.' : 'No virtual room is provisioned for this record.'}
+                      >
+                        <span>{isAr ? 'غير متاح' : 'N/A'}</span>
                       </button>
                     )}
                   </div>

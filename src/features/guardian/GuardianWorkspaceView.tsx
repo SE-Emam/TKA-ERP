@@ -70,7 +70,7 @@ export function GuardianWorkspaceView() {
   const [showExcuseModal, setShowExcuseModal] = useState(false);
   const [excuseDate, setExcuseDate] = useState('');
   const [excuseReason, setExcuseReason] = useState('');
-  const [excuseSubmitted, setExcuseSubmitted] = useState(false);
+  const [excuseSubmissionError, setExcuseSubmissionError] = useState<string | null>(null);
   const excuseModal = useModalTrap(showExcuseModal, () => setShowExcuseModal(false));
 
   async function loadGuardianData() {
@@ -143,7 +143,7 @@ export function GuardianWorkspaceView() {
         started_at: e.started_at,
         course_id: e.course_id,
         course_title: e.course?.title || (locale === 'ar' ? 'مقرر دراسي معتمد' : 'Accredited Course'),
-        course_mode: e.course?.mode || 'cohort',
+        course_mode: e.course?.mode || 'approval_required',
       }));
       setEnrollments(formattedEnrolls);
 
@@ -180,19 +180,23 @@ export function GuardianWorkspaceView() {
 
   function handleSubmitExcuse(e: React.FormEvent) {
     e.preventDefault();
-    if (!excuseReason.trim()) return;
-    setExcuseSubmitted(true);
-    setTimeout(() => {
-      setShowExcuseModal(false);
-      setExcuseSubmitted(false);
-      setExcuseReason('');
-      setExcuseDate('');
-    }, 1400);
+    // No excuse submission service is connected in this build. Never show a
+    // success state for a request that was not persisted or delivered.
+    setExcuseSubmissionError(
+      locale === 'ar'
+        ? 'لم تُفعّل قناة إرسال الأعذار بعد، لذلك لم يُحفظ الطلب. تواصل مع المشرف الأكاديمي عبر القنوات المنشورة.'
+        : 'Excuse submission is not connected yet, so nothing was saved. Contact the academic supervisor through the published channels.',
+    );
   }
 
   const selectedStudent = students.find((s) => s.student_id === selectedStudentId);
   const activeEnrollmentsCount = enrollments.filter((e) => e.status === 'active').length;
+  const completedEnrollmentsCount = enrollments.filter((e) => e.status === 'completed').length;
   const passedAssessments = assessments.filter((a) => a.score >= 75 && a.is_final);
+  const approvedScores = assessments.filter((a) => a.approved_at).map((a) => a.score);
+  const averageScore = approvedScores.length
+    ? Math.round(approvedScores.reduce((sum, score) => sum + score, 0) / approvedScores.length)
+    : null;
 
   return (
     <div className="guardian-workspace-view">
@@ -272,11 +276,9 @@ export function GuardianWorkspaceView() {
               <p className="supervisor-position-note">{activeEnrollmentsCount} {locale === 'ar' ? 'نشطة ومستمرة' : 'active'}</p>
             </div>
             <div className="supervisor-position-item">
-              <p className="supervisor-position-label">{locale === 'ar' ? 'الموقف المالي' : 'Financial Status'}</p>
-              <span className="supervisor-position-value" style={{ color: 'var(--success)' }}>
-                {locale === 'ar' ? 'سليم' : 'Clear'}
-              </span>
-              <p className="supervisor-position-note">{locale === 'ar' ? 'لا يوجد حجب مالي' : 'No financial holds'}</p>
+              <p className="supervisor-position-label">{locale === 'ar' ? 'المقررات المكتملة' : 'Completed Courses'}</p>
+              <span className="supervisor-position-value is-accent">{completedEnrollmentsCount}</span>
+              <p className="supervisor-position-note">{locale === 'ar' ? 'من سجل القيد المعتمد' : 'From the enrolment ledger'}</p>
             </div>
             <div className="supervisor-position-item">
               <p className="supervisor-position-label">{locale === 'ar' ? 'التقييمات المعتمدة' : 'Approved Assessments'}</p>
@@ -284,9 +286,9 @@ export function GuardianWorkspaceView() {
               <p className="supervisor-position-note">{passedAssessments.length} {locale === 'ar' ? 'مستوفٍ عتبة الاجتياز' : 'passed ≥75%'}</p>
             </div>
             <div className="supervisor-position-item">
-              <p className="supervisor-position-label">{locale === 'ar' ? 'المواظبة والحضور' : 'Attendance Record'}</p>
-              <span className="supervisor-position-value is-accent">100%</span>
-              <p className="supervisor-position-note">{locale === 'ar' ? 'سجل انضباط معتمد' : 'Accredited record'}</p>
+              <p className="supervisor-position-label">{locale === 'ar' ? 'متوسط التقييمات المعتمدة' : 'Average Approved Score'}</p>
+              <span className="supervisor-position-value is-accent">{averageScore === null ? '—' : `${averageScore}%`}</span>
+              <p className="supervisor-position-note">{locale === 'ar' ? 'من التقييمات المُعتمدة فقط' : 'From approved assessments only'}</p>
             </div>
           </section>
 
@@ -307,7 +309,7 @@ export function GuardianWorkspaceView() {
                 onClick={() => setActiveTab('finance')}
               >
                 <IconCreditCard width={16} height={16} />
-                <span>{locale === 'ar' ? 'كشف الحساب المالي الرسمي' : 'Financial Statement'}</span>
+                <span>{locale === 'ar' ? 'المقررات والحدود المالية' : 'Courses & financial scope'}</span>
               </button>
               <button
                 type="button"
@@ -367,7 +369,7 @@ export function GuardianWorkspaceView() {
                               </td>
                               <td>
                                 <span className="supervisor-doc-tag">
-                                  {enr.course_mode === 'cohort' ? (locale === 'ar' ? 'مجموعة تفاعلية' : 'Cohort') : (locale === 'ar' ? 'مسار مفتوح' : 'Self-Paced')}
+                                  {enr.course_mode === 'approval_required' ? (locale === 'ar' ? 'يتطلب موافقة' : 'Approval required') : (locale === 'ar' ? 'تسجيل مفتوح' : 'Open enrollment')}
                                 </span>
                               </td>
                               <td>
@@ -392,78 +394,55 @@ export function GuardianWorkspaceView() {
                 </div>
               )}
 
-              {/* Tab 2: Financial Statement */}
+              {/* Tab 2: Linked enrolments (financial scope notice) */}
               {activeTab === 'finance' && (
                 <div>
                   <div className="supervisor-tab-header">
-                    <h3 className="supervisor-tab-title">{locale === 'ar' ? 'كشف الحساب المالي الرسمي للطالب' : 'Official Student Financial Ledger'}</h3>
+                    <h3 className="supervisor-tab-title">{locale === 'ar' ? 'المقررات المسجلة للطالب المرتبط' : 'Linked Student Enrolments'}</h3>
                     <p className="supervisor-tab-desc">
                       {locale === 'ar'
-                        ? 'بيان محاسبي رسمي صادر عن الإدارة المالية للأكاديمية يوضح الرسوم الدراسية وسجلات السداد والإيصالات.'
-                        : 'Official financial statement of tuition fees, recorded payments, and receipt registry.'}
+                        ? 'المقررات المسجلة للطالب كما تظهر في سجل القيد المعتمد.'
+                        : 'Courses recorded for the linked student in the approved enrolment ledger.'}
                     </p>
                   </div>
 
                   <div className="supervisor-notice-honest" style={{ marginBottom: 20 }}>
                     <IconFileText width={20} height={20} style={{ color: 'var(--blue)' }} />
                     <div>
-                      <strong>{locale === 'ar' ? 'حوكمة السجلات المالية' : 'Financial Governance'}:</strong>{' '}
+                      <strong>{locale === 'ar' ? 'حدود العرض المالي' : 'Financial data scope'}:</strong>{' '}
                       {locale === 'ar'
-                        ? 'الرسوم الدراسية معتمدة وفق العقد الأكاديمي. السداد يُسجل بإيصالات رسمية من الخزينة، ولا يُفرض أي حجب مالي إلا بقرار تدقيقي معتمد.'
-                        : 'Tuition fees are verified under the academic contract. Payments are logged with official treasury receipts.'}
+                        ? 'لا تعرض هذه المساحة مبالغ أو إيصالات أو حالة حجب مالي؛ فهي غير موصولة بسجل الاستحقاقات. تصل الإشعارات المالية للطالب وولي الأمر عبر قنوات الأكاديمية المعتمدة.'
+                        : 'This space does not show amounts, receipts, or hold status because it is not connected to the billing ledger. Financial notices reach the student and guardian through the academy’s approved channels.'}
                     </div>
                   </div>
 
-                  <div className="supervisor-data-table-wrap">
-                    <table className="supervisor-data-table">
-                      <thead>
-                        <tr>
-                          <th>{locale === 'ar' ? 'البند المالي / المقرر' : 'Item / Course'}</th>
-                          <th>{locale === 'ar' ? 'المبلغ المستحق' : 'Amount'}</th>
-                          <th>{locale === 'ar' ? 'تاريخ الاستحقاق' : 'Due Date'}</th>
-                          <th>{locale === 'ar' ? 'حالة السداد' : 'Payment Status'}</th>
-                          <th>{locale === 'ar' ? 'رقم الإيصال الرسمي' : 'Receipt Number'}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {enrollments.map((enr, idx) => (
-                          <tr key={enr.id}>
-                            <td>
-                              <strong>{enr.course_title}</strong>
-                              <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                                {locale === 'ar' ? 'رسوم الدورة التدريبية والمختبر' : 'Course & Lab Tuition'}
-                              </div>
-                            </td>
-                            <td>
-                              <strong>2,500 EGP</strong>
-                            </td>
-                            <td>
-                              {enr.started_at ? new Date(enr.started_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '2026-11-01'}
-                            </td>
-                            <td>
-                              <span className="supervisor-chip-approved">
-                                {idx === 0 ? (locale === 'ar' ? 'مسدد بالكامل' : 'Paid in Full') : (locale === 'ar' ? 'مجدول معتمد' : 'Scheduled')}
-                              </span>
-                            </td>
-                            <td>
-                              <code>{idx === 0 ? 'TKA-REC-2026-8841' : 'TKA-REC-2026-8842'}</code>
-                            </td>
+                  {enrollments.length > 0 ? (
+                    <div className="supervisor-data-table-wrap">
+                      <table className="supervisor-data-table">
+                        <thead>
+                          <tr>
+                            <th>{locale === 'ar' ? 'المقرر' : 'Course'}</th>
+                            <th>{locale === 'ar' ? 'تاريخ البدء' : 'Start date'}</th>
+                            <th>{locale === 'ar' ? 'حالة القيد' : 'Enrolment status'}</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div style={{ marginTop: 20, padding: '16px', background: 'var(--paper)', borderRadius: 8, border: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
-                        {locale === 'ar' ? 'حالة الحجب المالي للخدمات الأكاديمية:' : 'Academic Service Hold Status:'}
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--success)', fontWeight: 600, marginTop: 4 }}>
-                        {locale === 'ar' ? 'الحساب سليم ونشط — لا يوجد أي حجب أو تعليق مالي على الطالب' : 'Account in good standing — no active financial holds'}
-                      </div>
+                        </thead>
+                        <tbody>
+                          {enrollments.map((enr) => (
+                            <tr key={enr.id}>
+                              <td><strong>{enr.course_title}</strong></td>
+                              <td>{enr.started_at ? new Date(enr.started_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—'}</td>
+                              <td>{translateEnrollmentStatus(enr.status, locale)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                  </div>
+                  ) : (
+                    <StatusPanel
+                      kind="empty"
+                      message={locale === 'ar' ? 'لا توجد تسجيلات مسجلة للطالب المرتبط.' : 'No enrolments recorded for the linked student.'}
+                    />
+                  )}
                 </div>
               )}
 
@@ -658,20 +637,7 @@ export function GuardianWorkspaceView() {
               </button>
             </div>
 
-            {excuseSubmitted ? (
-              <div style={{ padding: '24px 0', textAlign: 'center' }}>
-                <IconCheckCircle width={48} height={48} style={{ color: 'var(--success)', margin: '0 auto 12px' }} />
-                <h4 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px', color: 'var(--ink)' }}>
-                  {locale === 'ar' ? 'تم تسجيل وتمرير طلب العذر بنجاح' : 'Excuse Submitted Successfully'}
-                </h4>
-                <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
-                  {locale === 'ar'
-                    ? 'تم إرسال إشعار للمشرف الأكاديمي لاعتماد العذر وقيده في سجل الحضور والانضباط.'
-                    : 'Transmitted to the academic supervisor for verification.'}
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmitExcuse}>
+            <form onSubmit={handleSubmitExcuse}>
                 <div style={{ marginBottom: 16 }}>
                   <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6, color: 'var(--ink)' }}>
                     {locale === 'ar' ? 'تاريخ الغياب المطلوب العذر عنه *' : 'Absence Date *'}
@@ -720,9 +686,15 @@ export function GuardianWorkspaceView() {
 
                 <div style={{ padding: '10px 14px', background: 'var(--paper)', borderRadius: 6, fontSize: 12, color: 'var(--muted)', marginBottom: 20 }}>
                   {locale === 'ar'
-                    ? 'تنبيه: تقديم العذر يخضع لموافقة المشرف الأكاديمي ولا يُحتسب عذراً رسمياً إلا بعد اعتماده.'
-                    : 'Notice: Excuses require academic supervisor approval.'}
+                    ? 'تنبيه: قناة إرسال الأعذار غير موصولة حالياً؛ لا تُحفظ الطلبات من هذه الشاشة. الأعذار تحتاج موافقة المشرف الأكاديمي ولا تُحتسب رسمياً إلا بعد اعتمادها.'
+                    : 'Notice: the excuse submission channel is not connected; requests are not saved from this screen. Excuses require academic supervisor approval.'}
                 </div>
+
+                {excuseSubmissionError && (
+                  <div role="status" className="supervisor-notice-honest" style={{ marginBottom: 16 }}>
+                    {excuseSubmissionError}
+                  </div>
+                )}
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                   <button
@@ -732,12 +704,11 @@ export function GuardianWorkspaceView() {
                   >
                     {locale === 'ar' ? 'إلغاء' : 'Cancel'}
                   </button>
-                  <button type="submit" className="btn btn-primary">
-                    {locale === 'ar' ? 'إرسال العذر للمشرف' : 'Submit to Supervisor'}
+                  <button type="submit" className="btn btn-primary" disabled>
+                    {locale === 'ar' ? 'الإرسال غير متاح حالياً' : 'Submission unavailable'}
                   </button>
                 </div>
               </form>
-            )}
           </div>
         </div>
       )}

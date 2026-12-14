@@ -245,6 +245,12 @@
   mask-image: linear-gradient(180deg, #000 0%, #000 34%, rgba(0, 0, 0, 0.28) 58%, transparent 86%);
 }
 
+/* English page only: mirror the founder's portrait so the subject faces the
+   copy column. Arabic (RTL) keeps the original orientation. */
+.about-ceo-portrait.is-mirrored {
+  transform: scaleX(-1);
+}
+
 .about-ceo-portrait.has-portrait .about-ceo-mark,
 .about-ceo-portrait.has-portrait .about-ceo-since,
 .about-ceo-portrait.has-portrait .about-ceo-initial {
