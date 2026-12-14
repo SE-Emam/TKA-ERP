@@ -1,5 +1,5 @@
 /* Tech English Journey — feature-scoped styles (TE page only).
-   Uses existing tokens from web/styles.css (--blue, --ink, --muted, --line,
+   Uses existing tokens from src/styles/styles.css (--blue, --ink, --muted, --line,
    --font-display, --font-ui, --gutter) and the existing breakpoints
    900px/700px only. Logical properties keep the layout correct in RTL and LTR.
 

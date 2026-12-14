@@ -1,8 +1,8 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import logo from '../../web/assets/logo-blue-header.webp';
-import footerLogo from '../../web/assets/logo-white-header.webp';
-import headerWingWhite from '../../web/assets/header-wing-white.webp';
+import logo from '../assets/logo-blue-header.webp';
+import footerLogo from '../assets/logo-white-header.webp';
+import headerWingWhite from '../assets/header-wing-white.webp';
 import { StatusPanel } from '../components/shared/StatusPanel';
 import { AuthProvider, useAuth } from '../features/auth/AuthProvider';
 import { LoginPage } from '../features/auth/LoginPage';
