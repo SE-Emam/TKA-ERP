@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../i18n/locale';
-import aboutHero from '../../web/assets/about-hero.webp';
-import ceoPortrait from '../../web/assets/ceo-portrait.webp';
-import ceoAvatar from '../../web/assets/ceo-avatar.webp';
+import aboutHero from '../assets/about-hero.webp';
+import ceoPortrait from '../assets/ceo-portrait.webp';
+import ceoAvatar from '../assets/ceo-avatar.webp';
 import './about-page.css';
 
 interface StrategicObjective {
@@ -72,7 +72,7 @@ export function AboutPage() {
 
   return (
     <div className="about-page-root">
-      {/* 1. HERO SECTION (Identical to web/pages.js hero() function) */}
+      {/* 1. HERO SECTION (Ported from the retired static hero() function) */}
       <section
         className="hero hero-about"
         style={{ '--hero-image': `url('${aboutHero}')` } as React.CSSProperties}

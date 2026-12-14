@@ -1,5 +1,5 @@
 /* About page feature-scoped styles (AboutPage.tsx only).
-   Reuses the shared design tokens and primitives from web/styles.css:
+   Reuses the shared design tokens and primitives from src/styles/styles.css:
    --blue / --deep / --ink / --muted / --paper / --line, --font-display (El Messiri),
    .program-card, .section, .wrap, .eyebrow.
    Approved breakpoints only: ≤700px phone, ≤900px tablet, >900px desktop. */
@@ -605,7 +605,7 @@
 
 /* --- About hero shade: language-aware dark veil beneath hero copy (RTL ↔ LTR) ---
    Direction-aware: dark edge sits under the h1/copy side, fading outwards so the
-   photograph remains visible opposite the text. No web/styles.css touched; higher
+   photograph remains visible opposite the text. No src/styles/styles.css touched; higher
    specificity than the shared `.hero .hero-shade` rule from the site contract. */
 .about-page-root .hero .hero-shade {
   background: linear-gradient(

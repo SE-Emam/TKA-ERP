@@ -1,9 +1,9 @@
 /**
  * Generates the CEO portrait derivatives from the source photograph.
  *
- *   web/assets/ceo-portrait.jpg  (source, 1875x2500)
- *   web/assets/ceo-portrait.webp (1200x1200, desktop and tablet tile)
- *   web/assets/ceo-avatar.webp   (256x256, phone circle)
+ *   src/assets/ceo-portrait.jpg  (source, 1875x2500)
+ *   src/assets/ceo-portrait.webp (1200x1200, desktop and tablet tile)
+ *   src/assets/ceo-avatar.webp   (256x256, phone circle)
  *
  * The crops are anchored on the head: the tile keeps the top of the frame and
  * the avatar frames the face. Run: node scripts/generate-ceo-assets.mjs
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = path.join(root, 'web/assets/ceo-portrait.jpg');
+const source = path.join(root, 'src/assets/ceo-portrait.jpg');
 
 if (!fs.existsSync(source)) {
   console.error(`Missing source photograph: ${source}`);
@@ -70,8 +70,8 @@ const tmp = path.join(root, '.tmp');
 fs.mkdirSync(tmp, { recursive: true });
 
 const outputs = [
-  { png: path.join(tmp, 'ceo-portrait.png'), webp: path.join(root, 'web/assets/ceo-portrait.webp'), quality: 86, buffer: tile },
-  { png: path.join(tmp, 'ceo-avatar.png'), webp: path.join(root, 'web/assets/ceo-avatar.webp'), quality: 88, buffer: avatar },
+  { png: path.join(tmp, 'ceo-portrait.png'), webp: path.join(root, 'src/assets/ceo-portrait.webp'), quality: 86, buffer: tile },
+  { png: path.join(tmp, 'ceo-avatar.png'), webp: path.join(root, 'src/assets/ceo-avatar.webp'), quality: 88, buffer: avatar },
 ];
 
 for (const item of outputs) {

@@ -1,5 +1,5 @@
 /* Certificate verification — feature-scoped styles (CertificateLookupPage.tsx only).
-   Colors, radii and motion follow the shared site vocabulary (web/styles.css and
+   Colors, radii and motion follow the shared site vocabulary (src/styles/styles.css and
    src/styles/tokens.css); no new brand palette is introduced here. */
 
 .certificate-lookup {

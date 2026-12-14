@@ -1,15 +1,15 @@
 import { useEffect, useState, useRef, useLayoutEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import heroTka from '../../web/assets/hero-tka.webp';
-import aboutHero from '../../web/assets/about-hero.webp';
-import techEnglishHero from '../../web/assets/tech-english-hero.webp';
-import techEnglishStage1 from '../../web/assets/tech-english-stage1.webp';
-import techEnglishStage2 from '../../web/assets/tech-english-stage2.webp';
-import techEnglishStage3 from '../../web/assets/tech-english-stage3.webp';
-import techEnglishStage4 from '../../web/assets/tech-english-stage4.webp';
-import techMakersTrack1 from '../../web/assets/tech-makers-track1.webp';
-import techMakersTrack2 from '../../web/assets/tech-makers-track2.webp';
-import techMakersTrack3 from '../../web/assets/tech-makers-track3.webp';
+import heroTka from '../assets/hero-tka.webp';
+import aboutHero from '../assets/about-hero.webp';
+import techEnglishHero from '../assets/tech-english-hero.webp';
+import techEnglishStage1 from '../assets/tech-english-stage1.webp';
+import techEnglishStage2 from '../assets/tech-english-stage2.webp';
+import techEnglishStage3 from '../assets/tech-english-stage3.webp';
+import techEnglishStage4 from '../assets/tech-english-stage4.webp';
+import techMakersTrack1 from '../assets/tech-makers-track1.webp';
+import techMakersTrack2 from '../assets/tech-makers-track2.webp';
+import techMakersTrack3 from '../assets/tech-makers-track3.webp';
 import { useLocale } from '../i18n/locale';
 import { useAuth } from '../features/auth/AuthProvider';
 import { supabase, isSupabaseConfigured } from '../lib/supabase/client';
@@ -17,7 +17,7 @@ import { StatusPanel } from '../components/shared/StatusPanel';
 import { TechnoMathContent } from '../features/programs/TechnoMathContent';
 import { DigitalizationContent } from '../features/programs/DigitalizationContent';
 import '../pages/admissions-form.css';
-import '../../web/tech-english.css';
+import '../styles/tech-english.css';
 import { humanizeErrorMessage } from '../lib/errors';
 
 export interface ProgramItem {
@@ -399,7 +399,7 @@ export function ProgramsPage() {
 
 // Tech Makers marketing page (owner-supplied Arabic copy, Nov 2026).
 // Rendered only for programId === 'tech-makers'; other programs keep the
-// generic placeholder. Uses the official web/styles.css classes only
+// generic placeholder. Uses the official src/styles/styles.css classes only
 // (program-detail, about-values, program-grid/program-card, callout).
 function TechMakersTrackCard({
   image,
@@ -688,7 +688,7 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
   );
 }
 
-// Tech English Journey content — mirrors the approved static page (web/pages.js).
+// Tech English Journey content — mirrors the approved static page (retired static renderer).
 // Owner-approved Nov 2026: one level per view, two-column slide (text: number,
 // goal over a thick rule, blue-icon axes; visual: image + outcome points).
 // Pinned horizontal exploration is JS-enhanced; base stays a native snap strip.
@@ -1240,7 +1240,7 @@ const COUNTRIES: { value: string; ar: string; en: string }[] = [
 // Admission validation rules (owner-directed, Nov 05, 2026).
 // Age bounds come from the selected programme (`courses.min_age`/`max_age`),
 // not from a global constant; the rest of the rules are fixed here and mirrored
-// in the static renderer (web/pages.js).
+// in the retired static renderer.
 const NAME_PATTERN = /^[A-Za-z\s'-]+$/;
 // Egyptian mobile (010/011/012/015) or landline, optional +20 / 0020 / 0 prefix.
 const PHONE_PATTERN = /^(?:\+?20|0020|0)?(?:1[0125][0-9]{8}|[2-9][0-9]{7,8})$/;

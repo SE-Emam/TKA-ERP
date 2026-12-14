@@ -13,8 +13,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const hero = fs.readFileSync(path.join(root, 'web/assets/hero-tka.webp')).toString('base64');
-const logo = fs.readFileSync(path.join(root, 'web/assets/logo-white-header.webp')).toString('base64');
+const hero = fs.readFileSync(path.join(root, 'src/assets/hero-tka.webp')).toString('base64');
+const logo = fs.readFileSync(path.join(root, 'src/assets/logo-white-header.webp')).toString('base64');
 
 const html = `<!doctype html>
 <html><head><meta charset="utf-8"><style>

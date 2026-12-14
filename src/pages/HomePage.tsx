@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useLocale } from '../i18n/locale';
 // Use the existing WebP variant: visually identical, 219 KB instead of 7 MB
 // (the PNG is the site's largest payload and its LCP element).
-import heroTka from '../../web/assets/hero-tka.webp';
+import heroTka from '../assets/hero-tka.webp';
 import './home-page.css';
 
 export function HomePage() {

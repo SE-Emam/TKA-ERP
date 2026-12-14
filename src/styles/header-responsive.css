@@ -6,10 +6,10 @@
    - Tablet (701-900px) AND phone (<= 700px): the hamburger menu appears;
      the account entry moves INSIDE the panel as a plain link (.nav-account-link),
      and the standalone button is hidden in the collapsed bar.
-   Pure presentation overrides layered above web/styles.css (no logic changes).
+   Pure presentation overrides layered above src/styles/styles.css (no logic changes).
    ========================================================================== */
 
-/* Desktop: hamburger hidden (as in web/styles.css base) and the panel account
+/* Desktop: hamburger hidden (as in src/styles/styles.css base) and the panel account
    link is not rendered visually */
 .nav-account-link,
 .nav-lang-link {
@@ -85,7 +85,7 @@
     display: none;
   }
 
-  /* Compact dropdown panel (tablet + phone), official web/styles values
+  /* Compact dropdown panel (tablet + phone), official base stylesheet values
      tightened for smaller screens:
      - rounded bottom corners, flush with the rounded header bar above;
      - reduced padding/row height so the panel fits every screen size;

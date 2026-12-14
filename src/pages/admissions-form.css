@@ -1,5 +1,5 @@
 /* Admission registration form — scoped helper classes.
-   Feature-local CSS; no changes to web/styles.css (protected). */
+   Feature-local CSS; no changes to src/styles/styles.css (protected). */
 
 .form-grid-2 {
   display: grid;
