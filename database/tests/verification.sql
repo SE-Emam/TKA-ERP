@@ -10,8 +10,8 @@ begin
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r', 'p');
-  if table_count <> 32 then
-    raise exception 'expected 32 public tables, found %', table_count;
+  if table_count <> 33 then
+    raise exception 'expected 33 public tables, found %', table_count;
   end if;
 
   select count(*) into unsecured_count
