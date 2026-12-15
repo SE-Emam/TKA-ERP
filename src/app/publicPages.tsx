@@ -18,9 +18,11 @@ import { TechnoMathContent } from '../features/programs/TechnoMathContent';
 import { DigitalizationContent } from '../features/programs/DigitalizationContent';
 import '../pages/admissions-form.css';
 import '../pages/contact-request.css';
+import '../pages/track-roadmap.css';
 import '../styles/tech-english.css';
 import { humanizeErrorMessage } from '../lib/errors';
 import { readContactRequestGate } from '../lib/contactRequestGate';
+import { resolveRegistrationCourseSlug } from '../lib/registrationSelection';
 
 export interface ProgramItem {
   id: string;
@@ -424,6 +426,7 @@ function TechMakersTrackCard({
   track,
   locale,
   href,
+  onExplore,
 }: {
   image?: string;
   mark: string;
@@ -433,6 +436,7 @@ function TechMakersTrackCard({
   track: string;
   locale: 'ar' | 'en';
   href: (to: string) => string;
+  onExplore: (track: string) => void;
 }) {
   return (
     <article className="program-card">
@@ -447,18 +451,117 @@ function TechMakersTrackCard({
       <h2>{title}</h2>
       <p className="track-ages">{ages}</p>
       <p>{focus}</p>
+      <button type="button" className="inline-link" onClick={() => onExplore(track)}>
+        {locale === 'ar' ? 'استكشاف المسار' : 'Explore this track'} <span aria-hidden="true">→</span>
+      </button>
       <Link
         className="inline-link"
         to={href(`/admissions?program=tech-makers&track=${track}`)}
       >
-        {locale === 'ar' ? 'اكتشف المسار' : 'Discover this track'} <span aria-hidden="true">→</span>
+        {locale === 'ar' ? 'تسجيل في هذا المسار' : 'Register in this track'} <span aria-hidden="true">→</span>
       </Link>
     </article>
   );
 }
 
+const TECH_MAKERS_ROADMAPS: Record<string, { title: { ar: string; en: string }; ages: { ar: string; en: string }; steps: { ar: string[]; en: string[] } }> = {
+  explorers: {
+    title: { ar: 'مسار المستكشفين – Explorers', en: 'Explorers' },
+    ages: { ar: '8 – 10 سنوات', en: '8 – 10 years' },
+    steps: {
+      ar: ['أساسيات التفكير الحسابي وحل المشكلات خطوة بخطوة', 'البرمجة المرئية وبناء أول مشاريع صغيرة ممتعة', 'مفاهيم مبسطة للذكاء الاصطناعي تناسب العمر', 'الاستخدام الآمن والمسؤول للتكنولوجيا', 'مشروع ختامي يعرضه الطالب وتقييم لمستواه'],
+      en: ['Foundations of computational thinking and step-by-step problem-solving', 'Visual programming and first small, fun projects', 'Simplified, age-appropriate AI concepts', 'Safe and responsible use of technology', 'A closing project the student presents, with a level assessment'],
+    },
+  },
+  builders: {
+    title: { ar: 'مسار الصنّاع – Builders', en: 'Builders' },
+    ages: { ar: '11 – 13 سنة', en: '11 – 13 years' },
+    steps: {
+      ar: ['الانتقال من البرمجة المرئية إلى البرمجة النصية', 'تنمية مهارات حل المشكلات والتفكير المنطقي', 'بناء تطبيقات وألعاب بسيطة', 'استخدام أدوات الذكاء الاصطناعي في المشاريع', 'مشاريع عملية متدرجة وتقييم للانتقال للمسار التالي'],
+      en: ['Moving from visual to text-based programming', 'Problem-solving and logical-thinking skills', 'Building simple apps and games', 'Using AI tools inside projects', 'Graded practical projects and assessment for the next track'],
+    },
+  },
+  innovators: {
+    title: { ar: 'مسار المبتكرين – Innovators', en: 'Innovators' },
+    ages: { ar: '14 – 16 سنة', en: '14 – 16 years' },
+    steps: {
+      ar: ['برمجة أكثر تقدمًا وبناء مشاريع واقعية', 'ذكاء اصطناعي تطبيقي وأساسيات علوم البيانات', 'بناء سابقة أعمال (Portfolio) من مشاريع الطالب', 'الاستعداد للمسابقات والتخصصات المستقبلية', 'مشروع ختامي وتقييم شامل للمستوى'],
+      en: ['More advanced programming and real-world projects', 'Applied AI and data-science foundations', 'Building a portfolio from the student’s projects', 'Preparation for competitions and future specializations', 'A closing project and a full level assessment'],
+    },
+  },
+};
+
+function TrackRoadmapWindow({
+  track,
+  locale,
+  href,
+  onClose,
+}: {
+  track: string;
+  locale: 'ar' | 'en';
+  href: (to: string) => string;
+  onClose: () => void;
+}) {
+  const isAr = locale === 'ar';
+  const roadmap = TECH_MAKERS_ROADMAPS[track];
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  if (!roadmap) return null;
+  return (
+    <div className="track-roadmap-backdrop" onClick={onClose} role="presentation">
+      <div
+        className="track-roadmap-window"
+        role="dialog"
+        aria-modal="true"
+        aria-label={roadmap.title[locale]}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="track-roadmap-head">
+          <div>
+            <p className="eyebrow eyebrow-blue">
+              <span /> {isAr ? 'خارطة المسار' : 'TRACK ROADMAP'}
+            </p>
+            <h2>{roadmap.title[locale]}</h2>
+            <p className="track-ages">{roadmap.ages[locale]}</p>
+          </div>
+          <button type="button" className="track-roadmap-close" onClick={onClose} aria-label={isAr ? 'إغلاق' : 'Close'}>
+            ×
+          </button>
+        </div>
+        <ol className="track-roadmap-steps">
+          {roadmap.steps[locale].map((step, index) => (
+            <li key={step}>
+              <span className="step-num">{index + 1}</span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+        <p>
+          {isAr
+            ? 'يُحدد قبول الطالب ومساره التعليمي بعد تقييم مبدئي لمستواه المعرفي والإدراكي.'
+            : 'Admission and track placement follow an initial assessment of the student’s knowledge and cognitive level.'}
+        </p>
+        <div className="track-roadmap-actions">
+          <Link className="button button-blue" to={href(`/admissions?program=tech-makers&track=${track}`)}>
+            {isAr ? 'تسجيل في هذا المسار' : 'Register in this track'}
+          </Link>
+          <button type="button" className="button" onClick={onClose}>
+            {isAr ? 'رجوع' : 'Back'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: string) => string }) {
   const isAr = locale === 'ar';
+  const [roadmapTrack, setRoadmapTrack] = useState<string | null>(null);
 
   const featureItems = isAr
     ? [
@@ -630,6 +733,7 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
             track="explorers"
             locale={locale}
             href={href}
+            onExplore={setRoadmapTrack}
           />
           <TechMakersTrackCard
             image={techMakersTrack2}
@@ -644,6 +748,7 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
             track="builders"
             locale={locale}
             href={href}
+            onExplore={setRoadmapTrack}
           />
           <TechMakersTrackCard
             image={techMakersTrack3}
@@ -658,6 +763,7 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
             track="innovators"
             locale={locale}
             href={href}
+            onExplore={setRoadmapTrack}
           />
         </div>
         <p className="wrap" style={{ color: 'var(--muted)', fontSize: '13px', marginTop: '20px' }}>
@@ -698,6 +804,14 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
           </Link>
         </div>
       </section>
+      {roadmapTrack && (
+        <TrackRoadmapWindow
+          track={roadmapTrack}
+          locale={locale}
+          href={href}
+          onClose={() => setRoadmapTrack(null)}
+        />
+      )}
     </>
   );
 }
@@ -1350,8 +1464,14 @@ export function AdmissionsPage() {
     if (selectedCourseId || courses.length === 0) return;
     // Programme pages link with the static slug (e.g. ?program=digitalization);
     // accept that slug as well as a raw course id.
-    const fromQuery = new URLSearchParams(window.location.search).get('program') || '';
-    const match = courses.find((course) => course.id === fromQuery || course.slug === fromQuery);
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get('program') || '';
+    // A track choice (e.g. Tech Makers Builders) resolves to its own course;
+    // an unknown or hidden choice resolves to '' and the form asks normally.
+    const wantedSlug = resolveRegistrationCourseSlug(fromQuery, params.get('track'));
+    const match = courses.find(
+      (course) => course.id === fromQuery || course.slug === wantedSlug,
+    );
     if (match) setSelectedCourseId(match.id);
   }, [courses, selectedCourseId]);
 
@@ -1701,6 +1821,21 @@ export function AdmissionsPage() {
           {/* STEP 1 — Program & enrollment (owner directive: programme first, because it defines the age window) */}
           <div ref={(el) => { stepPanelRefs.current[0] = el; }} className="step-panel" hidden={step !== 0}>
             <h3 className="step-title">{locale === 'ar' ? 'بيانات البرنامج والتسجيل' : 'Program & enrollment'}</h3>
+
+            {selectedCourse && (
+              <p className="selected-track-banner" role="status">
+                {locale === 'ar' ? 'اخترت: ' : 'You chose: '}
+                {selectedCourse.title}
+                {selectedCourse.min_age !== null && selectedCourse.max_age !== null
+                  ? locale === 'ar'
+                    ? ` (من ${selectedCourse.min_age} إلى ${selectedCourse.max_age} سنوات)`
+                    : ` (ages ${selectedCourse.min_age}–${selectedCourse.max_age})`
+                  : ''}
+                {locale === 'ar'
+                  ? ' — أكمل باقي خطوات التسجيل، ويمكنك تغيير الاختيار من القائمة.'
+                  : ' — complete the remaining registration steps; you can change it from the list.'}
+              </p>
+            )}
 
             <label>
               {locale === 'ar' ? 'اختر البرنامج التدريبي أولًا' : 'Choose the training programme first'}
