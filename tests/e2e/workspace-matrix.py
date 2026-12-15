@@ -10,10 +10,16 @@ import os
 import re
 import sys
 
+# Security review 2026-12-14, finding A4: the shared synthetic test password is
+# not stored in the repository. Check for it before loading the browser stack.
+PASSWORD = os.environ.get("TKA_TEST_PASSWORD", "")
+if not PASSWORD:
+    print("TKA_TEST_PASSWORD must be set for the synthetic test accounts; it is not stored in the repository.", file=sys.stderr)
+    sys.exit(2)
+
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:5173").rstrip("/")
-PASSWORD = os.environ.get("TKA_TEST_PASSWORD", "TkaAdmin2026!")
 
 # role -> (email, workspace prefix, own pages, pages of other roles)
 ROLES = {

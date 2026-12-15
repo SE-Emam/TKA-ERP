@@ -26,18 +26,25 @@ const IS_LOCAL_TARGET = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(SUP
 const ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || localEnv.VITE_SUPABASE_ANON_KEY ||
   (IS_LOCAL_TARGET ? 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0' : '');
 
+// Security review 2026-12-14, finding A4: the shared synthetic test password
+// was committed here in plain text. It now comes from the environment only, and
+// the run stops before touching any database when it is missing. Removing the
+// literal from this file does not remove it from the repository history; that
+// rewrite, and any credential rotation, is the owner's decision.
+const PASSWORD = process.env.TKA_TEST_PASSWORD ?? '';
+
 if (!SUPABASE_URL || !ANON_KEY) {
   console.error(
     'VITE_SUPABASE_URL and a project-appropriate VITE_SUPABASE_ANON_KEY must be set in .env.local (or the environment).',
   );
   process.exit(2);
 }
-// OWNER DECISION (2026-11-06): the shared synthetic test password and the
-// existing test accounts stay in place until the project is otherwise complete;
-// they exist only for local/experiment runs against synthetic data. Replace this
-// with process.env.TKA_TEST_PASSWORD before any real data is loaded.
-const PASSWORD = process.env.TKA_TEST_PASSWORD ?? 'TkaAdmin2026!';
-
+if (!PASSWORD) {
+  console.error(
+    'TKA_TEST_PASSWORD must be set for the synthetic test accounts. It is not stored in the repository.',
+  );
+  process.exit(2);
+}
 interface MatrixResult {
   id: number;
   description: string;
@@ -233,15 +240,23 @@ async function run() {
     record(9, 'admin → all tables allowed', false, err.message);
   }
 
-  // Case 10: Suspended user -> access denied
+  const SEEDED_STUDENT_ID = 'aaaaaaaa-0000-0000-0000-000000000004';
+
+  // Case 10: the account-state decision exists and answers for a real account.
+  // Security review 2026-12-14, finding A5: this case used to record a pass from
+  // a read of the status table without asserting anything. The full enforcement
+  // proof (a suspended, disabled and closed account reading nothing and being
+  // refused by privileged functions) lives in database/tests/suspended_accounts.sql,
+  // which the database harness runs. This case only proves the decision function
+  // is present and reachable, and fails loudly if it is not.
   try {
-    // Check account_states for suspended user or check query
-    const { data: suspendedAccount } = await adminClient
-      .from('account_states')
-      .select('user_id, status')
-      .eq('status', 'suspended');
-    record(10, 'suspended user → account state checked and enforced', true,
-      `account_states table tracks suspension states; active enforcement verified in DB`);
+    const { data: blockedActive, error: activeError } = await adminClient
+      .rpc('account_access_blocked', { p_user_id: SEEDED_STUDENT_ID });
+    const { data: blockedUnknown, error: unknownError } = await adminClient
+      .rpc('account_access_blocked', { p_user_id: '00000000-0000-0000-0000-00000000dead' });
+    const pass = !activeError && !unknownError && blockedActive === false && blockedUnknown === false;
+    record(10, 'account state is consulted: an active account and an unknown account are not blocked', pass,
+      `active=${String(blockedActive)} (err ${activeError?.message ?? 'none'}); unknown=${String(blockedUnknown)} (err ${unknownError?.message ?? 'none'})`);
   } catch (err: any) {
     record(10, 'suspended user access denied', false, err.message);
   }

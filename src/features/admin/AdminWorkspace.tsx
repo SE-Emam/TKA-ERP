@@ -5,6 +5,7 @@ import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useAuth } from '../auth/AuthProvider';
 import { CertificateIssuePage } from '../certificates/CertificateIssuePage';
 import { AdmissionsActionManager } from '../admissions/AdmissionsActionManager';
+import { ContactRequestsQueue } from '../admissions/ContactRequestsQueue';
 import { FinanceOperationsManager } from '../finance/FinanceOperationsManager';
 import { supabase } from '../../lib/supabase/client';
 import { useModalTrap } from '../../hooks/useModalTrap';
@@ -17,6 +18,7 @@ type AdminPage =
   | 'users'
   | 'students'
   | 'admissions'
+  | 'contact-requests'
   | 'courses'
   | 'groups'
   | 'finance'
@@ -30,6 +32,7 @@ const pages: { id: AdminPage; path: string; label: string; title: string; descri
   { id: 'users', path: '/admin/users', label: 'المستخدمون والصلاحيات', title: 'المستخدمون والصلاحيات', description: 'حسابات النظام والأدوار والتفويضات النشطة.' },
   { id: 'students', path: '/admin/students', label: 'الطلاب', title: 'إدارة الطلاب والتسجيلات', description: 'سجل تسجيلات الطلاب وحالة المقررات.' },
   { id: 'admissions', path: '/admin/admissions', label: 'القبول', title: 'طلبات القبول', description: 'مراجعة واعتماد طلبات التسجيل المقدمة.' },
+  { id: 'contact-requests', path: '/admin/contact-requests', label: 'طلبات المكالمات', title: 'طلبات المكالمات', description: 'طلبات التواصل الأولية الواردة من صفحة طلب المكالمة.' },
   { id: 'courses', path: '/admin/courses', label: 'البرامج والدورات', title: 'البرامج والدورات', description: 'كتالوج البرامج والمسارات التعليمية المعتمدة.' },
   { id: 'groups', path: '/admin/groups', label: 'المجموعات', title: 'المجموعات والتسكين', description: 'متابعة مجموعات الكورسات وقرارات التسكين والجدولة.' },
   { id: 'finance', path: '/admin/finance', label: 'المالية', title: 'الاشتراكات والاستحقاقات', description: 'إدارة مالية للمخولين فقط وفق نطاق موثوق.' },
@@ -2345,10 +2348,10 @@ function ReportsPage() {
 function SettingsPage() {
   const { t } = useLocale();
   const settings = [
-    ['المصادقة', 'موصولة ونشطة'],
-    ['قاعدة البيانات وحماية الصفوف', 'نشطة ومطبقة على كل الجداول'],
-    ['وحدة الشهادات', 'إصدار مركزي واستعلام عام'],
-    ['التوقيت التشغيلي', 'توقيت القاهرة الرسمي (Africa/Cairo)'],
+    [t('المصادقة'), t('موصولة ونشطة')],
+    [t('قاعدة البيانات وحماية الصفوف'), t('نشطة ومطبقة على كل الجداول')],
+    [t('وحدة الشهادات'), t('إصدار مركزي واستعلام عام')],
+    [t('التوقيت التشغيلي'), t('توقيت القاهرة الرسمي (Africa/Cairo)')],
   ];
 
   return (
@@ -2467,6 +2470,8 @@ export function AdminWorkspace() {
         return <StudentsPage />;
       case 'admissions':
         return <AdmissionsPage />;
+      case 'contact-requests':
+        return <ContactRequestsQueue />;
       case 'courses':
         return <CoursesPage />;
       case 'groups':

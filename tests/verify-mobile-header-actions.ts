@@ -5,6 +5,10 @@ import * as path from 'path';
 
 const SCREENSHOT_DIR = path.resolve('.tmp/screenshots');
 
+// Security review 2026-12-14, finding A4: the shared synthetic test password
+// is not stored in the repository. Supply it through TKA_TEST_PASSWORD.
+const TEST_PASSWORD = process.env.TKA_TEST_PASSWORD ?? '';
+
 async function waitForServer(url: string, maxRetries = 30): Promise<boolean> {
   for (let i = 0; i < maxRetries; i++) {
     try {
@@ -18,6 +22,10 @@ async function waitForServer(url: string, maxRetries = 30): Promise<boolean> {
 }
 
 async function run() {
+  if (!TEST_PASSWORD) {
+    console.error('TKA_TEST_PASSWORD must be set for the synthetic test accounts; it is not stored in the repository.');
+    process.exit(2);
+  }
   if (!fs.existsSync(SCREENSHOT_DIR)) {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
   }
@@ -51,7 +59,7 @@ async function run() {
     await page.goto('http://127.0.0.1:4173/login');
     await page.waitForSelector('input[type="email"]', { timeout: 10000 });
     await page.fill('input[type="email"]', 'student@tka.test');
-    await page.fill('input[type="password"]', 'TkaAdmin2026!');
+    await page.fill('input[type="password"]', TEST_PASSWORD);
     await page.click('button[type="submit"]');
     await page.waitForTimeout(2500);
 

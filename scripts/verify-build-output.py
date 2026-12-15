@@ -8,6 +8,7 @@ heavy asset cannot slip into a release again. Real defects found this way:
 
 Run: python3 scripts/verify-build-output.py [dist-dir]
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -63,6 +64,36 @@ for legacy in ("/web/index.html", "/web/tech-makers.html", "/web/ar/index.html",
                "/web/ar/tech-makers.html", "/web/admissions.html", "/web/ar/privacy.html"):
     require(legacy in redirects, f"_redirects does not cover {legacy}")
 require("/*" in redirects and "/index.html" in redirects, "_redirects has no React application fallback")
+
+# 5b. Vercel does not read _headers or _redirects, so the same rules must exist
+#     in vercel.json. Keep the two in step: a header or a redirect that only
+#     reaches the Netlify/Cloudflare file does not reach the current host.
+headers_file = Path("public/_headers")
+vercel_file = Path("vercel.json")
+require(vercel_file.is_file(), "missing vercel.json (the host does not read _headers or _redirects)")
+if vercel_file.is_file() and headers_file.is_file():
+    vercel = json.loads(vercel_file.read_text(encoding="utf-8"))
+    vercel_rules = {rule["source"]: {h["key"]: h["value"] for h in rule.get("headers", [])}
+                    for rule in vercel.get("headers", [])}
+    source = None
+    for raw in headers_file.read_text(encoding="utf-8").splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        if not raw.startswith((" ", "\t")):
+            source = raw.strip()
+            require(source in vercel_rules, f"vercel.json has no header rule for {source}")
+            continue
+        key, _, value = raw.strip().partition(":")
+        key, value = key.strip(), value.strip()
+        require(vercel_rules.get(source, {}).get(key) == value,
+                f"vercel.json does not repeat {key} for {source} exactly as _headers has it")
+    vercel_redirects = {rule["source"] for rule in vercel.get("redirects", [])}
+    for legacy in ("/web/index.html", "/web/tech-makers.html", "/web/ar/index.html",
+                   "/web/admissions.html", "/web/ar/privacy.html"):
+        require(legacy in vercel_redirects, f"vercel.json does not redirect {legacy}")
+    require(any(r.get("source") == "/*" and r.get("destination") == "/index.html"
+                for r in vercel.get("rewrites", [])),
+            "vercel.json has no React application fallback rewrite")
 
 # 6. No built page may point at the oversized PNG assets.
 heavy = {"hero-tka.png", "about-hero.png", "logo-blue-header.png", "logo-white-header.png"}

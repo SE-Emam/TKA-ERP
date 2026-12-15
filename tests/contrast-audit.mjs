@@ -29,6 +29,8 @@ const ROUTES = [
   '/en/digitalization', '/ar/digitalization',
   '/en/free-courses', '/ar/free-courses',
   '/en/admissions', '/ar/admissions',
+  '/en/contact-request', '/ar/contact-request',
+  '/en/admin/contact-requests', '/ar/admin/contact-requests',
   '/en/certificate', '/ar/certificate',
   '/en/privacy', '/ar/privacy',
   '/en/login', '/ar/login',
@@ -119,6 +121,7 @@ const AUDIT = () => {
 const browser = await chromium.launch({ headless: true });
 let total = 0;
 let routeErrors = 0;
+let skipped = 0;
 const report = [];
 
 for (const route of ROUTES) {
@@ -133,9 +136,19 @@ for (const route of ROUTES) {
   }
   await page.waitForTimeout(900);
 
-  const result = navigationError ? { failures: [], audited: 0 } : await page.evaluate(AUDIT);
+  // A route behind authentication redirects an anonymous walk to /login. That
+  // page would audit clean and report a false pass for the guarded screen, so a
+  // redirect is reported as skipped and never counted as coverage.
+  const landedOn = navigationError ? null : new URL(page.url()).pathname;
+  const redirected = Boolean(landedOn && landedOn !== route);
 
-  if (navigationError) {
+  const result = navigationError || redirected ? { failures: [], audited: 0 } : await page.evaluate(AUDIT);
+
+  if (redirected) {
+    skipped += 1;
+    report.push({ route, failures: [], error: `redirected to ${landedOn}; contrast not verified` });
+    console.log(`SKIP ${route} — redirected to ${landedOn}, so contrast on this route is unverified`);
+  } else if (navigationError) {
     routeErrors += 1;
     report.push({ route, failures: [], error: navigationError });
     console.log(`FAIL ${route} — page did not load (${navigationError})`);
@@ -167,6 +180,9 @@ for (const entry of report) {
 }
 
 console.log(`\n${total} failing text nodes across ${ROUTES.length} routes`);
+if (skipped) {
+  console.log(`${skipped} of ${ROUTES.length} routes were skipped because they redirected (authenticated surfaces); they are listed, not covered`);
+}
 if (routeErrors) {
   console.log(`${routeErrors} of ${ROUTES.length} routes did not load or render, so the audit is not a pass`);
 }

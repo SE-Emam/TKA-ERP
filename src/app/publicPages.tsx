@@ -17,8 +17,10 @@ import { StatusPanel } from '../components/shared/StatusPanel';
 import { TechnoMathContent } from '../features/programs/TechnoMathContent';
 import { DigitalizationContent } from '../features/programs/DigitalizationContent';
 import '../pages/admissions-form.css';
+import '../pages/contact-request.css';
 import '../styles/tech-english.css';
 import { humanizeErrorMessage } from '../lib/errors';
+import { readContactRequestGate } from '../lib/contactRequestGate';
 
 export interface ProgramItem {
   id: string;
@@ -1282,9 +1284,24 @@ export function AdmissionsPage() {
   const [birthDate, setBirthDate] = useState<string>('');
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
 
+  // The call request is offered only while the database says the intake is open.
+  // Anything other than an explicit "open" hides it, so a closed or unreachable
+  // service never advertises a form that cannot save.
+  const [contactRequestOpen, setContactRequestOpen] = useState(false);
+
   useEffect(() => {
     document.title = locale === 'ar' ? 'القبول والتسجيل | TKA Egypt' : 'Admissions | TKA Egypt';
   }, [locale]);
+
+  useEffect(() => {
+    let cancelled = false;
+    readContactRequestGate().then((gate) => {
+      if (!cancelled) setContactRequestOpen(gate === 'open');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -1604,6 +1621,22 @@ export function AdmissionsPage() {
               ? 'يتطلب تسجيل الكورسات تقديم بيانات الطالب وولي الأمر. تُعالج الطلبات عبر لجنة القبول الرسمية للأكاديمية وفق معايير الأمان والخصوصية المعتمدة.'
               : 'Course registration requires student and guardian details. Applications are reviewed and approved according to academy standards.'}
           </p>
+          {contactRequestOpen && (
+            <div className="contact-request-invite">
+              <h3>
+                {locale === 'ar' ? 'عايز الأكاديمية تكلمك الأول؟' : 'Prefer the academy to call you first?'}
+              </h3>
+              <p>
+                {locale === 'ar'
+                  ? 'سيب اسمك ورقمك. لو الأكاديمية قدرت تتابع معاك، هتتواصل على الرقم ده. مش محتاجين رقم قومي ولا مستندات في الخطوة دي.'
+                  : 'Leave your name and number. If the academy can follow up, it will contact you on that number. No national ID or documents at this step.'}
+              </p>
+              <Link className="button button-blue" to={href('/contact-request')}>
+                {locale === 'ar' ? 'اطلب مكالمة' : 'Request a call'} <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          )}
+
           <div className="notice" style={{ marginTop: 20 }}>
             {locale === 'ar'
               ? 'تُسجَّل بيانات الكورس في سجل القبول باسمك الحالي من المصادقة فقط. الرقم القومي وأرقام التواصل والعنوان والبيانات الحساسة تُحفظ ولا تُرسل إلى سجل القبول حتى يُعتمد مسار الإرسال المشفّر المعتمد — ستتواصل معك الأكاديمية للتأكيد وإتمام التسجيل عند اعتماد الطلب.'
