@@ -145,9 +145,28 @@ export function ContactRequestPage() {
       };
       if (selectedCourseId) payload.course_id = selectedCourseId;
 
-      // No `.select()`: the visitor may insert and never read back.
-      const { error } = await supabase.from('contact_requests').insert(payload);
-      if (error) throw error;
+      // The intake goes through the rate-limited edge function (gate
+      // readiness). The database still refuses the write while the gate is
+      // closed, so this is an additional guard, never a replacement for it.
+      const { error } = await supabase.functions.invoke('contact-request', { body: payload });
+      if (error) {
+        const status = (error as { context?: { status?: number } }).context?.status;
+        if (status === 429) {
+          throw new Error(
+            ar
+              ? 'محاولات كثيرة من الاتصال ده. جرّب تاني بعد شوية.'
+              : 'Too many attempts from this connection. Please try again in a little while.',
+          );
+        }
+        if (status === 409) {
+          throw new Error(
+            ar
+              ? 'التسجيل مقفول حالياً، فمفيش حاجة اتسجلت.'
+              : 'The intake is closed right now, so nothing was recorded.',
+          );
+        }
+        throw error;
+      }
 
       setSubmittedPhone(normalizedPhone);
       setNotice(null);

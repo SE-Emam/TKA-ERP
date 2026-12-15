@@ -1,6 +1,13 @@
-// Public certificate lookup API. One SQL shape only: the reviewed two-argument
-// public_certificate_lookup(p_search_mode, p_search_value), which carries the
-// rollout gate, the keyed national-ID match and the PUB-04 field list.
+// Public certificate lookup API.
+//
+// Certificate-number search stays on the reviewed database function
+// public_certificate_lookup(p_search_mode, p_search_value): it needs no key.
+//
+// National-ID search goes through the certificate-lookup edge function
+// (finding A11, option A). The browser posts the national ID there, the
+// function computes the keyed HMAC with a key the browser never holds, and the
+// database only ever sees the HMAC. The database function that accepts the HMAC
+// is granted to no client role, so this path is the only way in.
 //
 // The legacy single-argument public_certificate_lookup(p_certificate_number) is
 // deliberately NOT called from the browser. It has no rollout gate, no rate
@@ -36,6 +43,17 @@ export type RpcResult = { data: unknown; error: { message: string; code?: string
 export type RpcClient = {
   rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<RpcResult>;
 };
+
+/** The slice of supabase-js the national-ID path needs. `context.status` is how
+ *  a throttled refusal (429) is told apart from a service that is not there. */
+export type FunctionsClient = {
+  invoke: (
+    name: string,
+    options: { body: Record<string, unknown> },
+  ) => PromiseLike<{ data: unknown; error: { message: string; context?: { status?: number } } | null }>;
+};
+
+export type LookupClient = RpcClient & { functions?: FunctionsClient };
 
 /** PUB-04: the national ID is shown masked and never in full. */
 export function maskNationalId(value: string): string {
@@ -74,16 +92,39 @@ export function isServiceUnavailable(message: string): boolean {
   );
 }
 
+function rowsFromPayload(data: unknown): CertificateRow[] {
+  if (data && typeof data === 'object' && !Array.isArray(data) && 'rows' in data) {
+    return normaliseRows((data as { rows: unknown }).rows);
+  }
+  return normaliseRows(data);
+}
+
 export async function lookupCertificates(
-  client: RpcClient,
+  client: LookupClient,
   mode: LookupMode,
   rawValue: string,
 ): Promise<LookupOutcome> {
   const value = rawValue.trim();
   if (!value) return { kind: 'not_found' };
 
+  // National-ID search: the trusted path, never the database RPC.
+  if (mode === 'national-id') {
+    if (!client.functions) return { kind: 'unavailable' };
+    const outcome = await client.functions.invoke('certificate-lookup', {
+      body: { national_id: value },
+    });
+    if (outcome.error) {
+      if (outcome.error.context?.status === 429 || isThrottleRefusal(outcome.error.message)) {
+        return { kind: 'throttled' };
+      }
+      return { kind: 'unavailable' };
+    }
+    const rows = rowsFromPayload(outcome.data);
+    return rows.length > 0 ? { kind: 'results', rows: sortNewestFirst(rows) } : { kind: 'not_found' };
+  }
+
   const result = await client.rpc('public_certificate_lookup', {
-    p_search_mode: mode,
+    p_search_mode: 'number',
     p_search_value: value,
   });
   if (result.error) {
