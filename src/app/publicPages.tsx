@@ -29,6 +29,12 @@ export interface ProgramItem {
   /** Search-engine description for the programme page; falls back to the summary. */
   metaDescription?: { ar: string; en: string };
   mark: string;
+  /**
+   * Owner directive 2026-12-16: programs not yet fully prepared stay in the
+   * catalogue (data/code untouched) but are hidden from every public list
+   * until the owner says to show them. Flip back to true/absent to re-show.
+   */
+  visible?: boolean;
 }
 
 export const programs: ProgramItem[] = [
@@ -61,6 +67,7 @@ export const programs: ProgramItem[] = [
   },
   {
     id: 'digitalization',
+    visible: false,
     title: { ar: 'التحول الرقمي (Digitalization)', en: 'Digitalization' },
     summary: {
       ar: 'اكتشف الأدوات الرقمية الحديثة والمهارات التطبيقية لعالم متسارع التغير.',
@@ -74,6 +81,7 @@ export const programs: ProgramItem[] = [
   },
   {
     id: 'free-courses',
+    visible: false,
     title: { ar: 'الدورات المجانية (Free Courses)', en: 'Free Courses' },
     summary: {
       ar: 'فرص تعليمية مجانية ووصول إلى محتوى الدورات بعد تفعيل التسجيل الأكاديمي.',
@@ -82,6 +90,13 @@ export const programs: ProgramItem[] = [
     mark: 'FC',
   },
 ];
+
+export const visiblePrograms: ProgramItem[] = programs.filter((p) => p.visible !== false);
+
+/** Slugs hidden from public lists/pickers until the owner re-shows them. */
+export const hiddenProgramSlugs: ReadonlySet<string> = new Set(
+  programs.filter((p) => p.visible === false).map((p) => p.id),
+);
 
 interface HeroProps {
   eyebrow?: string;
@@ -193,12 +208,9 @@ export function HomePage() {
             </p>
             <h2>{locale === 'ar' ? 'ابحث عن مكان لتبدأ منه.' : 'Find a place to begin.'}</h2>
           </div>
-          <Link className="inline-link" to={href('/programs')}>
-            {locale === 'ar' ? 'كل البرامج' : 'All programs'} <span aria-hidden="true">→</span>
-          </Link>
         </div>
         <div className="program-grid wrap">
-          {programs.map((program) => (
+          {visiblePrograms.map((program) => (
             <article className="program-card" key={program.id}>
               <div className="program-mark" aria-hidden="true">
                 {program.mark}
@@ -378,7 +390,7 @@ export function ProgramsPage() {
 
       <section className="section">
         <div className="program-grid wrap">
-          {programs.map((program) => (
+          {visiblePrograms.map((program) => (
             <article className="program-card" key={program.id}>
               <div className="program-mark" aria-hidden="true">
                 {program.mark}
@@ -551,7 +563,7 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
               : 'We do not just teach a programming language. We build a complete technical mindset: logical thinking, problem-solving, creativity, self-confidence, communication skills, and smart, responsible use of AI.'}
           </p>
           <Link className="inline-link" to={href('/programs')}>
-            {isAr ? 'العودة إلى كل البرامج' : 'Back to all programs'} <span aria-hidden="true">→</span>
+            {isAr ? 'العودة إلى البرامج' : 'Back to programs'} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>
@@ -1038,7 +1050,7 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
           ))}
         </div>
         <Link className="inline-link" to={href('/programs')}>
-          {isAr ? 'العودة إلى كل البرامج' : 'Back to all programs'} <span aria-hidden="true">→</span>
+          {isAr ? 'العودة إلى البرامج' : 'Back to programs'} <span aria-hidden="true">→</span>
         </Link>
       </section>
 
@@ -1171,7 +1183,7 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
                 : `This page introduces the ${program.title[locale]} pathway. Course content, eligibility, schedules, and other details will be published here when approved by TKA Egypt.`}
             </p>
             <Link className="inline-link" to={href('/programs')}>
-              {locale === 'ar' ? 'العودة إلى كل البرامج' : 'Back to all programs'} <span aria-hidden="true">→</span>
+              {locale === 'ar' ? 'العودة إلى البرامج' : 'Back to programs'} <span aria-hidden="true">→</span>
             </Link>
           </div>
         </section>
@@ -1319,7 +1331,7 @@ export function AdmissionsPage() {
           .retry(false);
         if (cancelled) return;
         if (error) throw error;
-        setCourses((data as LiveCourseOption[]) ?? []);
+        setCourses(((data as LiveCourseOption[]) ?? []).filter((c) => !hiddenProgramSlugs.has(c.slug)));
       } catch (err: unknown) {
         // The raw message is kept here; the status panel turns it into the
         // active language. Prefixing it in this component would break the
