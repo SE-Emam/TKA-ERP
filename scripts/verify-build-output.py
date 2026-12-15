@@ -81,6 +81,8 @@ if vercel_file.is_file() and headers_file.is_file():
             continue
         if not raw.startswith((" ", "\t")):
             source = raw.strip()
+            # Vercel source patterns use (.*) where _headers uses *.
+            source = source.replace("/*", "/(.*)")
             require(source in vercel_rules, f"vercel.json has no header rule for {source}")
             continue
         key, _, value = raw.strip().partition(":")
@@ -91,7 +93,7 @@ if vercel_file.is_file() and headers_file.is_file():
     for legacy in ("/web/index.html", "/web/tech-makers.html", "/web/ar/index.html",
                    "/web/admissions.html", "/web/ar/privacy.html"):
         require(legacy in vercel_redirects, f"vercel.json does not redirect {legacy}")
-    require(any(r.get("source") == "/*" and r.get("destination") == "/index.html"
+    require(any(r.get("source") in ("/*", "/(.*)") and r.get("destination") == "/index.html"
                 for r in vercel.get("rewrites", [])),
             "vercel.json has no React application fallback rewrite")
 
