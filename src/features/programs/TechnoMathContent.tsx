@@ -137,7 +137,7 @@ export function TechnoMathContent({
           <p className="intro-copy">{OVERVIEW[locale]}</p>
           <p className="tm-age">
             <span className="tm-age-label">{isAr ? 'الفئة العمرية' : 'Age range'}</span>
-            <span className="tm-age-value">{isAr ? 'من 8 سنوات إلى 15 سنة' : 'From 8 to 15 years'}</span>
+            <span className="tm-age-value">{isAr ? 'من 7 سنوات إلى 14 سنة' : 'From 7 to 14 years'}</span>
           </p>
         </div>
       </section>

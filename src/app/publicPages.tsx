@@ -209,7 +209,7 @@ export function HomePage() {
               <h2>{program.title[locale]}</h2>
               {program.id === 'techno-math' && (
                 <p className="track-ages">
-                  {locale === 'ar' ? 'من 8 سنوات إلى 15 سنة' : 'Ages 8 to 15'}
+                  {locale === 'ar' ? 'من 7 سنوات إلى 14 سنة' : 'Ages 7 to 14'}
                 </p>
               )}
               <p>{program.summary[locale]}</p>
