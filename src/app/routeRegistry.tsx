@@ -6,6 +6,7 @@ import {
   PrivacyPage,
   programs,
 } from './publicPages';
+import { ContactRequestPage } from '../features/contact-request/ContactRequestPage';
 
 export interface AppRoute {
   path: string;
@@ -25,6 +26,12 @@ export const publicRoutes: AppRoute[] = [
   { path: '/programs', label: 'Programs', title: 'Programs', element: <ProgramsPage /> },
   ...programRoutes,
   { path: '/admissions', label: 'Admissions', title: 'Admissions', element: <AdmissionsPage /> },
+  {
+    path: '/contact-request',
+    label: 'Request a call',
+    title: 'Request a call',
+    element: <ContactRequestPage />,
+  },
   { path: '/privacy', label: 'Privacy', title: 'Privacy', element: <PrivacyPage /> },
 ];
 

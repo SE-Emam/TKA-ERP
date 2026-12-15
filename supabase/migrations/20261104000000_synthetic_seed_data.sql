@@ -59,13 +59,16 @@ update auth.users
    'aaaaaaaa-0000-0000-0000-000000000005'
  );
 
--- The app integration suite uses these fixed synthetic credentials locally.
--- bcrypt hash for TkaAdmin2026! (same password, separate fixed role accounts).
+-- The app integration suite uses these fixed synthetic accounts locally. They
+-- are created with a password nobody holds: the hash below belongs to a random
+-- value that was generated once and thrown away, so no password is recorded in
+-- this repository. Create a real local login with scripts/create-test-accounts.mjs,
+-- which reads TKA_TEST_PASSWORD, and never run this seed against a hosted project.
 update auth.users
    set instance_id = '00000000-0000-0000-0000-000000000000',
        aud = 'authenticated',
        role = 'authenticated',
-       encrypted_password = '$2b$10$E1OkqkvuZnPF3o/YTYcNCOiijnhAh.bLgC4khgMnSfzr.HYl7VSwq',
+       encrypted_password = '$2b$12$mcdf8e07gTF8TKL21X/qSe/k7Q0lyML1.Lgzpdun3VpcJ8JxhMq4e',
        confirmation_token = '', recovery_token = '', email_change_token_new = '',
        email_change = '', phone_change = '', phone_change_token = '',
        email_confirmed_at = coalesce(email_confirmed_at, now()),

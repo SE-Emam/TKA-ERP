@@ -11,6 +11,7 @@
 | `student_private_data` | PII الطالب | ciphertext للرقم/العنوان/الهاتف/الميلاد، lookup HMAC | لا direct grants؛ مفاتيح خارج DB؛ الوصول عبر خدمة موثوقة |
 | `student_blocks` | حظر التسجيل | HMAC, reason_code, blocked/lifted actor/time | المدير فقط؛ لا كشف وجود/سبب لطالب أو جمهور |
 | `programs/courses` | كتالوج | slug, title, mode, publish, age rules | لا نشر ببيانات placeholder؛ تحقق العمر server-side |
+| `contact_requests` | طلب تواصل أولي من ولي أمر (بدون حساب) | guardian name, phone, programme, locale, consent, status | إدخال عام بدون قراءة؛ المدير أو `admissions.review` فقط يقرأ؛ لا رقم قومي ولا بيانات طالب؛ لا حذف |
 | `admissions` | طلب طالب أو مدرب | kind, applicant, course, status, reviewer/time, reason code, encrypted applicant data | transitions فقط؛ token التصحيح hashed؛ لا role grant؛ لا تخزن تفاصيل الطلب كنص مكشوف |
 | `trainer_applications` | بيانات طلب المدرب | admission id, encrypted name/contact/experience, private object keys | بيانات خاصة؛ فصل الطلب عن دور trainer |
 | `enrollments` | علاقة الطالب بالكورس وحالتها | student/course/admission/status | تسجيل نشط واحد للطالب والكورس؛ التاريخ لا يحذف |

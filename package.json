@@ -8,12 +8,13 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run test:unit && npm run test:rls",
     "build": "tsc --noEmit && vite build",
-    "test:unit": "node --experimental-strip-types tests/unit/certificateLookupApi.test.ts",
+    "test:unit": "node --experimental-strip-types tests/unit/certificateLookupApi.test.ts && node --experimental-strip-types tests/unit/contactRequest.test.ts && node --experimental-strip-types tests/unit/sendEmailValidation.test.ts && node --experimental-strip-types tests/unit/sendEmailHandler.test.ts",
     "test:rls": "node --experimental-strip-types tests/run-rls-matrix.ts",
     "test:e2e": "sh tests/e2e/run-e2e.sh",
     "test:admissions": "python3 tests/e2e/admissions-flow.py",
     "test:contrast": "node tests/run-contrast-audit.mjs",
-    "verify:build": "npm run build && python3 scripts/verify-build-output.py"
+    "verify:build": "npm run build && python3 scripts/verify-build-output.py",
+    "test:contact-request": "node tests/contact-request-flow.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

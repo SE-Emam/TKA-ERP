@@ -24,6 +24,7 @@ export function CertificateLookupPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [prefilledFromLink, setPrefilledFromLink] = useState(false);
   const lastQuery = useRef<string>('');
 
   useEffect(() => {
@@ -38,6 +39,7 @@ export function CertificateLookupPage() {
     const trimmed = query.trim();
     if (!trimmed) return;
     lastQuery.current = trimmed;
+    setPrefilledFromLink(false);
     setError(null);
     setResults([]);
     setMaskedId('');
@@ -87,13 +89,18 @@ export function CertificateLookupPage() {
     }
   }
 
+  // A link may carry a serial (?cert= / ?number=). It pre-fills the field and
+  // stops there: the certificate is shown only after the visitor submits the
+  // form themselves, so a shared or history link never displays a certificate
+  // on its own. The parameter itself still travels in the link, so the note
+  // beside the field says the search is manual.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const certParam = params.get('cert') || params.get('number');
     if (!certParam) return;
     setValue(certParam);
-    performLookup(certParam, 'number');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setMode('number');
+    setPrefilledFromLink(true);
   }, []);
 
   function onSubmit(event: FormEvent) {
@@ -184,6 +191,13 @@ export function CertificateLookupPage() {
             )}
 
 
+            {prefilledFromLink && (
+              <p className="certificate-card-note" role="status">
+                {isAr
+                  ? 'تم تعبئة الرقم من الرابط. اضغط «تحقق الآن» لعرض الشهادة.'
+                  : 'The number was filled in from the link. Press "Verify now" to show the certificate.'}
+              </p>
+            )}
             <button className="certificate-verify-btn" type="submit" disabled={busy || value.trim() === ''}>
               {busy ? (isAr ? 'جارٍ التحقق…' : 'Verifying…') : isAr ? 'تحقق الآن' : 'Verify now'}
             </button>

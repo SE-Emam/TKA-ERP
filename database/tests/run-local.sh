@@ -35,11 +35,14 @@ for migration in "$ROOT"/supabase/migrations/*.sql; do
   printf 'Applying %s\n' "${migration#"$ROOT/"}"
   $PSQL -f "$migration"
 done
+$PSQL -f "$ROOT/database/tests/assessment_approval_scope.sql"
 $PSQL -f "$ROOT/database/tests/verification.sql"
 $PSQL -f "$ROOT/database/tests/certificate_lookup.sql"
 $PSQL -f "$ROOT/database/tests/security_hardening.sql"
 $PSQL -f "$ROOT/database/tests/rpc_happy_path.sql"
 $PSQL -f "$ROOT/database/tests/supervisor_capabilities.sql"
+$PSQL -f "$ROOT/database/tests/role_revocation.sql"
+$PSQL -f "$ROOT/database/tests/contact_requests.sql"
 
 # Two independent sessions race to pay the same synthetic due. The unique due
 # constraint is the final database guard even before a trusted payment RPC exists.
@@ -75,6 +78,19 @@ for table in payments attendance_records audit_events; do
     exit 1
   fi
   printf 'PASS: authenticated direct %s insert denied\n' "$table"
+done
+
+# Every other SQL file under database/tests is a self-contained case that runs
+# inside a transaction and rolls back. They are discovered rather than listed, so
+# adding a regression test does not mean editing this script. The files run above
+# keep their original order: certificate_lookup.sql depends on state that
+# verification.sql leaves behind. Each file therefore runs exactly once.
+for test_file in "$ROOT"/database/tests/*.sql; do
+  case "$test_file" in
+    */bootstrap.sql|*/assessment_approval_scope.sql|*/verification.sql|*/certificate_lookup.sql|*/security_hardening.sql|*/rpc_happy_path.sql|*/supervisor_capabilities.sql|*/role_revocation.sql|*/contact_requests.sql) continue ;;
+  esac
+  printf 'Running %s\n' "${test_file#"$ROOT/"}"
+  $PSQL -f "$test_file"
 done
 
 printf 'PASS: migration, synthetic integrity tests, immutability, RLS and privilege verification\n'

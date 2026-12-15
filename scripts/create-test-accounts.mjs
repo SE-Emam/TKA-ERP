@@ -32,7 +32,10 @@ function readLocalEnv() {
 const local = readLocalEnv();
 const url = (process.env.VITE_SUPABASE_URL || local.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || local.SUPABASE_SERVICE_ROLE_KEY || '';
-const password = process.env.TKA_TEST_PASSWORD || 'TkaAdmin2026!';
+// Security review 2026-12-14, finding A4: no password is stored in the
+// repository. Supply it through the environment; the script stops before it
+// talks to any project when it is missing.
+const password = process.env.TKA_TEST_PASSWORD || '';
 
 if (!url) {
   console.error('VITE_SUPABASE_URL is missing from .env.local');
@@ -40,6 +43,10 @@ if (!url) {
 }
 if (!serviceKey) {
   console.error('SUPABASE_SERVICE_ROLE_KEY is missing. It is a server-side secret and is never committed.');
+  process.exit(2);
+}
+if (!password) {
+  console.error('TKA_TEST_PASSWORD is missing. It is supplied through the environment and is never committed.');
   process.exit(2);
 }
 

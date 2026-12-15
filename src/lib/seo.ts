@@ -24,6 +24,7 @@ const PAGE_TITLES: Record<string, Copy> = {
   '/about': { ar: 'عن TKA Egypt', en: 'About TKA Egypt' },
   '/programs': { ar: 'البرامج | TKA Egypt', en: 'Programs | TKA Egypt' },
   '/admissions': { ar: 'القبول | TKA Egypt', en: 'Admissions | TKA Egypt' },
+  '/contact-request': { ar: 'اطلب مكالمة | TKA Egypt', en: 'Request a call | TKA Egypt' },
   '/privacy': { ar: 'الخصوصية | TKA Egypt', en: 'Privacy | TKA Egypt' },
   '/certificate': { ar: 'التحقق من الشهادة | TKA Egypt', en: 'Certificate Verification | TKA Egypt' },
   '/login': { ar: 'تسجيل الدخول | TKA Egypt', en: 'Login | TKA Egypt' },
@@ -45,6 +46,10 @@ const PAGE_DESCRIPTIONS: Record<string, Copy> = {
   '/admissions': {
     ar: 'ابدأ التسجيل في دورة TKA Egypt.',
     en: 'Start a TKA Egypt course registration.',
+  },
+  '/contact-request': {
+    ar: 'سيب اسمك ورقمك واطلب مكالمة من أكاديمية TKA Egypt.',
+    en: 'Leave your name and number and ask TKA Egypt to call you back.',
   },
   '/privacy': {
     ar: 'معلومات الخصوصية لموقع TKA Egypt.',

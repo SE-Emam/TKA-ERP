@@ -40,6 +40,13 @@
   --warn-bg: #fffbeb;
   --danger: #b91c1c;
   --danger-bg: #fef2f2;
+
+  /* One action shape and one interior H1 scale.
+     The site's action buttons (.button) are 6px; the header login button, the
+     login form submit and the certificate verify button were pill-shaped, which
+     read as a second button system (UI review, 14 Dec 2026). */
+  --radius-button: 6px;
+  --h1-size: clamp(36px, 5vw, 56px);
 }
 
 /* ==========================================================================

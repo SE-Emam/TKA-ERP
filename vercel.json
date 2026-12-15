@@ -1,0 +1,190 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "source": "/*",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://*.supabase.co https://*.supabase.in wss://*.supabase.co wss://*.supabase.in; frame-src https://teams.microsoft.com https://*.teams.microsoft.com; upgrade-insecure-requests"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        }
+      ]
+    },
+    {
+      "source": "/assets/*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/web/",
+      "destination": "/en",
+      "permanent": true
+    },
+    {
+      "source": "/web/index.html",
+      "destination": "/en",
+      "permanent": true
+    },
+    {
+      "source": "/web/about.html",
+      "destination": "/en/about",
+      "permanent": true
+    },
+    {
+      "source": "/web/programs.html",
+      "destination": "/en/programs",
+      "permanent": true
+    },
+    {
+      "source": "/web/tech-makers.html",
+      "destination": "/en/tech-makers",
+      "permanent": true
+    },
+    {
+      "source": "/web/techno-math.html",
+      "destination": "/en/techno-math",
+      "permanent": true
+    },
+    {
+      "source": "/web/tech-english.html",
+      "destination": "/en/tech-english",
+      "permanent": true
+    },
+    {
+      "source": "/web/digitalization.html",
+      "destination": "/en/digitalization",
+      "permanent": true
+    },
+    {
+      "source": "/web/free-courses.html",
+      "destination": "/en/free-courses",
+      "permanent": true
+    },
+    {
+      "source": "/web/admissions.html",
+      "destination": "/en/admissions",
+      "permanent": true
+    },
+    {
+      "source": "/web/certificate.html",
+      "destination": "/en/certificate",
+      "permanent": true
+    },
+    {
+      "source": "/web/login.html",
+      "destination": "/en/login",
+      "permanent": true
+    },
+    {
+      "source": "/web/privacy.html",
+      "destination": "/en/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/",
+      "destination": "/ar",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/index.html",
+      "destination": "/ar",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/about.html",
+      "destination": "/ar/about",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/programs.html",
+      "destination": "/ar/programs",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/tech-makers.html",
+      "destination": "/ar/tech-makers",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/techno-math.html",
+      "destination": "/ar/techno-math",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/tech-english.html",
+      "destination": "/ar/tech-english",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/digitalization.html",
+      "destination": "/ar/digitalization",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/free-courses.html",
+      "destination": "/ar/free-courses",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/admissions.html",
+      "destination": "/ar/admissions",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/certificate.html",
+      "destination": "/ar/certificate",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/login.html",
+      "destination": "/ar/login",
+      "permanent": true
+    },
+    {
+      "source": "/web/ar/privacy.html",
+      "destination": "/ar/privacy",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/*",
+      "destination": "/index.html"
+    }
+  ]
+}
