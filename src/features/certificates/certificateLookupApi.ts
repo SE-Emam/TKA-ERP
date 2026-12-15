@@ -1,6 +1,13 @@
-// Public certificate lookup API, compatible with both deployed SQL shapes:
-//  - legacy single-argument public_certificate_lookup(p_certificate_number)
-//  - reviewed two-argument version with the rollout gate + national-ID support
+// Public certificate lookup API. One SQL shape only: the reviewed two-argument
+// public_certificate_lookup(p_search_mode, p_search_value), which carries the
+// rollout gate, the keyed national-ID match and the PUB-04 field list.
+//
+// The legacy single-argument public_certificate_lookup(p_certificate_number) is
+// deliberately NOT called from the browser. It has no rollout gate, no rate
+// limit and returns the assessment score, so falling back to it would serve
+// data outside PUB-04 to any visitor. When the reviewed function is absent the
+// page reports the service as unavailable instead of guessing.
+//
 // The page must never show a raw database message to a visitor, so every
 // outcome is mapped to an explicit, human-readable state.
 
@@ -17,11 +24,15 @@ export type LookupMode = 'number' | 'national-id';
 export type LookupOutcome =
   | { kind: 'results'; rows: CertificateRow[] }
   | { kind: 'not_found' }
+  | { kind: 'throttled' }
   | { kind: 'unavailable' };
+
+/** Mirrors the per-value window enforced inside public_certificate_lookup. */
+export const THROTTLE_WINDOW_MINUTES = 10;
 
 // Structurally compatible with supabase-js: the builder is thenable but is not
 // typed as a Promise, so we accept anything awaitable.
-export type RpcResult = { data: unknown; error: { message: string } | null };
+export type RpcResult = { data: unknown; error: { message: string; code?: string } | null };
 export type RpcClient = {
   rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<RpcResult>;
 };
@@ -52,6 +63,11 @@ function normaliseRows(data: unknown): CertificateRow[] {
 }
 
 /** Missing function, closed gate, or unconfigured key: the service cannot answer yet. */
+/** The per-value throttle refused this attempt. Says nothing about existence. */
+export function isThrottleRefusal(message: string): boolean {
+  return /too many verification attempts/i.test(message);
+}
+
 export function isServiceUnavailable(message: string): boolean {
   return /not enabled|not configured|could not find the function|schema cache|permission denied/i.test(
     message,
@@ -66,35 +82,14 @@ export async function lookupCertificates(
   const value = rawValue.trim();
   if (!value) return { kind: 'not_found' };
 
-  // National ID is only served by the reviewed (two-argument, gated) function.
-  if (mode === 'number') {
-    const modern = await client.rpc('public_certificate_lookup', {
-      p_search_mode: 'number',
-      p_search_value: value,
-    });
-    if (!modern.error) {
-      const rows = normaliseRows(modern.data);
-      return rows.length > 0 ? { kind: 'results', rows: sortNewestFirst(rows) } : { kind: 'not_found' };
-    }
-    if (isServiceUnavailable(modern.error.message) && /could not find the function|schema cache/i.test(modern.error.message)) {
-      // Deployed project still carries the legacy signature only.
-      const legacy = await client.rpc('public_certificate_lookup', { p_certificate_number: value });
-      if (legacy.error) {
-        return isServiceUnavailable(legacy.error.message)
-          ? { kind: 'unavailable' }
-          : { kind: 'unavailable' };
-      }
-      const rows = normaliseRows(legacy.data);
-      return rows.length > 0 ? { kind: 'results', rows: sortNewestFirst(rows) } : { kind: 'not_found' };
-    }
-    return { kind: 'unavailable' };
-  }
-
-  const modern = await client.rpc('public_certificate_lookup', {
-    p_search_mode: 'national-id',
+  const result = await client.rpc('public_certificate_lookup', {
+    p_search_mode: mode,
     p_search_value: value,
   });
-  if (modern.error) return { kind: 'unavailable' };
-  const rows = normaliseRows(modern.data);
+  if (result.error) {
+    return isThrottleRefusal(result.error.message) ? { kind: 'throttled' } : { kind: 'unavailable' };
+  }
+
+  const rows = normaliseRows(result.data);
   return rows.length > 0 ? { kind: 'results', rows: sortNewestFirst(rows) } : { kind: 'not_found' };
 }

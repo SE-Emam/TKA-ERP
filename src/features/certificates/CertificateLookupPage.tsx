@@ -6,6 +6,7 @@ import {
   lookupCertificates,
   maskNationalId,
   isServiceUnavailable,
+  THROTTLE_WINDOW_MINUTES,
   formatIssueDate,
   type CertificateRow,
   type LookupMode,
@@ -65,6 +66,14 @@ export function CertificateLookupPage() {
             ? 'خدمة التحقق من الشهادات غير مفعّلة بعد. لم يُرسل أي رقم ولم يُحفظ.'
             : 'Certificate verification is not enabled yet. Nothing was sent or stored.',
         );
+      }
+      if (outcome.kind === 'throttled') {
+        setError(
+          isAr
+            ? `تمت محاولات كثيرة لهذا الرقم. حاول مرة أخرى بعد نحو ${THROTTLE_WINDOW_MINUTES} دقائق.`
+            : `Too many attempts for this number. Try again in about ${THROTTLE_WINDOW_MINUTES} minutes.`,
+        );
+        return;
       }
       if (outcome.kind === 'not_found') {
         setNotFound(true);

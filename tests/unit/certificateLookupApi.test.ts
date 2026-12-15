@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {
   isServiceUnavailable,
+  isThrottleRefusal,
   formatIssueDate,
   lookupCertificates,
   maskNationalId,
@@ -57,22 +58,48 @@ await test('treats a closed gate or missing function as unavailable, not "not fo
   assert.equal(isServiceUnavailable('relation does not exist'), false);
 });
 
-await test('falls back to the legacy single-argument signature when the reviewed one is absent', async () => {
-  const client = fakeClient((_fn, args) => {
-    if ('p_search_mode' in args) {
+await test('never falls back to the legacy single-argument signature', async () => {
+  const calls: Array<Record<string, unknown>> = [];
+  const client = {
+    rpc: async (_fn: string, args: Record<string, unknown>) => {
+      calls.push(args);
       return {
         data: null,
-        error: { message: 'Could not find the function public.public_certificate_lookup(p_search_mode, p_search_value) in the schema cache' },
+        error: {
+          message:
+            'Could not find the function public.public_certificate_lookup(p_search_mode, p_search_value) in the schema cache',
+        },
       };
-    }
-    return {
-      data: [{ certificate_number: 'LEGACY-1', issued_at: null, student_name: 'Synthetic Student', course_name: 'Demo Course' }],
-      error: null,
-    };
-  });
-  const outcome = await lookupCertificates(client, 'number', 'LEGACY-1');
-  assert.equal(outcome.kind, 'results');
-  if (outcome.kind === 'results') assert.equal(outcome.rows[0].certificate_number, 'LEGACY-1');
+    },
+  };
+  const outcome = await lookupCertificates(client, 'number', 'SYNTHETIC-CERT-001');
+  assert.deepEqual(outcome, { kind: 'unavailable' });
+  assert.equal(calls.length, 1, 'the page must make exactly one lookup call');
+  assert.deepEqual(Object.keys(calls[0]).sort(), ['p_search_mode', 'p_search_value']);
+  assert.ok(!('p_certificate_number' in calls[0]), 'the legacy signature must never be called');
+});
+
+await test('national-ID lookups use the same single reviewed shape', async () => {
+  const calls: Array<Record<string, unknown>> = [];
+  const client = {
+    rpc: async (_fn: string, args: Record<string, unknown>) => {
+      calls.push(args);
+      return { data: [], error: null };
+    },
+  };
+  const outcome = await lookupCertificates(client, 'national-id', '29001011234567');
+  assert.deepEqual(outcome, { kind: 'not_found' });
+  assert.deepEqual(calls, [{ p_search_mode: 'national-id', p_search_value: '29001011234567' }]);
+});
+
+await test('maps a per-value throttle refusal to its own state, not to "unavailable"', async () => {
+  const client = fakeClient(() => ({
+    data: null,
+    error: { code: '54000', message: 'too many verification attempts for this value; try again later' },
+  }));
+  assert.deepEqual(await lookupCertificates(client, 'number', 'SYNTHETIC-CERT-001'), { kind: 'throttled' });
+  assert.equal(isThrottleRefusal('too many verification attempts for this value; try again later'), true);
+  assert.equal(isThrottleRefusal('public certificate lookup is not enabled'), false);
 });
 
 await test('reports not_found for an empty result set', async () => {
