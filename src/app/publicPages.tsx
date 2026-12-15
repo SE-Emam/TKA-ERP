@@ -18,7 +18,6 @@ import { TechnoMathContent } from '../features/programs/TechnoMathContent';
 import { DigitalizationContent } from '../features/programs/DigitalizationContent';
 import '../pages/admissions-form.css';
 import '../pages/contact-request.css';
-import '../pages/track-roadmap.css';
 import '../styles/tech-english.css';
 import { humanizeErrorMessage } from '../lib/errors';
 import { readContactRequestGate } from '../lib/contactRequestGate';
@@ -464,34 +463,104 @@ function TechMakersTrackCard({
   );
 }
 
-const TECH_MAKERS_ROADMAPS: Record<string, { title: { ar: string; en: string }; ages: { ar: string; en: string }; steps: { ar: string[]; en: string[] } }> = {
+// Owner-approved working structure (2026-12-14, reaffirmed 2026-12-16):
+// inside every Tech Makers age track the student moves through four levels,
+// three months each, two hours a week in one or two sessions by absorption.
+// Passing is by evaluation and a graduation project, not by duration: a
+// level may extend (up to about five months) until absorption. Extra tools
+// inside each level and continuous guardian evaluation reports.
+// Owner rule 2026-12-16: no component outside the site design system, so
+// this roadmap is built only from existing site classes (program-section,
+// section-heading, about-values, eyebrow, notice, button) and tokens.
+const TECH_MAKERS_TRACKS: Record<string, { title: { ar: string; en: string }; ages: { ar: string; en: string } }> = {
   explorers: {
     title: { ar: 'مسار المستكشفين – Explorers', en: 'Explorers' },
     ages: { ar: '8 – 10 سنوات', en: '8 – 10 years' },
-    steps: {
-      ar: ['أساسيات التفكير الحسابي وحل المشكلات خطوة بخطوة', 'البرمجة المرئية وبناء أول مشاريع صغيرة ممتعة', 'مفاهيم مبسطة للذكاء الاصطناعي تناسب العمر', 'الاستخدام الآمن والمسؤول للتكنولوجيا', 'مشروع ختامي يعرضه الطالب وتقييم لمستواه'],
-      en: ['Foundations of computational thinking and step-by-step problem-solving', 'Visual programming and first small, fun projects', 'Simplified, age-appropriate AI concepts', 'Safe and responsible use of technology', 'A closing project the student presents, with a level assessment'],
-    },
   },
   builders: {
     title: { ar: 'مسار الصنّاع – Builders', en: 'Builders' },
     ages: { ar: '11 – 13 سنة', en: '11 – 13 years' },
-    steps: {
-      ar: ['الانتقال من البرمجة المرئية إلى البرمجة النصية', 'تنمية مهارات حل المشكلات والتفكير المنطقي', 'بناء تطبيقات وألعاب بسيطة', 'استخدام أدوات الذكاء الاصطناعي في المشاريع', 'مشاريع عملية متدرجة وتقييم للانتقال للمسار التالي'],
-      en: ['Moving from visual to text-based programming', 'Problem-solving and logical-thinking skills', 'Building simple apps and games', 'Using AI tools inside projects', 'Graded practical projects and assessment for the next track'],
-    },
   },
   innovators: {
     title: { ar: 'مسار المبتكرين – Innovators', en: 'Innovators' },
     ages: { ar: '14 – 16 سنة', en: '14 – 16 years' },
-    steps: {
-      ar: ['برمجة أكثر تقدمًا وبناء مشاريع واقعية', 'ذكاء اصطناعي تطبيقي وأساسيات علوم البيانات', 'بناء سابقة أعمال (Portfolio) من مشاريع الطالب', 'الاستعداد للمسابقات والتخصصات المستقبلية', 'مشروع ختامي وتقييم شامل للمستوى'],
-      en: ['More advanced programming and real-world projects', 'Applied AI and data-science foundations', 'Building a portfolio from the student’s projects', 'Preparation for competitions and future specializations', 'A closing project and a full level assessment'],
-    },
   },
 };
 
-function TrackRoadmapWindow({
+const TECH_MAKERS_LEVELS: Record<'ar' | 'en', { title: string; content: string; duration: string }[]> = {
+  ar: [
+    {
+      title: 'المستوى الأول – البداية الصحيحة',
+      content: 'Scratch + Canva، مع أدوات إضافية داخل المستوى.',
+      duration: 'مدة المستوى: 3 شهور',
+    },
+    {
+      title: 'المستوى الثاني – من اللعب إلى التطبيق',
+      content: 'App Inventor + الذكاء الاصطناعي، مع أدوات إضافية داخل المستوى.',
+      duration: 'مدة المستوى: 3 شهور',
+    },
+    {
+      title: 'المستوى الثالث – البرمجة الحقيقية',
+      content: 'Python، مع أدوات إضافية داخل المستوى.',
+      duration: 'مدة المستوى: 3 شهور',
+    },
+    {
+      title: 'المستوى الرابع – صانع المستقبل',
+      content: 'Web (HTML/CSS/JS) + AI Agents + أمن المعلومات، مع أدوات إضافية داخل المستوى.',
+      duration: 'مدة المستوى: 3 شهور',
+    },
+  ],
+  en: [
+    {
+      title: 'Level 1 – The Right Start',
+      content: 'Scratch + Canva, with extra tools inside the level.',
+      duration: 'Level duration: 3 months',
+    },
+    {
+      title: 'Level 2 – From Play to Application',
+      content: 'App Inventor + AI, with extra tools inside the level.',
+      duration: 'Level duration: 3 months',
+    },
+    {
+      title: 'Level 3 – Real Programming',
+      content: 'Python, with extra tools inside the level.',
+      duration: 'Level duration: 3 months',
+    },
+    {
+      title: 'Level 4 – Future Maker',
+      content: 'Web (HTML/CSS/JS) + AI Agents + information security, with extra tools inside the level.',
+      duration: 'Level duration: 3 months',
+    },
+  ],
+};
+
+function TechMakersLevelsGrid({ locale }: { locale: 'ar' | 'en' }) {
+  return (
+    <section className="about-values wrap">
+      {TECH_MAKERS_LEVELS[locale].map((level, index) => (
+        <article key={level.title}>
+          <span>{String(index + 1).padStart(2, '0')}</span>
+          <h3>{level.title}</h3>
+          <p>{level.content}</p>
+          <p>{level.duration}</p>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function TechMakersLevelsIntro({ locale }: { locale: 'ar' | 'en' }) {
+  const isAr = locale === 'ar';
+  return (
+    <p className="intro-copy">
+      {isAr
+        ? 'داخل كل مسار أربعة مستويات، مدة كل مستوى 3 شهور، بمعدل ساعتين أسبوعيًا في حصة واحدة أو حصتين حسب الاستيعاب. الانتقال من مستوى للتالي بالتقييم ومشروع التخرج، لا بالمدة: قد يمتد المستوى حتى الاستيعاب الكامل، وتقارير تقييم مستمرة تصل لولي الأمر.'
+        : 'Inside every track there are four levels, three months each, at two hours a week in one or two sessions depending on absorption. Moving to the next level is by evaluation and a graduation project, not by duration: a level may extend until full absorption, with continuous evaluation reports to the guardian.'}
+    </p>
+  );
+}
+
+function TrackRoadmapSection({
   track,
   locale,
   href,
@@ -503,59 +572,39 @@ function TrackRoadmapWindow({
   onClose: () => void;
 }) {
   const isAr = locale === 'ar';
-  const roadmap = TECH_MAKERS_ROADMAPS[track];
+  const info = TECH_MAKERS_TRACKS[track];
+  const sectionRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  if (!roadmap) return null;
+    sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [track]);
+  if (!info) return null;
   return (
-    <div className="track-roadmap-backdrop" onClick={onClose} role="presentation">
-      <div
-        className="track-roadmap-window"
-        role="dialog"
-        aria-modal="true"
-        aria-label={roadmap.title[locale]}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="track-roadmap-head">
-          <div>
-            <p className="eyebrow eyebrow-blue">
-              <span /> {isAr ? 'خارطة المسار' : 'TRACK ROADMAP'}
-            </p>
-            <h2>{roadmap.title[locale]}</h2>
-            <p className="track-ages">{roadmap.ages[locale]}</p>
-          </div>
-          <button type="button" className="track-roadmap-close" onClick={onClose} aria-label={isAr ? 'إغلاق' : 'Close'}>
-            ×
-          </button>
-        </div>
-        <ol className="track-roadmap-steps">
-          {roadmap.steps[locale].map((step, index) => (
-            <li key={step}>
-              <span className="step-num">{index + 1}</span>
-              <span>{step}</span>
-            </li>
-          ))}
-        </ol>
-        <p>
-          {isAr
-            ? 'يُحدد قبول الطالب ومساره التعليمي بعد تقييم مبدئي لمستواه المعرفي والإدراكي.'
-            : 'Admission and track placement follow an initial assessment of the student’s knowledge and cognitive level.'}
-        </p>
-        <div className="track-roadmap-actions">
-          <Link className="button button-blue" to={href(`/admissions?program=tech-makers&track=${track}`)}>
-            {isAr ? 'تسجيل في هذا المسار' : 'Register in this track'}
-          </Link>
-          <button type="button" className="button" onClick={onClose}>
-            {isAr ? 'رجوع' : 'Back'}
-          </button>
+    <section className="section program-section" ref={sectionRef} aria-label={info.title[locale]}>
+      <div className="wrap section-heading">
+        <div>
+          <p className="eyebrow eyebrow-blue">
+            <span /> {isAr ? 'خارطة المسار' : 'TRACK ROADMAP'}
+          </p>
+          <h2>{info.title[locale]}</h2>
+          <p className="track-ages">{info.ages[locale]}</p>
+          <TechMakersLevelsIntro locale={locale} />
         </div>
       </div>
-    </div>
+      <TechMakersLevelsGrid locale={locale} />
+      <div className="wrap">
+        <p className="notice">
+          {isAr
+            ? 'يُحدد قبول الطالب ومساره التعليمي ومستوى البداية بعد تقييم مبدئي لمستواه المعرفي والإدراكي.'
+            : 'Admission, track placement, and the starting level follow an initial assessment of the student’s knowledge and cognitive level.'}
+        </p>
+        <Link className="button button-blue" to={href(`/admissions?program=tech-makers&track=${track}`)}>
+          {isAr ? 'تسجيل في هذا المسار' : 'Register in this track'}
+        </Link>{' '}
+        <button type="button" className="button" onClick={onClose}>
+          {isAr ? 'رجوع' : 'Back'}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -773,6 +822,27 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
         </p>
       </section>
 
+      {roadmapTrack && (
+        <TrackRoadmapSection
+          track={roadmapTrack}
+          locale={locale}
+          href={href}
+          onClose={() => setRoadmapTrack(null)}
+        />
+      )}
+
+      {/* Level division inside every track (owner-approved structure) */}
+      <section className="section wrap program-detail">
+        <div>
+          <p className="eyebrow eyebrow-blue">
+            <span /> {isAr ? 'تقسيمة المستويات' : 'LEVEL DIVISION'}
+          </p>
+          <h2>{isAr ? 'أربعة مستويات داخل كل مسار.' : 'Four levels inside every track.'}</h2>
+          <TechMakersLevelsIntro locale={locale} />
+        </div>
+      </section>
+      <TechMakersLevelsGrid locale={locale} />
+
       {/* Learning methodology */}
       <section className="section wrap program-detail">
         <div>
@@ -804,14 +874,6 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
           </Link>
         </div>
       </section>
-      {roadmapTrack && (
-        <TrackRoadmapWindow
-          track={roadmapTrack}
-          locale={locale}
-          href={href}
-          onClose={() => setRoadmapTrack(null)}
-        />
-      )}
     </>
   );
 }
@@ -1823,7 +1885,7 @@ export function AdmissionsPage() {
             <h3 className="step-title">{locale === 'ar' ? 'بيانات البرنامج والتسجيل' : 'Program & enrollment'}</h3>
 
             {selectedCourse && (
-              <p className="selected-track-banner" role="status">
+              <p className="notice" role="status">
                 {locale === 'ar' ? 'اخترت: ' : 'You chose: '}
                 {selectedCourse.title}
                 {selectedCourse.min_age !== null && selectedCourse.max_age !== null
