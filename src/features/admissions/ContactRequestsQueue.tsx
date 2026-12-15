@@ -42,7 +42,7 @@ export function ContactRequestsQueue() {
   const load = useCallback(async () => {
     if (!supabase) {
       setLoading(false);
-      setError(t('الواجهة الخلفية غير موصولة؛ لا يمكن قراءة طلبات المكالمات.'));
+      setError(t('الخدمة غير متاحة حاليًا؛ لا يمكن قراءة طلبات المكالمات.'));
       return;
     }
     setLoading(true);

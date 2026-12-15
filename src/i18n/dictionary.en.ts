@@ -720,7 +720,7 @@ export const enDictionary: Record<string, string> = {
   "عدد الطلبات": "Requests shown",
   "تحديث": "Refresh",
   "جارٍ قراءة طلبات المكالمات…": "Loading call requests…",
-  "الواجهة الخلفية غير موصولة؛ لا يمكن قراءة طلبات المكالمات.": "The backend is not connected, so call requests cannot be read.",
+  "الخدمة غير متاحة حاليًا؛ لا يمكن قراءة طلبات المكالمات.": "The service is currently unavailable, so call requests cannot be read.",
   "لا توجد طلبات مكالمات بعد.": "No call requests yet.",
   "لا توجد طلبات بهذه الحالة.": "No requests with this status.",
   "التاريخ": "Date",
@@ -735,4 +735,6 @@ export const enDictionary: Record<string, string> = {
   "تعذر التحقق من حالة الاستمارة": "Intake state could not be checked",
   "جارٍ التحقق من حالة الاستمارة…": "Checking the intake state…",
   "الطلبات تُقرأ مباشرة من قاعدة البيانات، ولا يصل تنبيه تلقائي عند وصول طلب جديد. فتح الاستمارة للجمهور قرار منفصل غير متاح من هذه الشاشة.": "Requests are read directly from the database and no alert is sent when a new one arrives. Opening the intake to the public is a separate decision that this screen cannot make.",
+  "تسجيل الدخول غير متاح حاليًا، برجاء التواصل معنا عبر واتساب.": "Sign-in is currently unavailable. Please contact us on WhatsApp.",
+  "الخدمة غير متاحة حاليًا، فمقدرناش نسجل الطلب. بياناتك لسه في الصفحة — جرّب تاني بعد شوية أو تواصل معنا عبر واتساب.": "The service is currently unavailable, so we could not record your request. Your details are still on this page — please try again shortly or contact us on WhatsApp.",
 };
