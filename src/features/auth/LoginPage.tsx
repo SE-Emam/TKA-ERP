@@ -128,7 +128,7 @@ export function LoginPage() {
           <header className="auth-login-header">
             <h1 className="auth-login-title">{tr(ui.login)}</h1>
             <p className="auth-login-desc" style={{ marginTop: 8 }}>
-              {t('الدخول غير موصول: لم تُضبط VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY. لا توجد مصادقة فعلية في هذه المعاينة.')}
+              {t('تسجيل الدخول غير متاح حاليًا، برجاء التواصل معنا عبر واتساب.')}
             </p>
           </header>
         </div>

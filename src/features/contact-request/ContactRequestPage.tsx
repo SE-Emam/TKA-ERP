@@ -128,7 +128,7 @@ export function ContactRequestPage() {
       setNotice({
         kind: 'error',
         message: ar
-          ? 'خدمة الطلبات غير موصولة الآن، فمقدرناش نسجل الطلب. بياناتك لسه في الصفحة — جرّب تاني بعد شوية.'
+          ? 'الخدمة غير متاحة حاليًا، فمقدرناش نسجل الطلب. بياناتك لسه في الصفحة — جرّب تاني بعد شوية أو تواصل معنا عبر واتساب.'
           : 'The request service is not connected right now, so the request was not recorded. Your details are still on the page — please try again shortly.',
       });
       return;

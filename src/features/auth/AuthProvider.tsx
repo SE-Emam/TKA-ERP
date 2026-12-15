@@ -127,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     configured: Boolean(supabase),
     signIn: async (email, password) => {
-      if (!supabase) return { error: 'Sign-in is not configured on this build.', role: null, userRole: null };
+      if (!supabase) return { error: 'تسجيل الدخول غير متاح حاليًا، برجاء التواصل معنا عبر واتساب.', role: null, userRole: null };
       try {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) return { error: error.message, role: null, userRole: null };

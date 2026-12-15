@@ -1526,8 +1526,8 @@ export function AdmissionsPage() {
         kind: 'error',
         message:
           locale === 'ar'
-            ? 'الواجهة الخلفية غير موصولة؛ لا يمكن تسجيل الطلب الآن. لم يُفقد أي شيء، بياناتك تبقى في النموذج.'
-            : 'Backend is not connected; the application cannot be recorded now. Nothing was lost — your data stays in the form.',
+            ? 'الخدمة غير متاحة حاليًا؛ لا يمكن تسجيل الطلب الآن. لم يُفقد أي شيء، بياناتك تبقى في النموذج، أو تواصل معنا عبر واتساب.'
+            : 'The service is currently unavailable; your application cannot be recorded now. Nothing was lost — your data stays in the form, or contact us on WhatsApp.',
       });
       return;
     }
