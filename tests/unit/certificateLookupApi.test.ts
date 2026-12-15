@@ -79,7 +79,7 @@ await test('never falls back to the legacy single-argument signature', async () 
   assert.ok(!('p_certificate_number' in calls[0]), 'the legacy signature must never be called');
 });
 
-await test('national-ID lookups use the same single reviewed shape', async () => {
+await test('certificate-number lookups use the one reviewed RPC shape', async () => {
   const calls: Array<Record<string, unknown>> = [];
   const client = {
     rpc: async (_fn: string, args: Record<string, unknown>) => {
@@ -87,9 +87,9 @@ await test('national-ID lookups use the same single reviewed shape', async () =>
       return { data: [], error: null };
     },
   };
-  const outcome = await lookupCertificates(client, 'national-id', '29001011234567');
+  const outcome = await lookupCertificates(client, 'number', 'SYNTHETIC-CERT-001');
   assert.deepEqual(outcome, { kind: 'not_found' });
-  assert.deepEqual(calls, [{ p_search_mode: 'national-id', p_search_value: '29001011234567' }]);
+  assert.deepEqual(calls, [{ p_search_mode: 'number', p_search_value: 'SYNTHETIC-CERT-001' }]);
 });
 
 await test('maps a per-value throttle refusal to its own state, not to "unavailable"', async () => {
@@ -107,22 +107,55 @@ await test('reports not_found for an empty result set', async () => {
   assert.deepEqual(await lookupCertificates(client, 'number', 'NOPE'), { kind: 'not_found' });
 });
 
-await test('national-ID mode never falls back and reports unavailable when the gate is closed', async () => {
-  const client = fakeClient(() => ({ data: null, error: { message: 'public certificate lookup is not enabled' } }));
-  assert.deepEqual(await lookupCertificates(client, 'national-id', '29001011234567'), { kind: 'unavailable' });
-});
+function fakeFunctions(handler: (name: string, body: unknown) => { data: unknown; error: { message: string; context?: { status?: number } } | null }) {
+  const calls: { name: string; body: unknown }[] = [];
+  return {
+    calls,
+    client: {
+      rpc: async () => {
+        throw new Error('the national-ID path must not touch the database RPC');
+      },
+      functions: {
+        invoke: async (name: string, options: { body: unknown }) => {
+          calls.push({ name, body: options.body });
+          return handler(name, options.body);
+        },
+      },
+    },
+  };
+}
 
-await test('national-ID mode returns masked-capable rows ordered newest first', async () => {
-  const client = fakeClient(() => ({
-    data: [
-      { certificate_number: 'N1', issued_at: '2025-01-01T00:00:00Z', student_name: 'A', course_name: 'C' },
-      { certificate_number: 'N2', issued_at: '2026-02-01T00:00:00Z', student_name: 'A', course_name: 'D' },
-    ],
+await test('national-ID mode goes through the edge function, never the database RPC', async () => {
+  const { calls, client } = fakeFunctions(() => ({
+    data: {
+      rows: [
+        { certificate_number: 'N1', issued_at: '2025-01-01T00:00:00Z', student_name: 'A', course_name: 'C' },
+        { certificate_number: 'N2', issued_at: '2026-02-01T00:00:00Z', student_name: 'A', course_name: 'D' },
+      ],
+    },
     error: null,
   }));
   const outcome = await lookupCertificates(client, 'national-id', '29001011234567');
   assert.equal(outcome.kind, 'results');
   if (outcome.kind === 'results') assert.equal(outcome.rows[0].certificate_number, 'N2');
+  assert.deepEqual(calls, [{ name: 'certificate-lookup', body: { national_id: '29001011234567' } }]);
+});
+
+await test('national-ID mode reports unavailable when the function is absent or refuses', async () => {
+  assert.deepEqual(
+    await lookupCertificates(fakeClient(() => ({ data: null, error: null })), 'national-id', '29001011234567'),
+    { kind: 'unavailable' },
+  );
+  const { client } = fakeFunctions(() => ({ data: null, error: { message: 'lookup is not configured', context: { status: 503 } } }));
+  assert.deepEqual(await lookupCertificates(client, 'national-id', '29001011234567'), { kind: 'unavailable' });
+});
+
+await test('a throttled national-ID refusal is its own state, not "unavailable"', async () => {
+  const { client } = fakeFunctions(() => ({
+    data: null,
+    error: { message: 'Edge Function returned a non-2xx status code', context: { status: 429 } },
+  }));
+  assert.deepEqual(await lookupCertificates(client, 'national-id', '29001011234567'), { kind: 'throttled' });
 });
 
 await test('formats issue dates for both locales and tolerates bad input', () => {
