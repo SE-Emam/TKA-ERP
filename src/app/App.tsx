@@ -13,7 +13,7 @@ import { ui } from '../i18n/ui';
 import { HomePage } from '../pages/HomePage';
 import { AboutPage } from '../pages/AboutPage';
 import { authenticatedRoutes, programRoutes, publicRoutes } from './routeRegistry';
-import { programs } from './publicPages';
+import { programs, visiblePrograms } from './publicPages';
 // Route-level code splitting: the five protected workspaces and the certificate
 // lookup are separate chunks, so a visitor to the public pages never downloads
 // the workspace code (admin, supervisor, trainer, guardian and student desks).
@@ -185,8 +185,7 @@ function AppShell() {
                 {tr(ui.programs)} <span aria-hidden="true">⌄</span>
               </button>
               <div className="dropdown-panel" id="programs-menu">
-                <Link to={href('/programs')} onClick={closeNavigation}>{tr(ui.allPrograms)}</Link>
-                {programRoutes.map((route) => {
+                {programRoutes.filter((route) => visiblePrograms.some((p) => `/${p.id}` === route.path)).map((route) => {
                   const program = programs.find((p) => `/${p.id}` === route.path);
                   // Owner directive (Nov 2026): Arabic dropdown labels for the
                   // programs nav — presentation-only map; English stays as-is
