@@ -115,6 +115,8 @@ html[lang="ar"] .role-card h3 {
   font-family: var(--font-ui);
   font-weight: 700;
   line-height: 1.35;
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 /* ==========================================================================
@@ -180,3 +182,6 @@ a.button-light {
   outline: 3px solid #feb700 !important;
   outline-offset: 2px !important;
 }
+
+/* Owner 2026-12-16: remove eyebrow/kicker side texts and dash lines site-wide. */
+.eyebrow { display: none !important; }

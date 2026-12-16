@@ -44,7 +44,7 @@ export interface ProgramItem {
 export const programs: ProgramItem[] = [
   {
     id: 'tech-makers',
-    title: { ar: 'صناع التكنولوجيا (Tech Makers)', en: 'Tech Makers' },
+    title: { ar: 'تك ميكرز', en: 'Tech Makers' },
     summary: {
       ar: 'استكشف التكنولوجيا من خلال الممارسة العملية وحل المشكلات الإبداعي والمشاريع الواقعية.',
       en: 'Explore technology through guided practice, creative problem-solving, and projects.',
@@ -53,7 +53,7 @@ export const programs: ProgramItem[] = [
   },
   {
     id: 'techno-math',
-    title: { ar: 'تكنو ماث (Techno Math)', en: 'Techno Math' },
+    title: { ar: 'تكنو ماث', en: 'Techno Math' },
     summary: {
       ar: 'اكتشف المفاهيم الرياضية عبر مسار تعليمي تطبيقي مرتبط بالتقنية والحوسبة.',
       en: 'Discover mathematical ideas through a practical, technology-connected learning path.',
@@ -62,7 +62,7 @@ export const programs: ProgramItem[] = [
   },
   {
     id: 'tech-english',
-    title: { ar: 'الإنجليزية التقنية (Tech English)', en: 'Tech English' },
+    title: { ar: 'تك إنجلش', en: 'Tech English' },
     summary: {
       ar: 'ابنِ مهارات التواصل باللغة الإنجليزية في سياق تقني وعملي متقدم.',
       en: 'Build English communication skills through a learning path connected to technology.',
@@ -1546,28 +1546,6 @@ export function ContactChannelsSection({ locale }: { locale: 'ar' | 'en' }) {
           ? 'تقدر تتواصل مع الأكاديمية على واتساب، أو تتابع صفحتنا على فيسبوك.'
           : 'You can reach the academy on WhatsApp, or follow our page on Facebook.'}
       </p>
-      <div className="hero-actions">
-        <a
-          className="inline-link"
-          href={whatsappUrlFor('general', locale)}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ marginTop: 0 }}
-        >
-          <IconWhatsApp width={16} height={16} /> {CONTACT_LABELS.whatsapp[locale]}{' '}
-          <span aria-hidden="true">→</span>
-        </a>
-        <a
-          className="inline-link"
-          href={FACEBOOK_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ marginTop: 0 }}
-        >
-          <IconFacebook width={16} height={16} /> {CONTACT_LABELS.facebook[locale]}{' '}
-          <span aria-hidden="true">→</span>
-        </a>
-      </div>
     </section>
   );
 }
@@ -1598,7 +1576,7 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
               : program.title[locale]
             : isTechnoMath
               ? locale === 'ar'
-                ? 'برنامج الحساب الذهني – تكنو ماث (Techno Math)'
+                ? 'برنامج الحساب الذهني – تكنو ماث'
                 : 'Mental Arithmetic Program – Techno Math'
               : isDigitalization
                 ? locale === 'ar'
@@ -2166,8 +2144,8 @@ export function AdmissionsPage() {
           {catalogueState === 'ready' && (
           <div className="notice" style={{ marginTop: 20 }}>
             {locale === 'ar'
-              ? 'تُسجَّل بيانات الكورس في سجل القبول باسمك الحالي من المصادقة فقط. الرقم القومي وأرقام التواصل والعنوان والبيانات الحساسة تُحفظ ولا تُرسل إلى سجل القبول حتى يُعتمد مسار الإرسال المشفّر المعتمد — ستتواصل معك الأكاديمية للتأكيد وإتمام التسجيل عند اعتماد الطلب.'
-              : 'Only the course record is saved in the admissions register under your current signed-in identity. National ID, contact numbers, address and sensitive data are held in the form and are NOT written until the approved encrypted submission path is activated — the academy will contact you to confirm and complete the registration once the application is approved.'}
+              ? 'بياناتكم في أمان: جميع البيانات مشفّرة ومؤمّنة وفقًا لقانون حماية البيانات الشخصية، وتتعهد الأكاديمية بعدم مشاركة أي بيانات شخصية أو تداولها خارج نطاق العملية التعليمية.'
+              : 'Your data is safe: all data is encrypted and secured in accordance with personal data protection law, and the academy undertakes not to share or circulate any personal data outside the scope of the educational process.'}
           </div>
           )}
         </div>

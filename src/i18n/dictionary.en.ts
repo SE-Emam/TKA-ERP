@@ -737,4 +737,11 @@ export const enDictionary: Record<string, string> = {
   "الطلبات تُقرأ مباشرة من قاعدة البيانات، ولا يصل تنبيه تلقائي عند وصول طلب جديد. فتح الاستمارة للجمهور قرار منفصل غير متاح من هذه الشاشة.": "Requests are read directly from the database and no alert is sent when a new one arrives. Opening the intake to the public is a separate decision that this screen cannot make.",
   "تسجيل الدخول غير متاح حاليًا، برجاء التواصل معنا عبر واتساب.": "Sign-in is currently unavailable. Please contact us on WhatsApp.",
   "الخدمة غير متاحة حاليًا، فمقدرناش نسجل الطلب. بياناتك لسه في الصفحة — جرّب تاني بعد شوية أو تواصل معنا عبر واتساب.": "The service is currently unavailable, so we could not record your request. Your details are still on this page — please try again shortly or contact us on WhatsApp.",
+  "البريد الإلكتروني": "Email address",
+  "كلمة المرور": "Password",
+  "جارٍ التحقق من الجلسة…": "Checking your session…",
+  "جارٍ الدخول…": "Signing in…",
+  "خدمة المنصة غير متاحة حالياً.": "The platform service is currently unavailable.",
+  "فشل إرسال طلب الشهادة عبر الخادم.": "Failed to send the certificate request.",
+  "فشل إصدار الشهادة في الخدمة الخارجية.": "Certificate issuance failed.",
 };

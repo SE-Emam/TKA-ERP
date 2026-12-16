@@ -233,7 +233,7 @@ function AppShell() {
                     {
                       'tech-makers': 'تك ميكرز',
                       'techno-math': 'تكنو ماث',
-                      'tech-english': 'لغة إنجليزية تكنولوجية',
+                      'tech-english': 'تك إنجلش',
                       'free-courses': 'دورات مجانية',
                       'digitalization': 'التحول الرقمي',
                     }[program.id];
@@ -259,18 +259,6 @@ function AppShell() {
             >
               {user ? (locale === 'ar' ? 'حسابي' : 'My Account') : tr(ui.login)}
             </Link>
-            <Link
-              className="nav-link nav-lang-link"
-              to={languageTarget(nextLocale)}
-              onClick={() => {
-                rememberLocale(nextLocale);
-                closeNavigation();
-              }}
-              aria-label={locale === 'ar' ? 'التحويل إلى الإنجليزية' : 'Switch to Arabic'}
-            >
-              <span>{locale === 'ar' ? 'English' : 'العربية'}</span>
-              <IconGlobe width={16} height={16} />
-            </Link>
           </nav>
 
           {/* WP-5 §3 — single unified header access element (architect decision):
@@ -278,19 +266,6 @@ function AppShell() {
               authenticated → exactly one «حسابي» link to the user's role workspace.
               Accompanied by a transparent background language toggle icon. */}
           <div className="header-actions">
-            {/* Owner directive 2026-12-16: WhatsApp reachable from every page.
-                Same icon control as the language toggle, so it sits in the
-                existing action cluster instead of introducing a new one. */}
-            <a
-              className="header-lang-btn"
-              href={whatsappUrlFor('general', locale)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={CONTACT_LABELS.whatsappAria[locale]}
-              title={CONTACT_LABELS.whatsapp[locale]}
-            >
-              <IconWhatsApp width={18} height={18} />
-            </a>
             <Link
               className="header-lang-btn"
               to={languageTarget(nextLocale)}
@@ -409,8 +384,7 @@ function AppShell() {
                 rel="noopener noreferrer"
                 aria-label={CONTACT_LABELS.whatsappAria[locale]}
               >
-                <IconWhatsApp width={16} height={16} />
-                <span>{CONTACT_LABELS.whatsapp[locale]}</span>
+                <IconWhatsApp width={20} height={20} />
               </a>
               <a
                 className="footer-compact-logout"
@@ -419,8 +393,7 @@ function AppShell() {
                 rel="noopener noreferrer"
                 aria-label={CONTACT_LABELS.facebookAria[locale]}
               >
-                <IconFacebook width={16} height={16} />
-                <span>{CONTACT_LABELS.facebook[locale]}</span>
+                <IconFacebook width={20} height={20} />
               </a>
               {user ? (
                 <button
