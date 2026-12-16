@@ -1,0 +1,45 @@
+/* ==========================================================================
+   TKA Egypt — Motion layer (owner directive 2026-12-16)
+   ==========================================================================
+   Two behaviours only, both driven by the motion tokens in tokens.css:
+
+   1. A section rises and fades in the first time it enters the viewport.
+   2. The page content fades in when the route changes.
+
+   Nothing here is authored into the markup. The classes are added by
+   src/app/App.tsx after the page has rendered, so a browser with no
+   JavaScript, or a script error, shows every section immediately: the CSS
+   never hides content that the script has not opted in. Everything sits
+   inside prefers-reduced-motion: no-preference, so a visitor who asked for
+   reduced motion gets the plain page and pays for no transitions at all.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-reveal {
+    opacity: 0;
+    transform: translateY(var(--motion-rise));
+    transition:
+      opacity var(--motion-base) var(--motion-ease),
+      transform var(--motion-base) var(--motion-ease);
+  }
+
+  .motion-reveal.is-revealed {
+    opacity: 1;
+    transform: none;
+  }
+
+  .motion-page {
+    animation: motion-page-in var(--motion-base) var(--motion-ease) both;
+  }
+
+  @keyframes motion-page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

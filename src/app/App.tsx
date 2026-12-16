@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import logo from '../assets/logo-blue-header.webp';
 import footerLogo from '../assets/logo-white-header.webp';
@@ -32,6 +32,7 @@ import '../styles/header-responsive.css';
 import '../styles/workspace-footer.css';
 import '../styles/workspace-header.css';
 import '../styles/tech-makers.css';
+import '../styles/motion.css';
 import { IconFacebook, IconGlobe, IconLogout, IconWhatsApp } from '../features/student/icons';
 import { CONTACT_LABELS, FACEBOOK_URL, whatsappUrlFor } from '../lib/contactChannels';
 
@@ -104,6 +105,41 @@ function AppShell() {
   const [programsOpen, setProgramsOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const programsButtonRef = useRef<HTMLButtonElement>(null);
+
+  /**
+   * Motion (owner directive 2026-12-16): sections rise in the first time they
+   * are seen, and the page fades in on a route change. Both are opt-in from
+   * here rather than authored into the markup, so nothing is ever hidden by
+   * CSS alone, and both are skipped outright when the visitor asked for
+   * reduced motion. One observer per page, disconnected on the next route.
+   */
+  useEffect(() => {
+    const main = document.getElementById('main-content');
+    if (!main) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    main.classList.add('motion-page');
+    const sections = Array.from(main.querySelectorAll<HTMLElement>('section'));
+    sections.forEach((section) => section.classList.add('motion-reveal'));
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-revealed');
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.04 },
+    );
+    sections.forEach((section) => observer.observe(section));
+
+    return () => {
+      observer.disconnect();
+      main.classList.remove('motion-page');
+      sections.forEach((section) => section.classList.remove('motion-reveal', 'is-revealed'));
+    };
+  }, [location.pathname]);
 
   async function handleLogout() {
     await signOut();

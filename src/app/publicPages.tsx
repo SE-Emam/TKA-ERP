@@ -24,6 +24,7 @@ import { readContactRequestGate } from '../lib/contactRequestGate';
 import { resolveRegistrationCourseSlug } from '../lib/registrationSelection';
 import { CONTACT_LABELS, FACEBOOK_URL, whatsappUrlFor } from '../lib/contactChannels';
 import { IconFacebook, IconWhatsApp } from '../features/student/icons';
+import { ProgramFaq } from '../features/programs/ProgramFaq';
 
 export interface ProgramItem {
   id: string;
@@ -867,6 +868,10 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
       </section>
       {valuesGrid(methodItems)}
 
+      <EndOfLevelBox programId="tech-makers" locale={locale} />
+
+      <ProgramFaq programId="tech-makers" locale={locale} />
+
       {/* Closing call to action */}
       <section className="section callout">
         <div className="wrap callout-inner">
@@ -1265,6 +1270,10 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
         </div>
       </section>
 
+      <EndOfLevelBox programId="tech-english" locale={locale} />
+
+      <ProgramFaq programId="tech-english" locale={locale} />
+
       <section className="section callout">
         <div className="wrap callout-inner">
           <p className="eyebrow">
@@ -1278,6 +1287,241 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
         </div>
       </section>
     </div>
+  );
+}
+
+/**
+ * Tech Makers age tracks on the home page (P1 item 5, owner-approved 2026-12-16).
+ *
+ * The three tracks and their age bands are the ones the programme page already
+ * publishes (TECH_MAKERS_TRACKS), and the level line is the same structure that
+ * page shows. Nothing new is claimed here; the cards only put the entry points
+ * where a visitor lands.
+ */
+export function TechMakersTracksSection({ locale, href }: { locale: 'ar' | 'en'; href: (to: string) => string }) {
+  const isAr = locale === 'ar';
+  const tracks = ['explorers', 'builders', 'innovators'] as const;
+  return (
+    <section className="section program-section">
+      <div className="wrap section-heading">
+        <div>
+          <p className="eyebrow eyebrow-blue">
+            <span /> {isAr ? 'مسارات تك ميكرز' : 'TECH MAKERS TRACKS'}
+          </p>
+          <h2>{isAr ? 'ثلاث مسارات حسب السن.' : 'Three tracks, by age.'}</h2>
+          <p className="intro-copy">
+            {isAr
+              ? 'داخل كل مسار أربعة مستويات: Scratch مع Canva، ثم App Inventor مع الذكاء الاصطناعي، ثم Python، ثم Web مع AI Agents وأمن المعلومات.'
+              : 'Every track has four levels: Scratch with Canva, then App Inventor with AI, then Python, then Web with AI Agents and information security.'}
+          </p>
+        </div>
+      </div>
+      <div className="program-grid wrap">
+        {tracks.map((track) => {
+          const info = TECH_MAKERS_TRACKS[track];
+          return (
+            <article className="program-card" key={track}>
+              <span className="program-mark" aria-hidden="true">
+                {track.slice(0, 2).toUpperCase()}
+              </span>
+              {/* .eyebrow is authored for the dark hero (white text); inside a
+                  white card it must take the blue variant or it disappears. */}
+              <p className="eyebrow eyebrow-blue">{info.ages[locale]}</p>
+              <h3>{info.title[locale]}</h3>
+              <Link className="inline-link" to={href('/tech-makers')}>
+                {isAr ? 'خريطة المسار' : 'Track roadmap'} <span aria-hidden="true">→</span>
+              </Link>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * End of the level (P1 item 7, owner-approved 2026-12-16).
+ *
+ * What the student comes out with at the end of a level, tied to the evaluation
+ * and the graduation project. Every line repeats a rule the programme page
+ * already states; nothing new is promised and no outcome is invented.
+ */
+const END_OF_LEVEL: Record<string, Record<'ar' | 'en', { title: string; copy: string }>> = {
+  'tech-makers': {
+    ar: {
+      title: 'بنهاية كل مستوى',
+      copy: 'الطالب بيتقيّم على المستوى، وبيقدّم مشروع تخرج، وولي الأمر بيوصله تقرير تقييم. الانتقال للمستوى اللي بعده بالتقييم ومشروع التخرج، لا بالمدة، والمستوى ممكن يمتد لحد الاستيعاب الكامل.',
+    },
+    en: {
+      title: 'At the end of every level',
+      copy: 'The student is assessed on the level, delivers a graduation project, and the guardian receives an evaluation report. Moving to the next level is by evaluation and the graduation project, not by duration, and a level may extend until full absorption.',
+    },
+  },
+  'techno-math': {
+    ar: {
+      title: 'بنهاية كل مستوى',
+      copy: 'الطالب بيتقيّم على أهداف المستوى ومخرجاته، وبعد التقييم بينتقل للمستوى اللي بعده: من العداد للتخيل الذهني، ثم للسرعة الذهنية، ثم للاحتراف الذهني.',
+    },
+    en: {
+      title: 'At the end of every level',
+      copy: 'The student is assessed against the level’s goals and outcomes, and moves to the next level after that assessment: from the abacus to mental imagery, then to mental speed, then to mental mastery.',
+    },
+  },
+  'tech-english': {
+    ar: {
+      title: 'بنهاية كل مستوى',
+      copy: 'تقييم نهاية المستوى باختبار ومشروع بيحدد جاهزية الطالب للانتقال، والانتقال مشروط باجتيازه والالتزام بالحضور.',
+    },
+    en: {
+      title: 'At the end of every level',
+      copy: 'An end-of-level test and project confirm the student’s readiness to progress, and moving up depends on passing it and keeping to attendance.',
+    },
+  },
+};
+
+export function EndOfLevelBox({ programId, locale }: { programId: string; locale: 'ar' | 'en' }) {
+  const entry = END_OF_LEVEL[programId];
+  if (!entry) return null;
+  const isAr = locale === 'ar';
+  return (
+    <section className="section wrap">
+      <p className="eyebrow eyebrow-blue">
+        <span /> {isAr ? 'آخر المستوى' : 'END OF THE LEVEL'}
+      </p>
+      <h2>{entry[locale].title}</h2>
+      <p className="notice">{entry[locale].copy}</p>
+    </section>
+  );
+}
+
+/**
+ * Accreditations and external proof (P1 item 11, owner-approved 2026-12-16).
+ *
+ * The owner's own statement about his own accreditations, published as he
+ * stated it: no entity names, no logos, nothing added and nothing softened.
+ * Each line is one of the three parts he named.
+ */
+const ACCREDITATIONS: Record<'ar' | 'en', string[]> = {
+  ar: [
+    'اعتماد بالرقم القومي المصري (أطفال/شباب/أفراد)؛ برامج الشركات والحكومات بختم الجمهورية وموثقة؛ منح النقابات/الخاصة حسب العقد.',
+  ],
+  en: [
+    'Accreditation by Egyptian national ID (children/youth/individuals); corporate and government programmes carrying the republic seal and documented; syndicate/private grants according to the contract.',
+  ],
+};
+
+export function AccreditationsSection({ locale }: { locale: 'ar' | 'en' }) {
+  const isAr = locale === 'ar';
+  return (
+    <section className="section wrap">
+      <p className="eyebrow eyebrow-blue">
+        <span /> {isAr ? 'الاعتماد والتعاون' : 'ACCREDITATION'}
+      </p>
+      <h2>{isAr ? 'اعتماد وتعاون موثق.' : 'Accreditation and documented collaboration.'}</h2>
+      <div
+        className="about-values"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}
+      >
+        {ACCREDITATIONS[locale].map((item) => (
+          <article key={item}>
+            <h3>{item}</h3>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The facts band (P1 item 4, owner-approved 2026-12-16).
+ *
+ * Four facts, and the exact wording the owner approved. Nothing else belongs
+ * here: no student counts, no certificate counts, no satisfaction figures, no
+ * testimonials. The grid reuses .about-values, so the band is built from the
+ * site's own article-with-rule shape.
+ */
+const ACADEMY_FACTS: Record<'ar' | 'en', string[]> = {
+  ar: [
+    'تأسست TKA-Egypt في ديسمبر 2015، ورُخّصت في 17 يناير 2016',
+    'أونلاين في مصر والسعودية والأردن والكويت',
+    '4 مستويات × 3 شهور',
+    'تقارير تقييم مستمرة لولي الأمر',
+  ],
+  en: [
+    'TKA-Egypt was founded in December 2015 and licensed on 17 January 2016',
+    'Online in Egypt, Saudi Arabia, Jordan and Kuwait',
+    '4 levels × 3 months',
+    'Continuous evaluation reports for the guardian',
+  ],
+};
+
+export function AcademyFactsBand({ locale }: { locale: 'ar' | 'en' }) {
+  const isAr = locale === 'ar';
+  return (
+    <section className="section program-section">
+      <div className="wrap section-heading">
+        <div>
+          <p className="eyebrow eyebrow-blue">
+            <span /> {isAr ? 'حقائق عن الأكاديمية' : 'ACADEMY FACTS'}
+          </p>
+          <h2>{isAr ? 'أربع حقائق موثقة.' : 'Four documented facts.'}</h2>
+        </div>
+      </div>
+      <div
+        className="about-values wrap"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}
+      >
+        {ACADEMY_FACTS[locale].map((fact) => (
+          <article key={fact}>
+            <h3>{fact}</h3>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * What happens after registering (P1 item 6, owner-approved 2026-12-16).
+ *
+ * The four steps are the owner's own wording, in his order. No fees, no
+ * promises, no dates: the academy's process as he describes it.
+ */
+const AFTER_REGISTRATION: Record<'ar' | 'en', string[]> = {
+  ar: [
+    'تسجيل البيانات واختيار المسار',
+    'محاضرة أو تقييم مبدئي لتحديد المستوى والملاءمة',
+    'اعتماد الأكاديمية وتحديد المجموعة والمواعيد',
+    'الدراسة مستوى بمستوى مع تقارير لولي الأمر، والانتقال بالتقييم ومشروع التخرج ثم الشهادة',
+  ],
+  en: [
+    'Register the details and choose the track',
+    'An introductory session or an initial assessment to set the level and the fit',
+    'Academy approval, then the group and the schedule',
+    'Study level by level with guardian reports, progressing by evaluation and the graduation project, then the certificate',
+  ],
+};
+
+export function AfterRegistrationSteps({ locale }: { locale: 'ar' | 'en' }) {
+  const isAr = locale === 'ar';
+  return (
+    <section className="section wrap">
+      <p className="eyebrow eyebrow-blue">
+        <span /> {isAr ? 'بعد التسجيل' : 'AFTER YOU REGISTER'}
+      </p>
+      <h2>{isAr ? 'اللي بيحصل بعد ما تسجّل.' : 'What happens after you register.'}</h2>
+      <div
+        className="about-values"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}
+      >
+        {AFTER_REGISTRATION[locale].map((step, index) => (
+          <article key={step}>
+            <span>{String(index + 1).padStart(2, '0')}</span>
+            <h3>{step}</h3>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -2240,6 +2484,12 @@ export function AdmissionsPage() {
         </form>
         )}
       </section>
+
+      <AfterRegistrationSteps locale={locale} />
+
+      {/* P1-2: the admissions page carries the contact channels too, so no
+          public surface is left without a way to reach the academy. */}
+      <ContactChannelsSection locale={locale} />
     </>
   );
 }

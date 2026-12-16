@@ -5,6 +5,8 @@ import aboutHero from '../assets/about-hero.webp';
 import ceoPortrait from '../assets/ceo-portrait.webp';
 import ceoAvatar from '../assets/ceo-avatar.webp';
 import './about-page.css';
+import { InsideAcademy } from '../features/academy-inside/InsideAcademy';
+import { AccreditationsSection } from '../app/publicPages';
 
 interface StrategicObjective {
   num: string;
@@ -277,6 +279,13 @@ export function AboutPage() {
           </div>
         </article>
       </section>
+
+      {/* Inside the academy: photo categories, written proof and student reels.
+          Renders nothing until Emam supplies the material, so the page is never
+          a half-built shell. */}
+      <InsideAcademy />
+
+      <AccreditationsSection locale={locale} />
 
       {/* 6. CALLOUT */}
       <section className="section callout about-callout" aria-label={isAr ? 'استكشف مسارات التعلم' : 'Explore learning pathways'}>
