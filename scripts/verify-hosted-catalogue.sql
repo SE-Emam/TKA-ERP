@@ -19,8 +19,11 @@
 with
 expected_anon(function_name, identity_args) as (
   values
-    ('public_certificate_lookup', 'p_search_mode text, p_search_value text'),
-    ('contact_requests_accepting', '')
+    -- 20261233000000 moved the serial search to the certificate-lookup edge
+    -- function and revoked the anon and authenticated grants on the RPC, so the
+    -- only anon-executable functions left are the two gate readers.
+    ('contact_requests_accepting', ''),
+    ('admissions_accepting', '')
 ),
 anon_executable as (
   select p.oid,
@@ -159,7 +162,7 @@ select 'anon executable functions' as check_name,
             from unexpected_anon),
          (select string_agg('missing: ' || function_name || '(' || identity_args || ')', '; ')
             from missing_anon),
-         'exactly the two reviewed functions: public_certificate_lookup(text,text) and contact_requests_accepting()'
+         'exactly the two reviewed gate readers'
        ) as detail
 
 union all
