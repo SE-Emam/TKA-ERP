@@ -11,6 +11,7 @@
 // Every refusal is a fixed, generic string. A throttled caller, an invalid
 // value and an unknown value all learn nothing about existence.
 
+import { corsHeaders, preflightResponse } from '../_shared/cors.ts';
 import { hashSource, normalizeNationalId, parseClientSource } from '../_shared/nationalId.ts';
 
 export type Stage =
@@ -49,10 +50,10 @@ export interface LookupDeps {
 
 const PUB04_FIELDS = ['certificate_number', 'student_name', 'course_name', 'issued_at', 'document_url'] as const;
 
-function json(body: unknown, status: number): Response {
+function json(body: unknown, status: number, cors: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...cors },
   });
 }
 
@@ -74,15 +75,22 @@ export function createCertificateLookupHandler(deps: LookupDeps) {
   const sourceOf = deps.sourceOf ?? ((req: Request) => parseClientSource(req.headers));
 
   return async function handle(req: Request): Promise<Response> {
-    if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
-    if (!deps.configured) return json({ error: 'lookup is not configured' }, 503);
+    // The browser's preflight, before anything else: no body, no counter, no
+    // lookup. Without this the browser refuses to send the real request.
+    if (req.method === 'OPTIONS') return preflightResponse(req);
+
+    // Every response below carries the same CORS headers as the preflight, so a
+    // refusal is readable by the page instead of arriving as a network error.
+    const cors = corsHeaders(req);
+    if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405, cors);
+    if (!deps.configured) return json({ error: 'lookup is not configured' }, 503, cors);
 
     let body: unknown;
     try {
       body = await req.json();
     } catch {
       deps.log('payload:rejected');
-      return json({ error: 'invalid request' }, 400);
+      return json({ error: 'invalid request' }, 400, cors);
     }
 
     const record = body && typeof body === 'object' && !Array.isArray(body)
@@ -99,13 +107,13 @@ export function createCertificateLookupHandler(deps: LookupDeps) {
       serial = normalizeSerial(record.certificate_number);
       if (serial === null) {
         deps.log('payload:rejected');
-        return json({ error: 'invalid request' }, 400);
+        return json({ error: 'invalid request' }, 400, cors);
       }
     } else {
       digits = normalizeNationalId(record.national_id);
       if (!digits) {
         deps.log('payload:rejected');
-        return json({ error: 'invalid request' }, 400);
+        return json({ error: 'invalid request' }, 400, cors);
       }
     }
 
@@ -114,18 +122,18 @@ export function createCertificateLookupHandler(deps: LookupDeps) {
     const source = sourceOf(req);
     if (!source) {
       deps.log('throttle:refused');
-      return json({ error: 'too many requests' }, 429);
+      return json({ error: 'too many requests' }, 429, cors);
     }
     try {
       const attempts = await deps.recordSource(await hashSource(source));
       if (attempts > deps.maxPerSource) {
         deps.log('throttle:refused');
-        return json({ error: 'too many requests' }, 429);
+        return json({ error: 'too many requests' }, 429, cors);
       }
     } catch {
       // A counter that cannot be written must not open the door.
       deps.log('throttle:refused');
-      return json({ error: 'too many requests' }, 429);
+      return json({ error: 'too many requests' }, 429, cors);
     }
 
     let data: unknown;
@@ -134,7 +142,7 @@ export function createCertificateLookupHandler(deps: LookupDeps) {
         data = await deps.lookupBySerial(serial);
       } catch {
         deps.log('lookup:failed');
-        return json({ error: 'lookup failed' }, 502);
+        return json({ error: 'lookup failed' }, 502, cors);
       }
     } else {
       let hmac: Uint8Array;
@@ -142,18 +150,18 @@ export function createCertificateLookupHandler(deps: LookupDeps) {
         hmac = await deps.computeHmac(digits);
       } catch {
         deps.log('lookup:failed');
-        return json({ error: 'lookup failed' }, 500);
+        return json({ error: 'lookup failed' }, 500, cors);
       }
 
       try {
         data = await deps.lookup(hmac);
       } catch {
         deps.log('lookup:failed');
-        return json({ error: 'lookup failed' }, 502);
+        return json({ error: 'lookup failed' }, 502, cors);
       }
     }
 
     deps.log('lookup:answered');
-    return json({ rows: toPublicRows(data) }, 200);
+    return json({ rows: toPublicRows(data) }, 200, cors);
   };
 }
