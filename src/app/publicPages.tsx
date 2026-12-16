@@ -851,17 +851,45 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
 // Owner-approved Nov 2026: one level per view, two-column slide (text: number,
 // goal over a thick rule, blue-icon axes; visual: image + outcome points).
 // Pinned horizontal exploration is JS-enhanced; base stays a native snap strip.
-const TE_ICONS: Record<string, string> = {
-  speak: '<path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-5 4V6z"/>',
-  listen: '<path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/>',
-  read: '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/>',
-  write: '<path d="M3 21l3.5-.9L20 6.6 17.4 4 3.9 17.5 3 21z"/>',
-  vocab: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
-  briefcase: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
-  flag: '<path d="M5 3v18"/><path d="M5 4h11l-2.5 4L16 12H5"/>',
+const TE_ICONS: Record<string, ReactNode> = {
+  speak: <path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-5 4V6z" />,
+  listen: (
+    <>
+      <path d="M4 13a8 8 0 0 1 16 0" />
+      <rect x="3" y="13" width="4" height="6" rx="2" />
+      <rect x="17" y="13" width="4" height="6" rx="2" />
+    </>
+  ),
+  read: (
+    <>
+      <path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z" />
+      <path d="M12 6v14" />
+    </>
+  ),
+  write: <path d="M3 21l3.5-.9L20 6.6 17.4 4 3.9 17.5 3 21z" />,
+  vocab: (
+    <>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+      <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+    </>
+  ),
+  briefcase: (
+    <>
+      <rect x="3" y="8" width="18" height="12" rx="2" />
+      <path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+    </>
+  ),
+  flag: (
+    <>
+      <path d="M5 3v18" />
+      <path d="M5 4h11l-2.5 4L16 12H5" />
+    </>
+  ),
 };
 
 function TeIcon({ name }: { name: string }) {
+  // The icons are module-local React nodes, so this renders as ordinary JSX.
+  // Nothing here is ever a string from a caller, an API response or a URL.
   return (
     <svg
       className="te-icon"
@@ -872,10 +900,9 @@ function TeIcon({ name }: { name: string }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      // Static, module-local SVG map (TE_ICONS). Never pass caller or API
-      // content here: it is injected as raw HTML.
-      dangerouslySetInnerHTML={{ __html: TE_ICONS[name] ?? '' }}
-    />
+    >
+      {TE_ICONS[name] ?? null}
+    </svg>
   );
 }
 

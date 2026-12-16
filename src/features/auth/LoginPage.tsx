@@ -1,4 +1,14 @@
 import { humanizeErrorMessage } from '../../lib/errors';
+import {
+  describeAttempts,
+  emptyAttemptState,
+  readAttemptState,
+  registerFailure,
+  registerSuccess,
+  waitRemainingMs,
+  writeAttemptState,
+  type AttemptState,
+} from '../../lib/loginThrottle';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
@@ -17,9 +27,24 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  // Repeated-failure pacing. The count lives in this browser only; the real
+  // rate limit is Supabase Auth's own, set on the project.
+  const [attempts, setAttempts] = useState<AttemptState>(() =>
+    readAttemptState(typeof window === 'undefined' ? null : window.localStorage, Date.now()),
+  );
+  const [clock, setClock] = useState(() => Date.now());
+  const attemptView = describeAttempts(attempts, clock);
+  const waitMs = waitRemainingMs(attempts, clock);
+  const blocked = waitMs > 0;
 
   const routeAlert = (location.state as { alert?: string } | null)?.alert ?? null;
   const isAr = locale === 'ar';
+
+  useEffect(() => {
+    if (waitMs <= 0) return;
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [waitMs]);
 
   useEffect(() => {
     document.title = isAr ? 'تسجيل الدخول | TKA Egypt' : 'Login | TKA Egypt';
@@ -46,6 +71,7 @@ export function LoginPage() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (waitMs > 0) return;
     setError(null);
     setSuccessMessage(null);
     setSubmitting(true);
@@ -64,6 +90,10 @@ export function LoginPage() {
     setSubmitting(false);
 
     if (result.error) {
+      const next = registerFailure(attempts, Date.now());
+      writeAttemptState(typeof window === 'undefined' ? null : window.localStorage, next);
+      setAttempts(next);
+      setClock(Date.now());
       if (result.error.toLowerCase().includes('invalid login credentials')) {
         setError(
           isAr
@@ -77,6 +107,10 @@ export function LoginPage() {
       }
       return;
     }
+
+    const cleared = registerSuccess();
+    writeAttemptState(typeof window === 'undefined' ? null : window.localStorage, cleared);
+    setAttempts(cleared);
 
     const effectiveRole = result.userRole ?? result.role;
     const destination = getDestination(effectiveRole);
@@ -164,6 +198,21 @@ export function LoginPage() {
           </div>
         )}
 
+        {!error && attemptView.notice !== 'none' && (
+          <div role="status" aria-live="polite" className="auth-login-alert auth-login-alert-warn">
+            <IconAlertTriangle width={18} height={18} />
+            <span>
+              {blocked
+                ? isAr
+                  ? `محاولات دخول كثيرة. انتظر ${attemptView.seconds} ثانية قبل المحاولة مرة أخرى.`
+                  : `Too many attempts. Please wait ${attemptView.seconds} seconds before trying again.`
+                : isAr
+                  ? 'تأكد من بيانات الدخول. لو نسيت كلمة المرور، تواصل مع الإدارة.'
+                  : 'Please check your details. If you have forgotten your password, contact administration.'}
+            </span>
+          </div>
+        )}
+
         <form className="auth-login-form" onSubmit={onSubmit}>
           <label className="auth-login-label">
             <span>{t('البريد الإلكتروني')}</span>
@@ -174,6 +223,7 @@ export function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
               required
+              maxLength={254}
               autoComplete="username"
             />
           </label>
@@ -187,6 +237,7 @@ export function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
+              maxLength={72}
               autoComplete="current-password"
             />
           </label>
@@ -195,9 +246,15 @@ export function LoginPage() {
             <button
               className="auth-login-btn"
               type="submit"
-              disabled={submitting || Boolean(successMessage)}
+              disabled={submitting || Boolean(successMessage) || blocked}
             >
-              {submitting ? t('جارٍ الدخول…') : tr(ui.login)}
+              {blocked
+                ? isAr
+                  ? `انتظر ${attemptView.seconds} ثانية`
+                  : `Wait ${attemptView.seconds}s`
+                : submitting
+                  ? t('جارٍ الدخول…')
+                  : tr(ui.login)}
             </button>
           </div>
         </form>

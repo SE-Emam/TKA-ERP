@@ -205,6 +205,10 @@ export function CertificateLookupPage() {
                 type="text"
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
+                // A serial is at most 16 characters and a national ID is exactly
+                // 14 digits; the edge function rejects anything else. The limit
+                // here keeps an over-long paste from being sent at all.
+                maxLength={mode === 'national-id' ? 14 : 16}
                 placeholder={mode === 'number' ? (isAr ? 'أدخل رقم الشهادة كما هو مدوّن عليها' : 'Enter the certificate number as printed') : isAr ? 'أدخل الرقم القومي' : 'Enter the national ID'}
                 inputMode={mode === 'national-id' ? 'numeric' : 'text'}
                 required
