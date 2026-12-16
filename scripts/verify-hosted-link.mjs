@@ -20,9 +20,19 @@
 //   --anon-key <key>    public anon key (or SUPABASE_ANON_KEY in the environment)
 //   --dist <dir>        built output to scan (default: ./dist when it exists)
 //   --static            skip every network check
+//   --owner-authorized  run the six Supabase checks. They are gated because they
+//                       send POSTs to the live project and read its API with the
+//                       project key; see the note above them.
 //   --timeout <ms>      per request timeout (default 15000)
 //
 // Exit code 0 only when every check that ran passed.
+//
+// The six Supabase checks are gated behind --owner-authorized. Three of them are
+// RPC POSTs and three read tables with the project's anon key, so they are not
+// page reads. A refusal proves what the server said once; it does not prove that
+// nothing happened. Only the project's owner can authorize spending the live
+// project on that distinction, and the function set is proven by
+// scripts/verify-hosted-catalogue.sql in the SQL editor instead.
 //
 // What this script cannot prove: the full set of anonymous-executable functions.
 // PostgREST cannot list the catalogue, so the function checks below cover the
@@ -51,6 +61,7 @@ const SUPABASE = option('--supabase');
 const ANON_KEY = option('--anon-key') ?? process.env.SUPABASE_ANON_KEY ?? '';
 const DIST = option('--dist', 'dist');
 const TIMEOUT = Number(option('--timeout', '15000'));
+const OWNER_AUTHORIZED = argv.includes('--owner-authorized');
 
 // ---------------------------------------------------------------------------
 // Result plumbing
@@ -79,6 +90,23 @@ const PRICE_PATTERNS = [
 ];
 const HONEST_CERT_MESSAGE = 'Certificate verification is not enabled yet.';
 const LOCAL_SUPABASE = /127\.0\.0\.1:5432[0-9]/;
+
+// Vercel writes a catch-all source as "/(.*)" and a subtree as "/assets/(.*)".
+// The Cloudflare/Netlify _headers file writes the same rules as "/*" and
+// "/assets/*". They mean the same thing, so compare on one normal form. Without
+// this, a pattern change makes the comparison match nothing, and a check that
+// compares against nothing passes.
+function normaliseSource(source) {
+  return String(source)
+    .replace(/\/\(\.\*\)/g, '/*')
+    .replace(/\/:[A-Za-z0-9_]*\*/g, '/*')
+    .replace(/\/:[A-Za-z0-9_]*\+/g, '/*');
+}
+
+// The catch-all rule, in either shape. Returns null when the file has none.
+function catchAllRule(vercel) {
+  return (vercel.headers ?? []).find((rule) => normaliseSource(rule.source) === '/*') ?? null;
+}
 
 function findPrices(text) {
   const hits = [];
@@ -120,7 +148,12 @@ async function staticChecks() {
   if (headersText) {
     const declared = new Map();
     for (const rule of vercel.headers ?? []) {
-      declared.set(rule.source, Object.fromEntries((rule.headers ?? []).map((h) => [h.key, h.value])));
+      declared.set(normaliseSource(rule.source), Object.fromEntries((rule.headers ?? []).map((h) => [h.key, h.value])));
+    }
+    if (!declared.has('/*')) {
+      fail(scope, 'vercel.json has a catch-all header rule', 'no /* or /(.*) rule, so every header check would compare against nothing');
+    } else {
+      pass(scope, 'vercel.json has a catch-all header rule');
     }
     let source = null;
     let mismatches = 0;
@@ -128,7 +161,7 @@ async function staticChecks() {
     for (const raw of headersText.split('\n')) {
       if (!raw.trim() || raw.trimStart().startsWith('#')) continue;
       if (!raw.startsWith(' ') && !raw.startsWith('\t')) {
-        source = raw.trim();
+        source = normaliseSource(raw.trim());
         if (!declared.has(source)) {
           mismatches += 1;
           console.log(`     vercel.json has no header rule for ${source}`);
@@ -151,7 +184,9 @@ async function staticChecks() {
   }
 
   // The SPA fallback and the legacy redirects must be declared for Vercel.
-  const rewriteOk = (vercel.rewrites ?? []).some((r) => r.source === '/*' && r.destination === '/index.html');
+  const rewriteOk = (vercel.rewrites ?? []).some(
+    (r) => normaliseSource(r.source) === '/*' && r.destination === '/index.html',
+  );
   rewriteOk ? pass(scope, 'vercel.json declares the SPA fallback') : fail(scope, 'vercel.json declares the SPA fallback');
 
   const redirects = new Set((vercel.redirects ?? []).map((r) => r.source));
@@ -199,8 +234,9 @@ async function staticChecks() {
 // Live site checks
 // ---------------------------------------------------------------------------
 function headerExpectations(vercel) {
-  const rule = (vercel.headers ?? []).find((r) => r.source === '/*');
-  return Object.fromEntries((rule?.headers ?? []).map((h) => [h.key.toLowerCase(), h.value]));
+  const rule = catchAllRule(vercel);
+  if (!rule) return null;
+  return Object.fromEntries((rule.headers ?? []).map((h) => [h.key.toLowerCase(), h.value]));
 }
 
 async function siteChecks(vercel) {
@@ -211,9 +247,12 @@ async function siteChecks(vercel) {
   }
   const origin = SITE.replace(/\/+$/, '');
   const expected = headerExpectations(vercel);
+  if (!expected) {
+    fail(scope, 'security headers', 'vercel.json has no catch-all header rule to compare against');
+  }
 
   // 1. Security headers, on the root and on a deep route.
-  for (const route of ['/', '/en/certificate']) {
+  for (const route of expected ? ['/', '/en/certificate'] : []) {
     let response;
     try {
       response = await fetchWithTimeout(origin + route);
@@ -351,6 +390,21 @@ async function supabaseChecks() {
     return;
   }
   const url = SUPABASE.replace(/\/+$/, '');
+
+  if (!OWNER_AUTHORIZED) {
+    skip(
+      scope,
+      'deployed project checks',
+      'needs --owner-authorized: three RPC POSTs and three table reads against the live project. ' +
+        'A refusal proves what the server said once, not that nothing happened. ' +
+        'For the function set use scripts/verify-hosted-catalogue.sql in the SQL editor.',
+    );
+    return;
+  }
+  console.log(
+    `     owner-authorized mode: the operator asserts they own ${url} and have authorized ` +
+      'three RPC POSTs and three table reads against it.',
+  );
 
   // 1. The certificate gate is closed, and the refusal is the honest one.
   try {

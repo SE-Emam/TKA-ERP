@@ -2,6 +2,10 @@
 -- Synthetic data only; everything rolls back at the end.
 begin;
 
+-- Resolve pgcrypto wherever the platform installs it (public locally, extensions
+-- on Supabase); the functions under test set the same search path themselves.
+set local search_path = public, extensions;
+
 do $$
 declare
   v_n integer;
@@ -32,7 +36,7 @@ begin
   end loop;
   select attempts into v_attempts
     from public.certificate_lookup_throttle
-   where value_hash = public.digest('number:SYNTHETIC-CERT-001', 'sha256');
+   where value_hash = digest('number:SYNTHETIC-CERT-001', 'sha256');
   if v_attempts <> 10 then
     raise exception 'expected 10 counted attempts, found %', v_attempts;
   end if;

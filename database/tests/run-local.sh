@@ -35,6 +35,12 @@ for migration in "$ROOT"/supabase/migrations/*.sql; do
   printf 'Applying %s\n' "${migration#"$ROOT/"}"
   $PSQL -f "$migration"
 done
+# The synthetic seed lives outside the migrations directory so a hosted
+# `supabase db push` can never create the test logins. It is applied here, after
+# the migrations and before the tests, and only with an explicit opt-in.
+printf 'Applying %s\n' "database/seed/20261104000000_synthetic_seed_data.sql"
+PGOPTIONS='-c tka.allow_synthetic_seed=on' $PSQL -f "$ROOT/database/seed/20261104000000_synthetic_seed_data.sql"
+
 $PSQL -f "$ROOT/database/tests/assessment_approval_scope.sql"
 $PSQL -f "$ROOT/database/tests/verification.sql"
 $PSQL -f "$ROOT/database/tests/certificate_lookup.sql"

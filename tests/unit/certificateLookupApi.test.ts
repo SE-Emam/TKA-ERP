@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {
   isServiceUnavailable,
+  safeDocumentUrl,
   isThrottleRefusal,
   formatIssueDate,
   lookupCertificates,
@@ -56,6 +57,11 @@ await test('treats a closed gate or missing function as unavailable, not "not fo
   assert.equal(isServiceUnavailable('public certificate lookup is not enabled'), true);
   assert.equal(isServiceUnavailable('Could not find the function public.public_certificate_lookup'), true);
   assert.equal(isServiceUnavailable('relation does not exist'), false);
+  assert.equal(
+    isServiceUnavailable('The verification service is not connected in this preview, so certificates cannot be checked here. Nothing was sent or stored.'),
+    true,
+  );
+  assert.equal(isServiceUnavailable('Verification could not be completed right now.'), false);
 });
 
 await test('never falls back to the legacy single-argument signature', async () => {
@@ -158,10 +164,47 @@ await test('a throttled national-ID refusal is its own state, not "unavailable"'
   assert.deepEqual(await lookupCertificates(client, 'national-id', '29001011234567'), { kind: 'throttled' });
 });
 
+await test('only an absolute https document link may reach the page', () => {
+  assert.equal(safeDocumentUrl('https://drive.example.test/cert.pdf'), 'https://drive.example.test/cert.pdf');
+  assert.equal(safeDocumentUrl('  https://drive.example.test/cert.pdf  '), 'https://drive.example.test/cert.pdf');
+  for (const bad of [
+    'http://drive.example.test/cert.pdf',
+    'javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    '/relative/cert.pdf',
+    'cert.pdf',
+    '',
+    '   ',
+    null,
+    undefined,
+    42,
+  ]) {
+    assert.equal(safeDocumentUrl(bad as unknown), null, String(bad));
+  }
+});
+
 await test('formats issue dates for both locales and tolerates bad input', () => {
   assert.equal(formatIssueDate(null, 'en'), '—');
   assert.equal(formatIssueDate('not-a-date', 'ar'), '—');
   assert.ok(formatIssueDate('2026-03-04T00:00:00Z', 'en').includes('2026'));
+});
+
+await test('the service classifier only ever sees a raw error, never localized copy', () => {
+  // The certificate page used to throw its own localized "not enabled" text and
+  // pass that text back through isServiceUnavailable(), whose patterns are
+  // English. English matched by accident; Arabic never did, so an Arabic
+  // visitor was told "try again shortly" for a service that is switched off.
+  // The page now sets both known states directly. This records the trap: the
+  // English sentence below matching is the accident, not the contract.
+  assert.equal(
+    isServiceUnavailable('خدمة التحقق من الشهادات غير مفعّلة بعد. لم يُرسل أي رقم ولم يُحفظ.'),
+    false,
+  );
+  assert.equal(
+    isServiceUnavailable('Certificate verification is not enabled yet. Nothing was sent or stored.'),
+    true,
+  );
+  assert.equal(isServiceUnavailable('public certificate lookup is not enabled'), true);
 });
 
 console.log(results.join('\n'));

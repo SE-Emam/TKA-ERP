@@ -1,4 +1,22 @@
 -- ===========================================================================
+-- HARD GUARD: this file is NOT a migration any more.
+-- ===========================================================================
+-- It lives outside supabase/migrations on purpose: `supabase db push`,
+-- `supabase migration up` and any other tool that walks the migrations
+-- directory used to apply it, which on a hosted project would create the five
+-- synthetic logins. Local dev and the database harness opt in explicitly:
+--   PGOPTIONS='-c tka.allow_synthetic_seed=on' psql -f <this file>
+-- Anything else refuses.
+-- ===========================================================================
+do $$
+begin
+  if current_setting('tka.allow_synthetic_seed', true) is distinct from 'on' then
+    raise exception 'refusing to run the synthetic seed: set tka.allow_synthetic_seed=on (local dev and the database harness only)';
+  end if;
+end;
+$$;
+
+-- ===========================================================================
 -- SYNTHETIC SEED DATA (TESTING ONLY)
 -- ===========================================================================
 -- This migration inserts clearly synthetic, fake data for local/dev testing.

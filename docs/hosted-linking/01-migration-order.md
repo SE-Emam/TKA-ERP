@@ -6,21 +6,22 @@ hosted project. The order below was read from the repository at commit `708e27b`
 
 ## The rule that matters most
 
-**The synthetic seed migration is never applied to a hosted project.**
-`supabase/migrations/20261104000000_synthetic_seed_data.sql` inserts fake students,
-fake enrollments, fake payments and synthetic `auth.users` / `auth.instances` rows. It
-exists so the local RLS and integrity tests have data to run against. On a hosted
-project it would put fake accounts into real Auth and fake money into real tables, and
-it would write to `auth.instances`, which is not a hosted-project surface.
+**The synthetic seed is no longer a migration.** As of the finish pass
+(2026-12-16) `20261104000000_synthetic_seed_data.sql` lives in `database/seed/`,
+outside `supabase/migrations/`, so no tool that walks the migrations directory can
+apply it: not `supabase db push`, not `supabase migration up`, not the applier. It
+also refuses to run without an explicit opt-in
+(`PGOPTIONS='-c tka.allow_synthetic_seed=on'`), which only the local harness and
+local dev set. It inserts fake students, enrollments, payments and synthetic
+`auth.users` / `auth.instances` rows; on a hosted project that would mean fake
+accounts in real Auth and fake money in real tables.
 
-Applying the directory as-is therefore runs the seed. Two other scripts in the
-repository also apply the whole directory and must not be used against a hosted
-project:
+The directory is safe to walk now. Two other scripts still need care:
 
 | Do not run against a hosted project | Why |
 |---|---|
-| `scripts/bootstrap-supabase-project.sh` | Applies every `supabase/migrations/*.sql` including the seed, then runs `scripts/create-test-accounts.mjs` (five test logins) and the live authorization matrix. It is a local bootstrap. |
-| `supabase db push` | It applies everything in `supabase/migrations/`, and the seed lives in that directory. It also records a migration history the repository does not maintain, so a later push would try to re-apply files already applied. |
+| `scripts/bootstrap-supabase-project.sh` | Applies every `supabase/migrations/*.sql`, then runs `scripts/create-test-accounts.mjs`, which creates five test logins deliberately, and the live authorization matrix. It is a local bootstrap. The seed no longer comes from the migrations directory, but the test logins still do. |
+| `supabase db push` | It applies everything in `supabase/migrations/`; the seed is no longer there, so the logins are no longer at risk. It still records a migration history the repository does not maintain, so a later push would try to re-apply files already applied. |
 | `database/tests/bootstrap.sql` | Creates local `anon` / `authenticated` / `service_role` role stubs and an `auth` schema. On a hosted project the roles and schema already exist; the file would fail or collide. |
 
 Use `scripts/apply-hosted-migrations.sh` (added with this document) or apply the files
@@ -34,7 +35,20 @@ so filename order is the order. That is exactly how the local harness applies th
 order, which is byte order), and it is the order the migrations themselves reference
 in their headers.
 
-## The real order (32 files)
+### Added after the table below was read
+
+The table was read at `708e27b`. Five migrations landed after it; they are listed
+here rather than renumbering the table:
+
+| File | What it does |
+|---|---|
+| `20261227000000_national_id_trusted_path.sql` | **A11** trusted path: HMAC-only read function, sealed-value write, per-source counter. |
+| `20261228000000_contact_request_intake_guard.sql` | Per-source counter for the contact intake's edge function. |
+| `20261229000000_program_age_correction.sql` | Program age correction (main, Emam's commit 01874a8). |
+| `20261230000000_hide_unready_programs.sql` | Hides programs that are not ready to show (main). |
+| `20261231000000_pgcrypto_schema.sql` | pgcrypto resolution: `search_path = public, extensions` and unqualified `digest()` on every hashing function. |
+
+## The real order (35 files)
 
 Read from the directory on 2026-12-15. Nothing was merged to `main` after `708e27b`,
 so this list is the whole set.
@@ -44,7 +58,6 @@ so this list is the whole set.
 | 1 | `20261101000000_initial_data_foundation.sql` | Enums, tables, integrity constraints, default-deny RLS baseline. Creates `pgcrypto`. |
 | 2 | `20261102000000_scope_and_lifecycle_hardening.sql` | Grant scope targets, attendance lifecycle, assessment approval actor/time, locale default. |
 | 3 | `20261103000000_profiles_rls_own_read.sql` | A user reads only their own profile row. |
-| 4 | `20261104000000_synthetic_seed_data.sql` | **SEED. Synthetic only. Never hosted.** |
 | 5 | `20261105000000_rls_read_policies.sql` | Read policies for the testing phase. |
 | 6 | `20261106000000_rls_write_policies.sql` | Write policies; direct writes stay denied. |
 | 7 | `20261107000000_rpcs_sensitive_operations.sql` | `SECURITY DEFINER` RPCs for sensitive multi-row operations. |

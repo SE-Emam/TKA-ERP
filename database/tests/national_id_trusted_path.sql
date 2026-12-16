@@ -3,16 +3,20 @@
 -- Synthetic data only; everything rolls back at the end.
 begin;
 
+-- Resolve pgcrypto wherever the platform installs it (public locally, extensions
+-- on Supabase); the functions under test set the same search path themselves.
+set local search_path = public, extensions;
+
 do $$
 declare
   v_n integer;
   v_i integer;
   v_attempts integer;
-  v_src text := encode(public.digest('synthetic-source-a', 'sha256'), 'hex');
-  v_src2 text := encode(public.digest('synthetic-source-b', 'sha256'), 'hex');
-  v_hmac text := encode(public.digest('synthetic-national-id-1', 'sha256'), 'hex');
-  v_hmac2 text := encode(public.digest('synthetic-national-id-2', 'sha256'), 'hex');
-  v_sealed text := encode('\x01'::bytea || public.digest('synthetic-sealed-value', 'sha256'), 'hex');
+  v_src text := encode(digest('synthetic-source-a', 'sha256'), 'hex');
+  v_src2 text := encode(digest('synthetic-source-b', 'sha256'), 'hex');
+  v_hmac text := encode(digest('synthetic-national-id-1', 'sha256'), 'hex');
+  v_hmac2 text := encode(digest('synthetic-national-id-2', 'sha256'), 'hex');
+  v_sealed text := encode('\x01'::bytea || digest('synthetic-sealed-value', 'sha256'), 'hex');
   v_prosrc text;
   v_len integer;
 begin
