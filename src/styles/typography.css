@@ -115,6 +115,8 @@ html[lang="ar"] .role-card h3 {
   font-family: var(--font-ui);
   font-weight: 700;
   line-height: 1.35;
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 /* ==========================================================================

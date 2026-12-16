@@ -233,7 +233,7 @@ function AppShell() {
                     {
                       'tech-makers': 'تك ميكرز',
                       'techno-math': 'تكنو ماث',
-                      'tech-english': 'لغة إنجليزية تكنولوجية',
+                      'tech-english': 'تك إنجلش',
                       'free-courses': 'دورات مجانية',
                       'digitalization': 'التحول الرقمي',
                     }[program.id];
@@ -258,18 +258,6 @@ function AppShell() {
               onClick={closeNavigation}
             >
               {user ? (locale === 'ar' ? 'حسابي' : 'My Account') : tr(ui.login)}
-            </Link>
-            <Link
-              className="nav-link nav-lang-link"
-              to={languageTarget(nextLocale)}
-              onClick={() => {
-                rememberLocale(nextLocale);
-                closeNavigation();
-              }}
-              aria-label={locale === 'ar' ? 'التحويل إلى الإنجليزية' : 'Switch to Arabic'}
-            >
-              <span>{locale === 'ar' ? 'English' : 'العربية'}</span>
-              <IconGlobe width={16} height={16} />
             </Link>
           </nav>
 
