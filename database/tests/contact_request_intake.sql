@@ -2,12 +2,16 @@
 -- and proof that the gate is still the authority. Rolls back.
 begin;
 
+-- Resolve pgcrypto wherever the platform installs it (public locally, extensions
+-- on Supabase); the functions under test set the same search path themselves.
+set local search_path = public, extensions;
+
 do $$
 declare
   v_i integer;
   v_attempts integer;
-  v_src text := encode(public.digest('synthetic-contact-source-a', 'sha256'), 'hex');
-  v_src2 text := encode(public.digest('synthetic-contact-source-b', 'sha256'), 'hex');
+  v_src text := encode(digest('synthetic-contact-source-a', 'sha256'), 'hex');
+  v_src2 text := encode(digest('synthetic-contact-source-b', 'sha256'), 'hex');
 begin
   -- 1. The gate ships closed and the database refuses the write.
   if public.contact_requests_accepting() then

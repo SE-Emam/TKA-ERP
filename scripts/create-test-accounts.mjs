@@ -1,7 +1,7 @@
 /**
  * Creates the five test accounts on a Supabase project.
  *
- * The synthetic seed (supabase/migrations/20261104000000_synthetic_seed_data.sql)
+ * The synthetic seed (database/seed/20261104000000_synthetic_seed_data.sql)
  * already contains the profile rows, the role assignments and the account
  * states under fixed identifiers, so the accounts have to be created with
  * exactly those identifiers for the roles to line up.

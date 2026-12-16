@@ -6,6 +6,7 @@ import {
   lookupCertificates,
   maskNationalId,
   isServiceUnavailable,
+  safeDocumentUrl,
   THROTTLE_WINDOW_MINUTES,
   formatIssueDate,
   type CertificateRow,
@@ -49,23 +50,29 @@ export function CertificateLookupPage() {
     setBusy(true);
 
     try {
+      // Set the message directly instead of throwing it. Thrown text goes back
+      // through isServiceUnavailable(), whose patterns are English only, so an
+      // Arabic message never matched and fell through to "try again shortly"
+      // for a service that cannot answer at all.
       if (!supabase) {
-        throw new Error(
+        setError(
           isAr
             ? 'خدمة التحقق غير متصلة في هذه النسخة التجريبية، لذا لا يمكن التحقق من الشهادات الآن. لم يُرسل أي رقم ولم يُحفظ.'
             : 'The verification service is not connected in this preview, so certificates cannot be checked here. Nothing was sent or stored.',
         );
+        return;
       }
 
       // A single narrow, server-side lookup returns only the public certificate
       // fields of PUB-04; there is no direct table access from the client.
       const outcome = await lookupCertificates(supabase, lookupMode, trimmed);
       if (outcome.kind === 'unavailable') {
-        throw new Error(
+        setError(
           isAr
             ? 'خدمة التحقق من الشهادات غير مفعّلة بعد. لم يُرسل أي رقم ولم يُحفظ.'
             : 'Certificate verification is not enabled yet. Nothing was sent or stored.',
         );
+        return;
       }
       if (outcome.kind === 'throttled') {
         setError(
@@ -83,7 +90,9 @@ export function CertificateLookupPage() {
       if (lookupMode === 'national-id') setMaskedId(maskNationalId(trimmed));
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
-      // Never surface a raw database string to the public page.
+      // Never surface a raw database string to the public page. Only a raw
+      // error reaches this classifier; the two known states above are set
+      // before it, so a localized message is never tested against it.
       setError(
         isServiceUnavailable(message)
           ? isAr
@@ -263,17 +272,22 @@ export function CertificateLookupPage() {
                   </dl>
 
                   <div className="certificate-card-actions">
-                    {certificate.document_url ? (
+                    {safeDocumentUrl(certificate.document_url) ? (
                       <>
-                        <a className="certificate-action" href={certificate.document_url} target="_blank" rel="noreferrer">
+                        <a
+                          className="certificate-action"
+                          href={safeDocumentUrl(certificate.document_url) as string}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                        >
                           {isAr ? 'فتح الشهادة الرقمية' : 'Open digital certificate'}
                         </a>
                         <a
                           className="certificate-action"
-                          href={certificate.document_url}
+                          href={safeDocumentUrl(certificate.document_url) as string}
                           download
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noreferrer noopener"
                         >
                           {isAr ? 'تنزيل / طباعة PDF' : 'Download / print PDF'}
                         </a>
