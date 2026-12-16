@@ -1587,8 +1587,8 @@ function humanizeAdmissionError(error: { message?: string } | null | undefined):
     };
   }
   return {
-    ar: `تعذر إرسال طلب الالتحاق: ${raw} — لم يُسجل الطلب. حافظنا على بياناتك في النموذج، يرجى إعادة المحاولة أو التواصل مع الإدارة.`,
-    en: `Application submission failed: ${raw} — nothing was recorded. Your form data was kept, please retry or contact the academy.`,
+    ar: 'تعذر إرسال طلب الالتحاق، فمفيش أي بيانات اتسجلت. بياناتك لسه في الصفحة، جرّب تاني أو كلّمنا على واتساب الأكاديمية.',
+    en: 'The application could not be submitted, so nothing was recorded. Your details are still on the page; retry or contact the academy on WhatsApp.',
   };
 }
 
@@ -1748,6 +1748,35 @@ export function AdmissionsPage() {
       cancelled = true;
     };
   }, []);
+
+  // The admissions intake gate (owner decision 2026-12-16). The database owns
+  // the answer and the same answer is enforced by the admissions-submit
+  // function, so hiding the form here is a courtesy, not the lock.
+  const [intake, setIntake] = useState<'checking' | 'open' | 'closed' | 'unavailable'>('checking');
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      setIntake('unavailable');
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .rpc('admissions_accepting')
+      .retry(false)
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) setIntake('unavailable');
+        else setIntake(data === true ? 'open' : 'closed');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const closedByGate = intake === 'closed';
+  const formOpen = intake === 'open' && catalogueState === 'ready';
+  const closedPanel =
+    intake === 'closed' ||
+    intake === 'unavailable' ||
+    (intake === 'open' && catalogueState !== 'ready' && catalogueState !== 'checking');
 
   // Preselect the programme when arriving from a programme page (?program=id),
   // matching the static renderer. The age window follows that selection.
@@ -1974,17 +2003,47 @@ export function AdmissionsPage() {
       // Writes only the columns sanctioned by 07-domain-data-model.md / 09-api-contracts.md:
       // identity comes from the signed-in account; no client-sent role/status; `pending`
       // is applied by the server default and enforced by `admissions_insert_own` RLS.
+      // Every field the family typed goes to the admissions-submit function,
+      // which validates it again, seals it server-side and writes the row. The
+      // browser never holds the key and never writes the register directly.
       const payload = {
-        kind: 'student_course' as const,
-        course_id: courseId,
-        applicant_user_id: user.id,
-        submitted_by: user.id,
+        studentName: String(formData.get('student-name') || ''),
+        dateOfBirth: String(formData.get('dob') || ''),
+        country: String(formData.get('country') || ''),
+        guardianPhone: String(formData.get('guardian-phone') || ''),
+        whatsapp: String(formData.get('whatsapp') || ''),
+        address: String(formData.get('address') || ''),
+        email: String(formData.get('email') || ''),
+        nationalId: String(formData.get('national-id') || ''),
+        courseId,
       };
-      const { data, error } = await supabase.from('admissions').insert(payload).select('id').single();
+      const { data, error } = await supabase.functions.invoke('admissions-submit', {
+        body: payload,
+        headers: { 'x-locale': locale },
+      });
 
-      if (error) throw error;
+      if (error) {
+        // The function's own sentence is what the family should read: it says
+        // closed or unavailable in their language, and it never carries a
+        // database detail.
+        let serverMessage: string | null = null;
+        try {
+          const context = (error as { context?: { json?: () => Promise<unknown> } }).context;
+          if (context && typeof context.json === 'function') {
+            const parsed = (await context.json()) as { message?: unknown };
+            if (typeof parsed?.message === 'string') serverMessage = parsed.message;
+          }
+        } catch {
+          serverMessage = null;
+        }
+        if (serverMessage) {
+          setNotice({ kind: 'error', message: serverMessage });
+          return;
+        }
+        throw error;
+      }
 
-      const admissionId: string = data?.id ?? '';
+      const admissionId: string = (data as { admissionId?: string } | null)?.admissionId ?? '';
       setSubmittedAdmissionId(admissionId || null);
       setNotice({
         kind: 'success',
@@ -2025,7 +2084,7 @@ export function AdmissionsPage() {
       <section className="section wrap form-layout">
         <div>
           <h2>
-            {catalogueState === 'ready'
+            {formOpen
               ? locale === 'ar'
                 ? 'ابدأ طلب التحاقك.'
                 : 'Start your registration.'
@@ -2054,7 +2113,7 @@ export function AdmissionsPage() {
             </div>
           )}
 
-          {catalogueState === 'ready' && (
+          {formOpen && (
           <div className="notice" style={{ marginTop: 20 }}>
             {locale === 'ar'
               ? 'بياناتكم في أمان: جميع البيانات مشفّرة ومؤمّنة وفقًا لقانون حماية البيانات الشخصية، وتتعهد الأكاديمية بعدم مشاركة أي بيانات شخصية أو تداولها خارج نطاق العملية التعليمية.'
@@ -2065,16 +2124,16 @@ export function AdmissionsPage() {
 
         {notice && <StatusPanel kind={notice.kind === 'error' ? 'error' : 'success'} message={notice.message} />}
 
-        {catalogueState === 'checking' && (
+        {(intake === 'checking' || (intake === 'open' && catalogueState === 'checking')) && (
           <p className="form-message" role="status">
             {locale === 'ar' ? 'بنتحقق من حالة التسجيل…' : 'Checking the registration state…'}
           </p>
         )}
 
-        {catalogueState !== 'ready' && catalogueState !== 'checking' && (
-          <div className="panel-form contact-request-closed" data-state={catalogueState}>
+        {closedPanel && (
+          <div className="panel-form contact-request-closed" data-state={closedByGate ? 'closed' : catalogueState}>
             <h3 className="contact-request-closed-title">
-              {catalogueState === 'closed'
+              {closedByGate
                 ? locale === 'ar'
                   ? 'التسجيل أونلاين مقفول دلوقتي.'
                   : 'Online registration is closed right now.'
@@ -2083,7 +2142,7 @@ export function AdmissionsPage() {
                   : 'We cannot confirm the online registration state right now.'}
             </h3>
             <p>
-              {catalogueState === 'closed'
+              {closedByGate
                 ? locale === 'ar'
                   ? 'مفيش برنامج مفتوح للتسجيل من الموقع في الوقت الحالي. تقدر تكلمنا على واتساب ونساعدك نكمل خطوة بخطوة.'
                   : 'No programme is open for online registration at the moment. Message us on WhatsApp and we will help you take the next step.'
@@ -2105,7 +2164,7 @@ export function AdmissionsPage() {
           </div>
         )}
 
-        {catalogueState === 'ready' && (
+        {formOpen && (
         <form
           className="panel-form"
           onSubmit={handleSubmit}
