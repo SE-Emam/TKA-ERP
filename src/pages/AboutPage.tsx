@@ -6,7 +6,6 @@ import ceoPortrait from '../assets/ceo-portrait.webp';
 import ceoAvatar from '../assets/ceo-avatar.webp';
 import './about-page.css';
 import { InsideAcademy } from '../features/academy-inside/InsideAcademy';
-import { AccreditationsSection } from '../app/publicPages';
 
 interface StrategicObjective {
   num: string;
@@ -285,7 +284,6 @@ export function AboutPage() {
           a half-built shell. */}
       <InsideAcademy />
 
-      <AccreditationsSection locale={locale} />
 
       {/* 6. CALLOUT */}
       <section className="section callout about-callout" aria-label={isAr ? 'استكشف مسارات التعلم' : 'Explore learning pathways'}>

@@ -232,7 +232,7 @@ export function InsideAcademy() {
 
   // With no photographs, quotes or reels yet, the area is not a shell: it is
   // the one social-proof line the owner authorised, with its source beside it.
-  if (!hasMaterial) return <FacebookProof />;
+  if (!hasMaterial) return null;
 
   return (
     <>
