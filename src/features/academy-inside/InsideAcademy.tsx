@@ -111,7 +111,7 @@ export const PHOTO_CATEGORIES: PhotoCategory[] = [
     id: 'tomorrows-leaders',
     title: {
       ar: 'مبادرة قادة الغد — المشاركة المجتمعية',
-      en: "Tomorrows Leaders — community participation",
+      en: "Tomorrow’s Leaders — community participation",
     },
     intro: {
       ar: 'المشاركة المجتمعية في نشر العلم والبرمجة داخل قرى محافظة الشرقية بالتعاون مع الإعلامي القدير طارق علام.',
