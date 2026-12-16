@@ -163,7 +163,14 @@ gate check runs first and raises "not enabled". Once the gate is opened, a certi
 number lookup would fail with a database error instead of returning a row, and the page
 would show its generic "could not be completed" message.
 
-`scripts/verify-hosted-catalogue.sql` includes this as check `pgcrypto in public`. If it
-fails, the fix is a decision, not a silent patch: either install the extension into
-`public` (`create extension if not exists pgcrypto with schema public;`) or replace both
-functions with `set search_path = public, extensions`. Neither is applied here.
+**Resolved in migration `20261231000000`.** Every hashing function now declares
+`set search_path = public, extensions` and calls `digest()` unqualified, so it resolves
+whether the extension sits in `public` (the local harness) or in `extensions` (Supabase).
+Nothing depends on where the platform installs it.
+
+`scripts/verify-hosted-catalogue.sql` asserts the property that matters, not the schema:
+every public function that hashes declares the extension's schema in its `search_path`,
+and no live definition uses a schema-qualified call. The row reports the extension's
+schema in its detail line and reads correctly on a local cluster and on a hosted project.
+`database/tests/pgcrypto_schema.sql` guards the same property in the repository suite,
+and the harness is run in both layouts.

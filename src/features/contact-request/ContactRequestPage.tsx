@@ -12,6 +12,8 @@ import {
 } from '../../lib/contactRequest';
 import { readContactRequestGate, type ContactRequestGate } from '../../lib/contactRequestGate';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase/client';
+import { CONTACT_LABELS, FACEBOOK_URL, whatsappUrlFor } from '../../lib/contactChannels';
+import { IconFacebook, IconWhatsApp } from '../student/icons';
 import '../../pages/contact-request.css';
 
 interface LiveCourseOption {
@@ -267,6 +269,31 @@ export function ContactRequestPage() {
               {ar ? 'معلومات القبول والتسجيل' : 'Admissions information'}
             </Link>
           </p>
+
+          {/* Owner directive 2026-12-16: the two contact channels are on this
+              page too, not only in the header and footer. */}
+          <div className="hero-actions">
+            <a
+              className="inline-link"
+              href={whatsappUrlFor('registration', locale)}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ marginTop: 0 }}
+            >
+              <IconWhatsApp width={16} height={16} /> {CONTACT_LABELS.whatsapp[locale]}{' '}
+              <span aria-hidden="true">→</span>
+            </a>
+            <a
+              className="inline-link"
+              href={FACEBOOK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ marginTop: 0 }}
+            >
+              <IconFacebook width={16} height={16} /> {CONTACT_LABELS.facebook[locale]}{' '}
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
         </div>
 
         {gate === 'checking' && (

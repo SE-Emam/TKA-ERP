@@ -90,7 +90,11 @@ export function LocaleProvider({ locale, appPath, children }: LocaleProviderProp
       locale,
       dir,
       appPath,
-      href: (to: string) => (to === '/' ? '/' : `/${locale}${to}`),
+      // The root must stay inside the active locale: returning a bare '/' sent
+      // every logo and home link on an /ar page back through LocaleGate, which
+      // re-detected the locale from storage or the browser and could land the
+      // visitor on the English site.
+      href: (to: string) => (to === '/' ? `/${locale}` : `/${locale}${to}`),
       t,
       tr: (pair: LocalePair) => (locale === 'ar' ? pair.ar : pair.en),
     };

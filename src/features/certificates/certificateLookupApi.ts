@@ -1,7 +1,11 @@
 // Public certificate lookup API.
 //
-// Certificate-number search stays on the reviewed database function
-// public_certificate_lookup(p_search_mode, p_search_value): it needs no key.
+// Both search modes go through the certificate-lookup edge function. The serial
+// mode needs no key, but it needs a per-source limit, and PostgREST cannot pass
+// a client address to a database function: the only counter available to a
+// database function is per value, which an attacker resets by varying the
+// value. public.public_certificate_lookup is therefore no longer granted to any
+// client role, and calling it from the browser would now fail.
 //
 // National-ID search goes through the certificate-lookup edge function
 // (finding A11, option A). The browser posts the national ID there, the
@@ -146,14 +150,20 @@ export async function lookupCertificates(
     return rows.length > 0 ? { kind: 'results', rows: sortNewestFirst(rows) } : { kind: 'not_found' };
   }
 
-  const result = await client.rpc('public_certificate_lookup', {
-    p_search_mode: 'number',
-    p_search_value: value,
+  // Serial mode: the same endpoint as the national-ID path, so the per-source
+  // limit covers enumeration. The value may be a serial (400213) or a serial
+  // plus MK (400213BT); the function and the database validate the shape.
+  if (!client.functions) return { kind: 'unavailable' };
+  const outcome = await client.functions.invoke('certificate-lookup', {
+    body: { certificate_number: value },
   });
-  if (result.error) {
-    return isThrottleRefusal(result.error.message) ? { kind: 'throttled' } : { kind: 'unavailable' };
+  if (outcome.error) {
+    if (outcome.error.context?.status === 429 || isThrottleRefusal(outcome.error.message)) {
+      return { kind: 'throttled' };
+    }
+    return { kind: 'unavailable' };
   }
 
-  const rows = normaliseRows(result.data);
+  const rows = rowsFromPayload(outcome.data);
   return rows.length > 0 ? { kind: 'results', rows: sortNewestFirst(rows) } : { kind: 'not_found' };
 }

@@ -113,8 +113,8 @@ export function AboutPage() {
         <div className="about-story-content">
           <p className="about-story-msg">
             {isAr
-              ? 'منذ انطلاقتنا في عام ٢٠١٦، أخذنا على عاتقنا مسؤولية إعادة صياغة مفهوم تعليم التكنولوجيا. TKA-Egypt بيئة تعليمية متكاملة تقدم مسارات تعليمية متدرجة تلائم مختلف الفئات والمستويات.'
-              : 'Since our launch in 2016, we have taken on the mission of redefining technology education. TKA-Egypt is an integrated learning environment offering graded pathways that fit every age group and level.'}
+              ? 'تأسست TKA-Egypt في ديسمبر 2015، ورُخّصت في 17 يناير 2016. أخذنا على عاتقنا مسؤولية إعادة صياغة مفهوم تعليم التكنولوجيا، وTKA-Egypt بيئة تعليمية متكاملة تقدم مسارات تعليمية متدرجة تلائم مختلف الفئات والمستويات.'
+              : 'TKA-Egypt was founded in December 2015 and licensed on 17 January 2016. We have taken on the mission of redefining technology education, and TKA-Egypt is an integrated learning environment offering graded pathways that fit every age group and level.'}
           </p>
           <p className="about-story-msg">
             {isAr
@@ -240,7 +240,7 @@ export function AboutPage() {
               {isAr ? 'إ' : 'E'}
             </span>
             <span className="about-ceo-since">
-              {isAr ? 'منذ ٢٠١٦' : 'SINCE 2016'}
+              {isAr ? 'منذ ديسمبر ٢٠١٥' : 'SINCE DECEMBER 2015'}
             </span>
           </div>
           <div className="about-ceo-content">

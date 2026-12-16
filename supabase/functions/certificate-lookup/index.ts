@@ -6,8 +6,11 @@
 // database function that accepts nothing but that HMAC. No client role can call
 // the database function directly.
 //
-// Certificate-number search does NOT come through here: it needs no key, so it
-// stays on public.public_certificate_lookup from the browser.
+// Certificate-number search also comes through here. It needs no key, but it
+// needs the per-source limit that only this function can apply: PostgREST
+// cannot pass a client address to a database function, and serials are short
+// and enumerable. public.public_certificate_lookup is no longer granted to any
+// client role.
 //
 // The key names, never values, are documented in .env.example:
 //   NATIONAL_ID_LOOKUP_KEY  base64 or hex, 32 bytes
@@ -47,6 +50,17 @@ const handle = createCertificateLookupHandler({
   },
 
   computeHmac: async (digits) => computeLookupHmac(lookupKey as Uint8Array, digits),
+
+  lookupBySerial: async (serial) => {
+    // Serial search shares the per-source counter above. It goes through this
+    // function rather than the public RPC because serials are enumerable and
+    // only the function can see a caller address.
+    const { data, error } = await admin!.rpc('certificate_lookup_by_serial', {
+      p_serial: serial,
+    });
+    if (error) throw new Error('lookup unavailable');
+    return data;
+  },
 
   lookup: async (hmac) => {
     const { data, error } = await admin!.rpc('certificate_lookup_by_national_id', {

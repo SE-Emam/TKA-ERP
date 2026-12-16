@@ -39,6 +39,8 @@
 .footer-compact-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 12px;
 }
 
@@ -92,12 +94,22 @@
   display: flex;
   justify-content: center;
   align-items: center;
+  gap: 18px;
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.15);
   color: #d5dbe8;
   font-size: 11px;
   letter-spacing: 0.02em;
   text-align: center;
+}
+
+/* The verification link sits in the same row as the copyright: white text on
+   the brand blue, underlined so it still reads as a link. */
+.footer-compact-bottom a {
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Three standard breakpoints (AGENTS.md):
@@ -118,6 +130,7 @@
   .footer-compact-main {
     padding-bottom: 8px;
     gap: 10px;
+    flex-wrap: wrap;
   }
 
   .footer-compact-brand img {
@@ -126,6 +139,8 @@
 
   .footer-compact-actions {
     gap: 8px;
+    width: 100%;
+    justify-content: flex-start;
   }
 
   .footer-compact-logout {
