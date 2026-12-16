@@ -99,6 +99,40 @@ export const PHOTO_CATEGORIES: PhotoCategory[] = [
     ],
   },
   {
+    id: 'exams-projects',
+    title: { ar: 'الاختبارات ومراجعة المشاريع', en: 'Exams and project review' },
+    intro: {
+      ar: 'طلابنا أثناء تأدية الاختبارات ومراجعة المشاريع.',
+      en: 'Our students taking exams and reviewing their projects.',
+    },
+    photos: [
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-1.webp',
+        alt: { ar: 'طالب يعرض مشروعه على جهاز لابتوب أثناء مراجعة المشاريع', en: 'A student presenting his project on a laptop during project review' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-2.webp',
+        alt: { ar: 'طلاب الأكاديمية أثناء تأدية اختبار كتابي', en: 'Academy students taking a written exam' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-3.webp',
+        alt: { ar: 'طلاب يركزون في تأدية الاختبار بإشراف المدربة', en: 'Students concentrating on their exam supervised by a trainer' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-4.webp',
+        alt: { ar: 'طلاب يراجعون أوراقهم أثناء الاختبار', en: 'Students reviewing their papers during an exam' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-5.webp',
+        alt: { ar: 'طالب يعمل على مشروعه على جهاز لابتوب أثناء المراجعة', en: 'A student working on his project on a laptop during review' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-6.webp',
+        alt: { ar: 'طالبات وطلاب أثناء تأدية الاختبارات داخل الأكاديمية', en: 'Students taking exams inside the academy' },
+      },
+    ],
+  },
+  {
     id: 'sharqia-club-grant',
     title: { ar: 'منحة نادي الشرقية الرياضي', en: 'The Sharqia Sporting Club grant' },
     intro: {
