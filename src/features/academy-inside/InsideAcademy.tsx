@@ -1,5 +1,4 @@
 import { useLocale } from '../../i18n/locale';
-import { FACEBOOK_URL } from '../../lib/contactChannels';
 
 /**
  * "Inside the academy" — photo categories, written testimonials and student
@@ -82,7 +81,56 @@ export const PHOTO_CATEGORIES: PhotoCategory[] = [
       ar: 'صور متنوعة من داخل بعض فروع الأكاديمية.',
       en: 'Photographs from inside some of the academy branches.',
     },
-    photos: [],
+    photos: [
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/branches/branch-classroom-1.webp',
+        alt: {
+          ar: 'مدربة تشرح لطلاب الأكاديمية داخل أحد الفروع وهم جالسون حول طاولة',
+          en: 'A trainer teaching academy students seated around a table inside a branch',
+        },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/branches/branch-classroom-2.webp',
+        alt: {
+          ar: 'طلاب الأكاديمية يعملون على أجهزة لابتوب داخل أحد الفروع بإشراف المدربة',
+          en: 'Academy students working on laptops inside a branch with their trainer',
+        },
+      },
+    ],
+  },
+  {
+    id: 'exams-projects',
+    title: { ar: 'الاختبارات ومراجعة المشاريع', en: 'Exams and project review' },
+    intro: {
+      ar: 'طلابنا أثناء تأدية الاختبارات ومراجعة المشاريع.',
+      en: 'Our students taking exams and reviewing their projects.',
+    },
+    photos: [
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-1.webp',
+        alt: { ar: 'طالب يعرض مشروعه على جهاز لابتوب أثناء مراجعة المشاريع', en: 'A student presenting his project on a laptop during project review' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-2.webp',
+        alt: { ar: 'طلاب الأكاديمية أثناء تأدية اختبار كتابي', en: 'Academy students taking a written exam' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-3.webp',
+        alt: { ar: 'طلاب يركزون في تأدية الاختبار بإشراف المدربة', en: 'Students concentrating on their exam supervised by a trainer' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-4.webp',
+        alt: { ar: 'طلاب يراجعون أوراقهم أثناء الاختبار', en: 'Students reviewing their papers during an exam' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-5.webp',
+        alt: { ar: 'طالب يعمل على مشروعه على جهاز لابتوب أثناء المراجعة', en: 'A student working on his project on a laptop during review' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-6.webp',
+        alt: { ar: 'طالبات وطلاب أثناء تأدية الاختبارات داخل الأكاديمية', en: 'Students taking exams inside the academy' },
+      },
+    ],
   },
   {
     id: 'sharqia-club-grant',
@@ -96,14 +144,39 @@ export const PHOTO_CATEGORIES: PhotoCategory[] = [
   {
     id: 'tomorrows-leaders',
     title: {
-      ar: 'مبادرة قادة الغد مع الإعلامي طارق علام',
-      en: "Tomorrow's Leaders initiative with Tarek Allam",
+      ar: 'مبادرة قادة الغد — المشاركة المجتمعية',
+      en: "Tomorrow’s Leaders — community participation",
     },
     intro: {
-      ar: 'صور متنوعة من مبادرة قادة الغد مع الإعلامي طارق علام في قرى محافظة الشرقية.',
-      en: "Photographs from the Tomorrow's Leaders initiative with Tarek Allam in villages of Sharqia governorate.",
+      ar: 'المشاركة المجتمعية في نشر العلم والبرمجة داخل قرى محافظة الشرقية بالتعاون مع الإعلامي القدير طارق علام.',
+      en: 'Community participation in spreading knowledge and programming across the villages of Sharqia governorate, in cooperation with media presenter Tarek Allam.',
     },
-    photos: [],
+    photos: [
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-1.webp',
+        alt: { ar: 'صورة جماعية للمشاركين في مبادرة قادة الغد أمام أحد مقار الفعالية', en: 'Group photograph of Tomorrows Leaders participants outside a venue' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-2.webp',
+        alt: { ar: 'محاضرة توعوية للأطفال والأسر ضمن مبادرة قادة الغد في إحدى قرى الشرقية', en: 'A community session for children and families during Tomorrows Leaders in a Sharqia village' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-3.webp',
+        alt: { ar: 'طفلة تتعلم على جهاز لوحي بإشراف مدربة ضمن مبادرة قادة الغد', en: 'A girl learning on a tablet with a trainer during Tomorrows Leaders' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-4.webp',
+        alt: { ar: 'مدربة تشرح لطفلتين على جهاز لوحي ضمن مبادرة قادة الغد', en: 'A trainer teaching two girls on a tablet during Tomorrows Leaders' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-5.webp',
+        alt: { ar: 'أطفال وأسر يحضرون جلسة تعليمية ضمن مبادرة قادة الغد', en: 'Children and families attending a learning session during Tomorrows Leaders' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-6.webp',
+        alt: { ar: 'مدربة تتابع تعلم أطفال على جهاز لوحي ضمن مبادرة قادة الغد', en: 'A trainer guiding children learning on a tablet during Tomorrows Leaders' },
+      },
+    ],
   },
   {
     id: 'we-grant',
@@ -127,17 +200,6 @@ export const PHOTO_CATEGORIES: PhotoCategory[] = [
     photos: [],
   },
 ];
-
-/**
- * The one derived claim the owner authorised from the Facebook page
- * (2026-12-16): a floor, never the precise figure, always with the page link
- * beside it so a reader can check it. It is deliberately not in the academy
- * facts band: it is a Facebook figure, not one of the academy's own claims.
- */
-export const FACEBOOK_FOLLOWERS = {
-  ar: 'أكثر من 11 ألف متابع على فيسبوك',
-  en: 'more than 11,000 followers on Facebook',
-};
 
 /** Written social proof, from posts Emam documents. Empty until then. */
 export const TESTIMONIALS: Testimonial[] = [];
@@ -203,25 +265,6 @@ function ReelCard({ reel }: { reel: StudentReel }) {
  * half-built shell. Drop photos, quotes or reels into the arrays above and the
  * matching block appears; no layout change is needed.
  */
-function FacebookProof() {
-  const { locale } = useLocale();
-  const isAr = locale === 'ar';
-  return (
-    <section className="section wrap">
-      <p className="eyebrow eyebrow-blue">
-        <span /> {isAr ? 'من فيسبوك' : 'FROM FACEBOOK'}
-      </p>
-      <p className="intro-copy">
-        {FACEBOOK_FOLLOWERS[locale]}{' '}
-        <a className="inline-link" href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">
-          {isAr ? 'صفحة TKA-Egypt على فيسبوك' : 'TKA-Egypt on Facebook'}{' '}
-          <span aria-hidden="true">→</span>
-        </a>
-      </p>
-    </section>
-  );
-}
-
 export function InsideAcademy() {
   const { locale } = useLocale();
   const isAr = locale === 'ar';
@@ -237,9 +280,6 @@ export function InsideAcademy() {
   return (
     <>
       <section className="section wrap">
-        <p className="eyebrow eyebrow-blue">
-          <span /> {isAr ? 'من داخل الأكاديمية' : 'INSIDE THE ACADEMY'}
-        </p>
         <h2>{isAr ? 'صور ومواقف من الأكاديمية.' : 'Photographs and moments from the academy.'}</h2>
       </section>
 
@@ -285,7 +325,6 @@ export function InsideAcademy() {
         </section>
       )}
 
-      <FacebookProof />
     </>
   );
 }
