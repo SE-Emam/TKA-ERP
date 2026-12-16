@@ -110,14 +110,39 @@ export const PHOTO_CATEGORIES: PhotoCategory[] = [
   {
     id: 'tomorrows-leaders',
     title: {
-      ar: 'مبادرة قادة الغد مع الإعلامي طارق علام',
-      en: "Tomorrow's Leaders initiative with Tarek Allam",
+      ar: 'مبادرة قادة الغد — المشاركة المجتمعية',
+      en: "Tomorrow's Leaders — community participation",
     },
     intro: {
-      ar: 'صور متنوعة من مبادرة قادة الغد مع الإعلامي طارق علام في قرى محافظة الشرقية.',
-      en: "Photographs from the Tomorrow's Leaders initiative with Tarek Allam in villages of Sharqia governorate.",
+      ar: 'المشاركة المجتمعية في نشر العلم والبرمجة داخل قرى محافظة الشرقية بالتعاون مع الإعلامي القدير طارق علام.',
+      en: 'Community participation in spreading knowledge and programming across the villages of Sharqia governorate, in cooperation with media presenter Tarek Allam.',
     },
-    photos: [],
+    photos: [
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-1.webp',
+        alt: { ar: 'صورة جماعية للمشاركين في مبادرة قادة الغد أمام أحد مقار الفعالية', en: 'Group photograph of Tomorrow's Leaders participants outside a venue' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-2.webp',
+        alt: { ar: 'محاضرة توعوية للأطفال والأسر ضمن مبادرة قادة الغد في إحدى قرى الشرقية', en: 'A community session for children and families during Tomorrow's Leaders in a Sharqia village' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-3.webp',
+        alt: { ar: 'طفلة تتعلم على جهاز لوحي بإشراف مدربة ضمن مبادرة قادة الغد', en: 'A girl learning on a tablet with a trainer during Tomorrow's Leaders' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-4.webp',
+        alt: { ar: 'مدربة تشرح لطفلتين على جهاز لوحي ضمن مبادرة قادة الغد', en: 'A trainer teaching two girls on a tablet during Tomorrow's Leaders' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-5.webp',
+        alt: { ar: 'أطفال وأسر يحضرون جلسة تعليمية ضمن مبادرة قادة الغد', en: 'Children and families attending a learning session during Tomorrow's Leaders' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-6.webp',
+        alt: { ar: 'مدربة تتابع تعلم أطفال على جهاز لوحي ضمن مبادرة قادة الغد', en: 'A trainer guiding children learning on a tablet during Tomorrow's Leaders' },
+      },
+    ],
   },
   {
     id: 'we-grant',
