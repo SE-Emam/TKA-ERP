@@ -225,9 +225,6 @@ export function ContactRequestPage() {
     <>
       <section className="page-banner">
         <div className="wrap">
-          <p className="eyebrow">
-            <span /> {ar ? 'أول خطوة' : 'FIRST STEP'}
-          </p>
           <h1>{heroTitle}</h1>
           <p>{heroCopy}</p>
         </div>
@@ -235,9 +232,6 @@ export function ContactRequestPage() {
 
       <section className="section wrap form-layout">
         <div>
-          <p className="eyebrow eyebrow-blue">
-            <span /> {ar ? 'طلب مكالمة' : 'REQUEST A CALL'}
-          </p>
           <h2>{ar ? 'الطلب بيحتاج حاجتين بس.' : 'The request needs two things only.'}</h2>
           <p className="intro-copy">
             {ar

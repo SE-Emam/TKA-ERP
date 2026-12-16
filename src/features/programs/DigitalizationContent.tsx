@@ -303,9 +303,6 @@ export function DigitalizationContent({
       {/* About the programme */}
       <section className="section wrap program-detail">
         <div>
-          <p className="eyebrow eyebrow-blue">
-            <span /> {isAr ? 'عن البرنامج' : 'ABOUT THE PROGRAMME'}
-          </p>
           <h2>{isAr ? 'عن البرنامج' : 'About the programme'}</h2>
           <p className="intro-copy">
             {isAr
@@ -354,9 +351,6 @@ export function DigitalizationContent({
       <section className="section program-section">
         <div className="wrap section-heading">
           <div>
-            <p className="eyebrow eyebrow-blue">
-              <span /> {isAr ? 'مسار البرنامج' : 'THE PROGRAMME PATH'}
-            </p>
             <h2>{isAr ? 'ثلاثة مستويات، تسعة أشهر' : 'Three levels, nine months'}</h2>
           </div>
         </div>
@@ -365,9 +359,6 @@ export function DigitalizationContent({
           {LEVELS.map((level) => (
             <article className="dz-level" key={level.label.en}>
               <header className="dz-level-head">
-                <p className="eyebrow eyebrow-blue">
-                  <span /> {locale === 'ar' ? level.label.ar : level.label.en}
-                </p>
                 <h3>{locale === 'ar' ? level.title.ar : level.title.en}</h3>
                 <p className="dz-level-duration">
                   {isAr ? 'المدة' : 'Duration'}: {locale === 'ar' ? level.duration.ar : level.duration.en}

@@ -216,9 +216,6 @@ export function ProgramFaq({
   const items = FAQ[programId][locale];
   return (
     <section className="section wrap">
-      <p className="eyebrow eyebrow-blue">
-        <span /> {isAr ? 'أسئلة شائعة' : 'FAQ'}
-      </p>
       <h2>{isAr ? 'أسئلة بتتكرر عن البرنامج.' : 'Questions we hear about the programme.'}</h2>
       {/*
         auto-fit with a 260px floor instead of the grid's fixed three columns:

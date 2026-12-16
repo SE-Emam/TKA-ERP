@@ -90,6 +90,12 @@ export default defineConfig({
     },
   ],
   build: {
+    // Never publish source maps: a map hands a reader the original modules and
+    // any comment in them. Vite's default is already false; stating it keeps a
+    // later flag or a debug build from turning maps on unnoticed.
+    // scripts/verify-build-output.py fails the build if a .map file or a
+    // sourceMappingURL reaches dist/.
+    sourcemap: false,
     rollupOptions: {
       output: {
         manualChunks: {

@@ -14,9 +14,6 @@ import { useLocale } from '../../i18n/locale';
  *     alt text is unusable for a screen reader;
  *   - a testimonial needs the name exactly as it appears on the public post and
  *     the link it came from, so the claim can be checked;
- *   - a reel needs its source and, if the student is named, the name Emam
- *     supplies. Nothing else is generated around it: no captions invented, no
- *     thumbnails, no video produced here.
  *
  * No counts and no claims appear in the copy: the blocks name the category and
  * say nothing about how many students, which years, or how many awards.
@@ -52,28 +49,8 @@ export interface Testimonial {
   sourceUrl: string;
 }
 
-export interface StudentReel {
-  /** Video file or URL. Never produced or sourced by this codebase. */
-  src: string;
-  /** Optional poster frame; the only thing fetched before the visitor plays. */
-  poster?: string;
-  /** Only when Emam supplies it. */
-  name?: string;
-  /** Optional Arabic caption line, as supplied. */
-  caption?: string;
-}
-
 /** Emam's six categories, in his order. Photos arrive as data. */
 export const PHOTO_CATEGORIES: PhotoCategory[] = [
-  {
-    id: 'mobile-workshops',
-    title: { ar: 'ورش الموبايل: روبوتات وأردوينو', en: 'Mobile workshops: robotics and Arduino' },
-    intro: {
-      ar: 'لقطات من ورش الموبايل في الروبوتات والأردوينو.',
-      en: 'Snapshots from the mobile workshops on robotics and Arduino.',
-    },
-    photos: [],
-  },
   {
     id: 'branches',
     title: { ar: 'من داخل الفروع', en: 'From inside the branches' },
@@ -83,18 +60,12 @@ export const PHOTO_CATEGORIES: PhotoCategory[] = [
     },
     photos: [
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/branches/branch-classroom-1.webp',
-        alt: {
-          ar: 'مدربة تشرح لطلاب الأكاديمية داخل أحد الفروع وهم جالسون حول طاولة',
-          en: 'A trainer teaching academy students seated around a table inside a branch',
-        },
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/branches-1.webp',
+        alt: { ar: 'مدربة تشرح لطلاب الأكاديمية داخل أحد الفروع وهم جالسون حول طاولة', en: 'A trainer teaching academy students seated around a table inside a branch' },
       },
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/branches/branch-classroom-2.webp',
-        alt: {
-          ar: 'طلاب الأكاديمية يعملون على أجهزة لابتوب داخل أحد الفروع بإشراف المدربة',
-          en: 'Academy students working on laptops inside a branch with their trainer',
-        },
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/branches-2.webp',
+        alt: { ar: 'طلاب الأكاديمية يعملون على أجهزة لابتوب داخل أحد الفروع بإشراف المدربة', en: 'Academy students working on laptops inside a branch with their trainer' },
       },
     ],
   },
@@ -102,110 +73,128 @@ export const PHOTO_CATEGORIES: PhotoCategory[] = [
     id: 'exams-projects',
     title: { ar: 'الاختبارات ومراجعة المشاريع', en: 'Exams and project review' },
     intro: {
-      ar: 'طلابنا أثناء تأدية الاختبارات ومراجعة المشاريع.',
+      ar: 'طلابنا أثناء تأدية الاختبارات ومراجعة المشاريع',
       en: 'Our students taking exams and reviewing their projects.',
     },
     photos: [
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-1.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/exams-1.webp',
         alt: { ar: 'طالب يعرض مشروعه على جهاز لابتوب أثناء مراجعة المشاريع', en: 'A student presenting his project on a laptop during project review' },
       },
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-2.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/exams-2.webp',
         alt: { ar: 'طلاب الأكاديمية أثناء تأدية اختبار كتابي', en: 'Academy students taking a written exam' },
       },
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-3.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/exams-3.webp',
         alt: { ar: 'طلاب يركزون في تأدية الاختبار بإشراف المدربة', en: 'Students concentrating on their exam supervised by a trainer' },
       },
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-4.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/exams-4.webp',
         alt: { ar: 'طلاب يراجعون أوراقهم أثناء الاختبار', en: 'Students reviewing their papers during an exam' },
       },
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-5.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/exams-5.webp',
         alt: { ar: 'طالب يعمل على مشروعه على جهاز لابتوب أثناء المراجعة', en: 'A student working on his project on a laptop during review' },
       },
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/exams/exams-projects-6.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/exams-6.webp',
         alt: { ar: 'طالبات وطلاب أثناء تأدية الاختبارات داخل الأكاديمية', en: 'Students taking exams inside the academy' },
       },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/exams-7.webp',
+        alt: { ar: 'صورة من الاختبارات ومراجعة المشاريع داخل الأكاديمية', en: 'Photograph from exams and project review inside the academy' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/exams-8.webp',
+        alt: { ar: 'صورة من الاختبارات ومراجعة المشاريع داخل الأكاديمية', en: 'Photograph from exams and project review inside the academy' },
+      },
     ],
-  },
-  {
-    id: 'sharqia-club-grant',
-    title: { ar: 'منحة نادي الشرقية الرياضي', en: 'The Sharqia Sporting Club grant' },
-    intro: {
-      ar: 'صور متنوعة من منحة نادي الشرقية الرياضي.',
-      en: 'Photographs from the Sharqia Sporting Club grant.',
-    },
-    photos: [],
   },
   {
     id: 'tomorrows-leaders',
     title: {
       ar: 'مبادرة قادة الغد — المشاركة المجتمعية',
-      en: "Tomorrow’s Leaders — community participation",
+      en: "Tomorrow\u2019s Leaders \u2014 community participation",
     },
     intro: {
-      ar: 'المشاركة المجتمعية في نشر العلم والبرمجة داخل قرى محافظة الشرقية بالتعاون مع الإعلامي القدير طارق علام.',
+      ar: 'المشاركة المجتمعية في نشر العلم والبرمجة داخل قرى محافظة الشرقية بالتعاون مع الإعلامي القدير طارق علام',
       en: 'Community participation in spreading knowledge and programming across the villages of Sharqia governorate, in cooperation with media presenter Tarek Allam.',
     },
     photos: [
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-1.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/leaders-1.webp',
         alt: { ar: 'صورة جماعية للمشاركين في مبادرة قادة الغد أمام أحد مقار الفعالية', en: 'Group photograph of Tomorrows Leaders participants outside a venue' },
       },
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-2.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/leaders-2.webp',
         alt: { ar: 'محاضرة توعوية للأطفال والأسر ضمن مبادرة قادة الغد في إحدى قرى الشرقية', en: 'A community session for children and families during Tomorrows Leaders in a Sharqia village' },
       },
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-3.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/leaders-3.webp',
         alt: { ar: 'طفلة تتعلم على جهاز لوحي بإشراف مدربة ضمن مبادرة قادة الغد', en: 'A girl learning on a tablet with a trainer during Tomorrows Leaders' },
       },
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-4.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/leaders-4.webp',
         alt: { ar: 'مدربة تشرح لطفلتين على جهاز لوحي ضمن مبادرة قادة الغد', en: 'A trainer teaching two girls on a tablet during Tomorrows Leaders' },
       },
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-5.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/leaders-5.webp',
         alt: { ar: 'أطفال وأسر يحضرون جلسة تعليمية ضمن مبادرة قادة الغد', en: 'Children and families attending a learning session during Tomorrows Leaders' },
       },
       {
-        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/tomorrows-leaders/tomorrows-leaders-6.webp',
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/leaders-6.webp',
         alt: { ar: 'مدربة تتابع تعلم أطفال على جهاز لوحي ضمن مبادرة قادة الغد', en: 'A trainer guiding children learning on a tablet during Tomorrows Leaders' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/leaders-7.webp',
+        alt: { ar: 'صورة من مبادرة قادة الغد داخل قرى الشرقية', en: 'Photograph from Tomorrows Leaders in a Sharqia village' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/leaders-8.webp',
+        alt: { ar: 'صورة من مبادرة قادة الغد داخل قرى الشرقية', en: 'Photograph from Tomorrows Leaders in a Sharqia village' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/leaders-9.webp',
+        alt: { ar: 'صورة من مبادرة قادة الغد داخل قرى الشرقية', en: 'Photograph from Tomorrows Leaders in a Sharqia village' },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/gallery/leaders-10.webp',
+        alt: { ar: 'صورة من مبادرة قادة الغد داخل قرى الشرقية', en: 'Photograph from Tomorrows Leaders in a Sharqia village' },
       },
     ],
   },
   {
+    id: 'mobile-workshops',
+    title: { ar: 'ورش الموبايل: روبوتات وأردوينو', en: 'Mobile workshops: robotics and Arduino' },
+    intro: { ar: 'لقطات من ورش الموبايل في الروبوتات والأردوينو.', en: 'Snapshots from the mobile workshops on robotics and Arduino.' },
+    photos: [],
+  },
+  {
+    id: 'sharqia-club-grant',
+    title: { ar: 'منحة نادي الشرقية الرياضي', en: 'The Sharqia Sporting Club grant' },
+    intro: { ar: 'صور متنوعة من منحة نادي الشرقية الرياضي.', en: 'Photographs from the Sharqia Sporting Club grant.' },
+    photos: [],
+  },
+  {
     id: 'we-grant',
-    title: { ar: 'منحة شركة We لأبناء العاملين', en: 'The We grant for employees’ children' },
-    intro: {
-      ar: 'لقطات من منحة شركة We لأبناء العاملين.',
-      en: 'Snapshots from the We grant for employees’ children.',
-    },
+    title: { ar: 'منحة شركة We لأبناء العاملين', en: 'The We grant for employees\u2019 children' },
+    intro: { ar: 'لقطات من منحة شركة We لأبناء العاملين.', en: 'Snapshots from the We grant for employees\u2019 children.' },
     photos: [],
   },
   {
     id: 'outstanding-students',
-    title: {
-      ar: 'طلاب متميزون حصلوا على جوائز تقدير',
-      en: 'Outstanding students who received appreciation awards',
-    },
-    intro: {
-      ar: 'صور لبعض الطلاب المتميزين الذين حصلوا على جوائز تقدير.',
-      en: 'Photographs of some of our outstanding students who received appreciation awards.',
-    },
+    title: { ar: 'طلاب متميزون حصلوا على جوائز تقدير', en: 'Outstanding students who received appreciation awards' },
+    intro: { ar: 'صور لبعض الطلاب المتميزين الذين حصلوا على جوائز تقدير.', en: 'Photographs of some of our outstanding students who received appreciation awards.' },
     photos: [],
   },
 ];
 
+/** Every photograph that has one, for the home teaser. */
+export const GALLERY_PHOTOS: PhotoItem[] = PHOTO_CATEGORIES.flatMap((category) => category.photos);
+
 /** Written social proof, from posts Emam documents. Empty until then. */
 export const TESTIMONIALS: Testimonial[] = [];
-
-/** Student reels. Empty until Emam supplies the recordings. */
-export const STUDENT_REELS: StudentReel[] = [];
 
 function PhotoGrid({ category }: { category: PhotoCategory }) {
   const { locale } = useLocale();
@@ -231,57 +220,29 @@ function PhotoGrid({ category }: { category: PhotoCategory }) {
   );
 }
 
-function ReelCard({ reel }: { reel: StudentReel }) {
-  const { locale } = useLocale();
-  const isAr = locale === 'ar';
-  return (
-    <article className="program-card">
-      {/*
-        preload="none" is the whole point: nothing is fetched until the visitor
-        presses play. No autoplay, no muted loop, no poster carousel. Native
-        controls keep the keyboard and screen-reader path intact, and because
-        nothing starts on its own, prefers-reduced-motion needs no extra branch.
-      */}
-      <video
-        controls
-        preload="none"
-        playsInline
-        poster={reel.poster}
-        style={{ width: '100%', borderRadius: 12, display: 'block', background: '#0b1220' }}
-      >
-        <source src={reel.src} />
-        {isAr
-          ? 'المتصفح ده مش بيدعم تشغيل الفيديو.'
-          : 'This browser cannot play the video.'}
-      </video>
-      {reel.name && <h3 style={{ marginTop: 14 }}>{reel.name}</h3>}
-      {reel.caption && <p style={{ marginTop: 8, color: 'var(--muted)', fontSize: 13 }}>{reel.caption}</p>}
-    </article>
-  );
-}
-
 /**
  * Renders nothing at all while every block is empty, so the page is never a
- * half-built shell. Drop photos, quotes or reels into the arrays above and the
+ * half-built shell. Drop photos or quotes into the arrays above and the
  * matching block appears; no layout change is needed.
  */
-export function InsideAcademy() {
+export function InsideAcademy({ showIntro = true }: { showIntro?: boolean } = {}) {
   const { locale } = useLocale();
   const isAr = locale === 'ar';
 
   const photoCategories = PHOTO_CATEGORIES.filter((category) => category.photos.length > 0);
-  const hasMaterial =
-    photoCategories.length > 0 || TESTIMONIALS.length > 0 || STUDENT_REELS.length > 0;
+  const hasMaterial = photoCategories.length > 0 || TESTIMONIALS.length > 0;
 
-  // With no photographs, quotes or reels yet, the area is not a shell: it is
+  // With no photographs or quotes yet, the area is not a shell: it is
   // the one social-proof line the owner authorised, with its source beside it.
   if (!hasMaterial) return null;
 
   return (
     <>
-      <section className="section wrap">
-        <h2>{isAr ? 'صور ومواقف من الأكاديمية.' : 'Photographs and moments from the academy.'}</h2>
-      </section>
+      {showIntro && (
+        <section className="section wrap">
+          <h2>{isAr ? 'صور ومواقف من الأكاديمية.' : 'Photographs and moments from the academy.'}</h2>
+        </section>
+      )}
 
       {photoCategories.map((category) => (
         <section className="section wrap" key={category.id}>
@@ -314,16 +275,6 @@ export function InsideAcademy() {
         </section>
       )}
 
-      {STUDENT_REELS.length > 0 && (
-        <section className="section wrap">
-          <h3>{isAr ? 'طلاب بيتكلموا' : 'Students in their own words'}</h3>
-          <div className="program-grid">
-            {STUDENT_REELS.map((reel) => (
-              <ReelCard reel={reel} key={reel.src} />
-            ))}
-          </div>
-        </section>
-      )}
 
     </>
   );
