@@ -103,7 +103,6 @@ export const hiddenProgramSlugs: ReadonlySet<string> = new Set(
 );
 
 interface HeroProps {
-  eyebrow?: string;
   title: ReactNode;
   copy?: string;
   image: string;
@@ -111,7 +110,7 @@ interface HeroProps {
   className?: string;
 }
 
-function Hero({ eyebrow, title, copy, image, action, className = '' }: HeroProps) {
+function Hero({ title, copy, image, action, className = '' }: HeroProps) {
   return (
     <section
       className={`hero ${className}`}
@@ -119,12 +118,6 @@ function Hero({ eyebrow, title, copy, image, action, className = '' }: HeroProps
     >
       <div className="hero-shade" />
       <div className="hero-content wrap">
-        {eyebrow && (
-          <p className="eyebrow">
-            <span />
-            {eyebrow}
-          </p>
-        )}
         <h1>{title}</h1>
         {copy && <p className="hero-copy">{copy}</p>}
         {action && (
@@ -174,9 +167,6 @@ export function HomePage() {
       />
 
       <section className="home-intro section wrap">
-        <p className="eyebrow eyebrow-blue">
-          <span /> {locale === 'ar' ? 'تعلم يدفعك للأمام' : 'LEARNING THAT MOVES YOU FORWARD'}
-        </p>
         <div>
           <h2>
             {locale === 'ar' ? (
@@ -207,9 +197,6 @@ export function HomePage() {
       <section className="program-section section">
         <div className="wrap section-heading">
           <div>
-            <p className="eyebrow eyebrow-blue">
-              <span /> {locale === 'ar' ? 'مسارات التعلم' : 'LEARNING PATHWAYS'}
-            </p>
             <h2>{locale === 'ar' ? 'ابحث عن مكان لتبدأ منه.' : 'Find a place to begin.'}</h2>
           </div>
         </div>
@@ -219,9 +206,6 @@ export function HomePage() {
               <div className="program-mark" aria-hidden="true">
                 {program.mark}
               </div>
-              <p className="eyebrow eyebrow-blue">
-                <span /> {locale === 'ar' ? 'مسار تعليمي' : 'LEARNING PATHWAY'}
-              </p>
               <h2>{program.title[locale]}</h2>
               {program.id === 'techno-math' && (
                 <p className="track-ages">
@@ -239,9 +223,6 @@ export function HomePage() {
 
       <section className="callout section">
         <div className="wrap callout-inner">
-          <p className="eyebrow">
-            <span /> {locale === 'ar' ? 'خطوتك التالية' : 'YOUR NEXT STEP'}
-          </p>
           <h2>{locale === 'ar' ? 'جاهز لبدء التعلم؟' : 'Ready to start learning?'}</h2>
           <p>
             {locale === 'ar'
@@ -269,7 +250,6 @@ export function AboutPage() {
       <Hero
         className="hero-about"
         image={aboutHero}
-        eyebrow={locale === 'ar' ? 'عن TKA EGYPT' : 'ABOUT TKA EGYPT'}
         title={
           locale === 'ar' ? (
             <>
@@ -297,9 +277,6 @@ export function AboutPage() {
       />
 
       <section className="section wrap about-story">
-        <p className="eyebrow eyebrow-blue">
-          <span /> {locale === 'ar' ? 'نهجنا' : 'OUR APPROACH'}
-        </p>
         <div>
           <h2>
             {locale === 'ar' ? (
@@ -356,9 +333,6 @@ export function AboutPage() {
 
       <section className="section callout">
         <div className="wrap callout-inner">
-          <p className="eyebrow">
-            <span /> {locale === 'ar' ? 'تعلّم مع TKA' : 'LEARN WITH TKA'}
-          </p>
           <h2>{locale === 'ar' ? 'استكشف المسارات التعليمية المتاحة.' : 'Explore the learning pathways.'}</h2>
           <Link className="button button-light" to={href('/programs')}>
             {locale === 'ar' ? 'عرض البرامج' : 'View programs'} <span aria-hidden="true">→</span>
@@ -380,9 +354,6 @@ export function ProgramsPage() {
     <>
       <section className="page-banner">
         <div className="wrap">
-          <p className="eyebrow">
-            <span /> {locale === 'ar' ? 'TKA EGYPT' : 'TKA EGYPT'}
-          </p>
           <h1>{locale === 'ar' ? 'البرامج التعليمية' : 'Programs'}</h1>
           <p>
             {locale === 'ar'
@@ -399,9 +370,6 @@ export function ProgramsPage() {
               <div className="program-mark" aria-hidden="true">
                 {program.mark}
               </div>
-              <p className="eyebrow eyebrow-blue">
-                <span /> {locale === 'ar' ? 'مسار تعليمي' : 'LEARNING PATHWAY'}
-              </p>
               <h2>{program.title[locale]}</h2>
               <p>{program.summary[locale]}</p>
               <Link className="inline-link" to={href(`/${program.id}`)}>
@@ -585,9 +553,6 @@ function TrackRoadmapSection({
     <section className="section program-section" ref={sectionRef} aria-label={info.title[locale]}>
       <div className="wrap section-heading">
         <div>
-          <p className="eyebrow eyebrow-blue">
-            <span /> {isAr ? 'خارطة المسار' : 'TRACK ROADMAP'}
-          </p>
           <h2>{info.title[locale]}</h2>
           <p className="track-ages">{info.ages[locale]}</p>
           <TechMakersLevelsIntro locale={locale} />
@@ -837,9 +802,6 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
       {/* Level division inside every track (owner-approved structure) */}
       <section className="section wrap program-detail">
         <div>
-          <p className="eyebrow eyebrow-blue">
-            <span /> {isAr ? 'تقسيمة المستويات' : 'LEVEL DIVISION'}
-          </p>
           <h2>{isAr ? 'أربعة مستويات داخل كل مسار.' : 'Four levels inside every track.'}</h2>
           <TechMakersLevelsIntro locale={locale} />
         </div>
@@ -1043,9 +1005,6 @@ function TechEnglishTimeline({ locale, levels }: { locale: 'ar' | 'en'; levels: 
   const shortName = (title: string) => title.split(' — ').slice(1).join(' — ') || title;
   return (
     <section className="section wrap" aria-label={isAr ? 'خريطة الرحلة' : 'Journey map'}>
-      <p className="eyebrow eyebrow-blue">
-        <span /> {isAr ? 'خريطة الرحلة' : 'JOURNEY MAP'}
-      </p>
       <div className="te-tl">
         <div className="te-tl-rail" aria-hidden="true">
           <span className="te-tl-fill" style={{ width: `${fillPct}%` }} />
@@ -1128,9 +1087,6 @@ function TechEnglishJourney({ locale, levels }: { locale: 'ar' | 'en'; levels: T
       <div className="te-pin-sticky">
         <div className="wrap te-journey-head">
           <div>
-            <p className="eyebrow eyebrow-blue">
-              <span /> {isAr ? 'تعرّف على الرحلة' : 'MEET THE JOURNEY'}
-            </p>
             <h2>{isAr ? (<>أربع محطات.<br />رحلة واحدة من A1 إلى B2.</>) : (<>Four stops.<br />One journey from A1 to B2.</>)}</h2>
           </div>
           <div className="te-journey-nav">
@@ -1210,9 +1166,6 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
   return (
     <div className="te-page">
       <section className="section wrap">
-        <p className="eyebrow eyebrow-blue">
-          <span /> {isAr ? 'عن البرنامج' : 'ABOUT THE PROGRAM'}
-        </p>
         <h2>{isAr ? (<>برنامج لغوي متخصص<br />يجسر بين الإنجليزية والتكنولوجيا.</>) : (<>A specialized language program<br />bridging English and technology.</>)}</h2>
         <p className="intro-copy">
           {isAr
@@ -1242,9 +1195,6 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
       <TechEnglishJourney locale={locale} levels={levels} />
 
       <section className="section wrap">
-        <p className="eyebrow eyebrow-blue">
-          <span /> {isAr ? 'المخرجات النهائية' : 'FINAL OUTCOMES'}
-        </p>
         <h2 className="te-list-heading">{isAr ? 'بنهاية الرحلة يكون الطالب قادرًا على…' : 'By the end of the journey the student can…'}</h2>
         <ul className="te-outcomes">
           {finalOutcomes.map((item) => (
@@ -1255,9 +1205,6 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
 
       <section className="section te-alt">
         <div className="wrap">
-          <p className="eyebrow eyebrow-blue">
-            <span /> {isAr ? 'آلية التقييم والانتقال' : 'ASSESSMENT AND PROGRESSION'}
-          </p>
           <h2>{isAr ? (<>تقييم واضح<br />وانتقال مدروس.</>) : (<>Clear assessment<br />and considered progression.</>)}</h2>
           <div className="te-grid">
             {assessment.map(([title, text]) => (
@@ -1276,9 +1223,6 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
 
       <section className="section callout">
         <div className="wrap callout-inner">
-          <p className="eyebrow">
-            <span /> {isAr ? 'الخطوة التالية' : 'NEXT STEP'}
-          </p>
           <h2>{isAr ? 'جاهز لتبدأ رحلة Tech English Journey؟' : 'Ready to start the Tech English Journey?'}</h2>
           <p>{isAr ? 'ابدأ بتسجيلك وسنحدد مستواك اللغوي من خلال تقييم مبدئي.' : 'Start your registration and we will determine your language level through an initial assessment.'}</p>
           <Link className="button button-light" to={href('/admissions?program=tech-english')}>
@@ -1305,9 +1249,6 @@ export function TechMakersTracksSection({ locale, href }: { locale: 'ar' | 'en';
     <section className="section program-section">
       <div className="wrap section-heading">
         <div>
-          <p className="eyebrow eyebrow-blue">
-            <span /> {isAr ? 'مسارات تك ميكرز' : 'TECH MAKERS TRACKS'}
-          </p>
           <h2>{isAr ? 'ثلاث مسارات حسب السن.' : 'Three tracks, by age.'}</h2>
           <p className="intro-copy">
             {isAr
@@ -1324,9 +1265,6 @@ export function TechMakersTracksSection({ locale, href }: { locale: 'ar' | 'en';
               <span className="program-mark" aria-hidden="true">
                 {track.slice(0, 2).toUpperCase()}
               </span>
-              {/* .eyebrow is authored for the dark hero (white text); inside a
-                  white card it must take the blue variant or it disappears. */}
-              <p className="eyebrow eyebrow-blue">{info.ages[locale]}</p>
               <h3>{info.title[locale]}</h3>
               <Link className="inline-link" to={href('/tech-makers')}>
                 {isAr ? 'خريطة المسار' : 'Track roadmap'} <span aria-hidden="true">→</span>
@@ -1385,9 +1323,6 @@ export function EndOfLevelBox({ programId, locale }: { programId: string; locale
   const isAr = locale === 'ar';
   return (
     <section className="section wrap">
-      <p className="eyebrow eyebrow-blue">
-        <span /> {isAr ? 'آخر المستوى' : 'END OF THE LEVEL'}
-      </p>
       <h2>{entry[locale].title}</h2>
       <p className="notice">{entry[locale].copy}</p>
     </section>
@@ -1414,9 +1349,6 @@ export function AccreditationsSection({ locale }: { locale: 'ar' | 'en' }) {
   const isAr = locale === 'ar';
   return (
     <section className="section wrap">
-      <p className="eyebrow eyebrow-blue">
-        <span /> {isAr ? 'الاعتماد والتعاون' : 'ACCREDITATION'}
-      </p>
       <h2>{isAr ? 'اعتماد وتعاون موثق.' : 'Accreditation and documented collaboration.'}</h2>
       <div
         className="about-values"
@@ -1461,9 +1393,6 @@ export function AcademyFactsBand({ locale }: { locale: 'ar' | 'en' }) {
     <section className="section program-section">
       <div className="wrap section-heading">
         <div>
-          <p className="eyebrow eyebrow-blue">
-            <span /> {isAr ? 'حقائق عن الأكاديمية' : 'ACADEMY FACTS'}
-          </p>
           <h2>{isAr ? 'أربع حقائق موثقة.' : 'Four documented facts.'}</h2>
         </div>
       </div>
@@ -1506,9 +1435,6 @@ export function AfterRegistrationSteps({ locale }: { locale: 'ar' | 'en' }) {
   const isAr = locale === 'ar';
   return (
     <section className="section wrap">
-      <p className="eyebrow eyebrow-blue">
-        <span /> {isAr ? 'بعد التسجيل' : 'AFTER YOU REGISTER'}
-      </p>
       <h2>{isAr ? 'اللي بيحصل بعد ما تسجّل.' : 'What happens after you register.'}</h2>
       <div
         className="about-values"
@@ -1528,7 +1454,7 @@ export function AfterRegistrationSteps({ locale }: { locale: 'ar' | 'en' }) {
 /**
  * Contact channels block (owner directive 2026-12-16).
  *
- * Plain links on the site's existing classes — the section eyebrow, the heading,
+ * Plain links on the site's existing classes - the section heading,
  * the intro copy and the inline link row — so nothing new enters the design
  * system. The destinations come from src/lib/contactChannels.ts and are the
  * owner's own published number and page; no other copy is invented here.
@@ -1537,9 +1463,6 @@ export function ContactChannelsSection({ locale }: { locale: 'ar' | 'en' }) {
   const isAr = locale === 'ar';
   return (
     <section className="section wrap">
-      <p className="eyebrow eyebrow-blue">
-        <span /> {isAr ? 'تواصل معنا' : 'CONTACT US'}
-      </p>
       <h2>{isAr ? 'عندك سؤال؟ كلّمنا.' : 'Have a question? Talk to us.'}</h2>
       <p className="intro-copy">
         {isAr
@@ -1568,7 +1491,6 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
       <Hero
         className="hero-program"
         image={heroImage}
-        eyebrow={locale === 'ar' ? 'مسار تعليمي متميز' : 'TKA LEARNING PATHWAY'}
         title={
           isTechEnglish
             ? locale === 'ar'
@@ -1619,9 +1541,6 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
         <TechEnglishContent locale={locale} href={href} />
       ) : (
         <section className="section wrap program-detail">
-          <p className="eyebrow eyebrow-blue">
-            <span /> {locale === 'ar' ? 'عن هذا المسار' : 'ABOUT THIS PATHWAY'}
-          </p>
           <div>
             <h2>{locale === 'ar' ? 'التعلم من خلال الممارسة العملية.' : 'Learning through practice.'}</h2>
             <p className="intro-copy">
@@ -2094,9 +2013,6 @@ export function AdmissionsPage() {
     <>
       <section className="page-banner">
         <div className="wrap">
-          <p className="eyebrow">
-            <span /> {locale === 'ar' ? 'خطوتك التالية' : 'TAKE YOUR NEXT STEP'}
-          </p>
           <h1>{locale === 'ar' ? 'القبول والتسجيل' : 'Admissions'}</h1>
           <p>
             {locale === 'ar'
@@ -2108,9 +2024,6 @@ export function AdmissionsPage() {
 
       <section className="section wrap form-layout">
         <div>
-          <p className="eyebrow eyebrow-blue">
-            <span /> {locale === 'ar' ? 'تسجيل الكورسات' : 'COURSE REGISTRATION'}
-          </p>
           <h2>
             {catalogueState === 'ready'
               ? locale === 'ar'
@@ -2483,9 +2396,6 @@ export function PrivacyPage() {
     <>
       <section className="page-banner">
         <div className="wrap">
-          <p className="eyebrow">
-            <span /> {locale === 'ar' ? 'الأمان والخصوصية' : 'SECURITY & PRIVACY'}
-          </p>
           <h1>{locale === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}</h1>
           <p>
             {locale === 'ar'

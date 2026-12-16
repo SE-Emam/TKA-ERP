@@ -8,6 +8,7 @@ heavy asset cannot slip into a release again. Real defects found this way:
 
 Run: python3 scripts/verify-build-output.py [dist-dir]
 """
+import base64
 import json
 import re
 import sys
@@ -138,6 +139,108 @@ require(entry_scripts, "the React entry script was not found")
 entry_size = sum((DIST / "assets" / name).stat().st_size for name in entry_scripts) / 1024
 require(entry_size < 800, f"the entry bundle is {entry_size:.0f} KB — the workspaces are not split out")
 
+# 10. Nothing published may carry a source map. A map hands a reader the
+#     original modules, comments included, and defeats the point of minifying.
+maps = list(DIST.rglob("*.map"))
+require(not maps, f"source maps are published: {[str(p.relative_to(DIST)) for p in maps[:3]]}")
+for asset in [*DIST.rglob("*.js"), *DIST.rglob("*.css")]:
+    text = asset.read_text(encoding="utf-8", errors="ignore")
+    require("sourceMappingURL" not in text, f"{asset.relative_to(DIST)} points at a source map")
+
+# 11. No server-side secret may reach the browser. The anon key is public by
+#     design: it is the browser client's key, and RLS is what protects the data.
+#     A service_role key, a signing secret or a private key never is. This runs
+#     in CI through `npm run verify:build`, so a leaked key fails the build
+#     instead of reaching the domain.
+JWT = re.compile(r"eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}")
+SB_SECRET = re.compile(r"sb_secret_[A-Za-z0-9_-]{20,}")
+SERVED_SUFFIXES = {".js", ".css", ".html", ".json", ".xml", ".txt", ".svg"}
+ALLOWED_ROLES = {"anon", "authenticated"}
+
+
+def jwt_role(token: str) -> str | None:
+    payload = token.split(".")[1]
+    payload += "=" * (-len(payload) % 4)
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(payload))
+    except Exception:
+        return None
+    return claims.get("role") if isinstance(claims, dict) else None
+
+
+scanned = 0
+for asset in DIST.rglob("*"):
+    if not asset.is_file() or asset.suffix.lower() not in SERVED_SUFFIXES:
+        continue
+    scanned += 1
+    text = asset.read_text(encoding="utf-8", errors="ignore")
+    require("service_role" not in text, f"{asset.relative_to(DIST)} contains the service_role key name")
+    require(not SB_SECRET.search(text), f"{asset.relative_to(DIST)} contains a Supabase secret key")
+    require("PRIVATE KEY-----" not in text, f"{asset.relative_to(DIST)} contains a private key block")
+    for token in set(JWT.findall(text)):
+        role = jwt_role(token)
+        require(role in ALLOWED_ROLES,
+                f"{asset.relative_to(DIST)} carries a JWT whose role is {role!r}; only an anon or user token may reach a browser")
+require(scanned > 0, "no served file was scanned for secrets")
+
+# 12. The image policy must name the hosts the site actually uses, and must never
+#     fall back to a scheme-wide allowance. The academy photographs are served
+#     from the public Storage bucket on the Supabase project origin; a tightening
+#     that drops that origin breaks every photograph on the site, and a policy
+#     that allows `https:` allows an image from any host.
+#
+#     media-src is not checked as a requirement here: the gallery/video patch owns
+#     that directive. When it is present, the same rules apply to it, so it cannot
+#     be added as a wildcard either.
+def csp_directives(policy: str) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for part in policy.split(";"):
+        tokens = part.split()
+        if tokens:
+            out[tokens[0].lower()] = tokens[1:]
+    return out
+
+
+csp_value = None
+if vercel_file.is_file():
+    for rule in json.loads(vercel_file.read_text(encoding="utf-8")).get("headers", []):
+        for header in rule.get("headers", []):
+            if header["key"].lower() == "content-security-policy":
+                csp_value = header["value"]
+require(csp_value is not None, "vercel.json sends no Content-Security-Policy")
+if csp_value:
+    directives = csp_directives(csp_value)
+    img_src = directives.get("img-src", [])
+    media_src = directives.get("media-src")
+    policies = [("img-src", img_src)] + ([("media-src", media_src)] if media_src is not None else [])
+    for name, sources in policies:
+        require("https:" not in sources,
+                f"{name} falls back to the scheme-wide source https:, which allows a resource from any host")
+        require("*" not in sources, f"{name} contains a wildcard")
+        for source in sources:
+            require(source in ("'self'", "data:") or source.startswith("https://"),
+                    f"{name} contains an unexpected source {source!r}")
+
+    supabase_origins: set[str] = set()
+    for asset in DIST.rglob("*"):
+        if asset.is_file() and asset.suffix.lower() in SERVED_SUFFIXES:
+            text = asset.read_text(encoding="utf-8", errors="ignore")
+            supabase_origins.update(re.findall(r"https://[a-z0-9]+\.supabase\.co", text))
+
+    # connect-src names the Supabase wildcard, so the site talks to the project.
+    # Even when the build carries no project URL (CI builds without env), the
+    # image policy must still name an explicit project origin: the photographs
+    # are served from there, and a tightening that drops it takes them down.
+    connect_src = directives.get("connect-src", [])
+    if any("supabase.co" in source for source in connect_src) and not supabase_origins:
+        require(any("supabase.co" in source and source.startswith("https://") for source in img_src),
+                "connect-src reaches Supabase but img-src names no Supabase origin, so Storage photographs would be blocked")
+
+    for origin in sorted(supabase_origins):
+        require(origin in img_src, f"img-src does not allow {origin}, which the built site loads images from")
+        if media_src is not None:
+            require(origin in media_src, f"media-src does not allow {origin}, which the built site loads media from")
+
 if failures:
     for item in failures:
         print(f"FAIL {item}")
@@ -145,4 +248,6 @@ if failures:
 
 print("build output verified: React shell only, "
       f"{len(REACT_ROUTES) * 2} sitemap routes, redirects present, "
-      f"entry bundle {entry_size:.0f} KB, largest public asset {largest_kb:.0f} KB")
+      f"entry bundle {entry_size:.0f} KB, largest public asset {largest_kb:.0f} KB, "
+      f"no source maps, {scanned} served files free of server-side secrets, "
+      f"image policy names {len([s for s in directives.get('img-src', []) if s.startswith('https://')])} host(s) explicitly")

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { GalleryTeaser } from '../features/gallery/GalleryTeaser';
 import { useLocale } from '../i18n/locale';
 // Use the existing WebP variant: visually identical, 219 KB instead of 7 MB
 // (the PNG is the site's largest payload and its LCP element).
@@ -47,11 +48,10 @@ export function HomePage() {
 
       <AcademyFactsBand locale={locale} />
 
+      <GalleryTeaser />
+
       <section className="intro-section about-intro" id="our-approach">
         <div className="wrap intro-grid">
-          <p className="eyebrow eyebrow-blue">
-            <span /> {isAr ? 'نهجنا' : 'OUR APPROACH'}
-          </p>
           <div>
             <h2>
               {isAr ? (

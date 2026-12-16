@@ -7,6 +7,7 @@ import {
   programs,
 } from './publicPages';
 import { ContactRequestPage } from '../features/contact-request/ContactRequestPage';
+import { GalleryPage } from '../features/gallery/GalleryPage';
 
 export interface AppRoute {
   path: string;
@@ -32,6 +33,7 @@ export const publicRoutes: AppRoute[] = [
     title: 'Request a call',
     element: <ContactRequestPage />,
   },
+  { path: '/gallery', label: 'Gallery', title: 'Gallery', element: <GalleryPage /> },
   { path: '/privacy', label: 'Privacy', title: 'Privacy', element: <PrivacyPage /> },
 ];
 

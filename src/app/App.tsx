@@ -414,6 +414,9 @@ function AppShell() {
           </div>
           <div className="wrap footer-compact-bottom">
             <span dir="ltr">© {new Date().getFullYear()} TKA Egypt</span>
+            <Link to={href('/gallery')} onClick={closeNavigation}>
+              {locale === 'ar' ? 'لقطات من أنشطتنا' : 'Moments from our activities'}
+            </Link>
             <Link to={href('/certificate')} onClick={closeNavigation}>
               {tr(ui.certificateVerification)}
             </Link>

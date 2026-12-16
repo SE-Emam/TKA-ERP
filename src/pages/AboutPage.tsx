@@ -5,7 +5,6 @@ import aboutHero from '../assets/about-hero.webp';
 import ceoPortrait from '../assets/ceo-portrait.webp';
 import ceoAvatar from '../assets/ceo-avatar.webp';
 import './about-page.css';
-import { InsideAcademy } from '../features/academy-inside/InsideAcademy';
 
 interface StrategicObjective {
   num: string;
@@ -28,7 +27,7 @@ const STRATEGIC_OBJECTIVES: StrategicObjective[] = [
     titleAr: 'التمكين التقني المبكر والمتقدم',
     titleEn: 'Early and advanced technical empowerment',
     descAr: 'التأسيس السليم في لغات البرمجة وعلوم البيانات والذكاء الاصطناعي، وتهيئة الطلاب لمواكبة سوق العمل المستقبلي.',
-    descEn: 'Solid foundations in programming languages, data science, and AI—preparing students to keep pace with the future job market.',
+    descEn: 'Solid foundations in programming languages, data science, and AI, preparing students to keep pace with the future job market.',
   },
   {
     num: '03',
@@ -42,7 +41,7 @@ const STRATEGIC_OBJECTIVES: StrategicObjective[] = [
     titleAr: 'اكتشاف المواهب ورعايتها',
     titleEn: 'Discovering & nurturing talent',
     descAr: 'توفير مسارات متخصصة للطلاب المتميزين ودعمهم لبناء «سابقة أعمال» حقيقية والمشاركة في المسابقات الدولية.',
-    descEn: 'Dedicated pathways for standout students—supporting them to build a real portfolio and compete in international contests.',
+    descEn: 'Dedicated pathways for standout students, supporting them to build a real portfolio and compete in international contests.',
   },
   {
     num: '05',
@@ -120,7 +119,7 @@ export function AboutPage() {
           <p className="about-story-msg">
             {isAr
               ? 'نُدرّب الأطفال والشباب والخريجين على البرمجة والذكاء الاصطناعي وعلوم البيانات، من خلال مناهج عالمية نوطّنها لتناسب العقول الشابة، وننقل المتعلم من مجرد «مستهلك» للألعاب والتطبيقات إلى «مبتكر» و«صانع» لها، عبر تأسيس قوي في علوم الحاسب والذكاء الاصطناعي والتفكير الحسابي.'
-              : 'We train children, youth, and graduates in programming, artificial intelligence, and data science through world-class curricula we localize to fit young minds—moving every learner from playing games and apps to building them, on strong foundations in computer science, AI, and computational thinking.'}
+              : 'We train children, youth, and graduates in programming, artificial intelligence, and data science through world-class curricula we localize to fit young minds, moving every learner from playing games and apps to building them, on strong foundations in computer science, AI, and computational thinking.'}
           </p>
         </div>
       </section>
@@ -146,7 +145,7 @@ export function AboutPage() {
               <p className="about-vm-copy">
                 {isAr
                   ? 'أن نكون الوجهة الأولى والأكثر ثقة في مصر والوطن العربي لبناء العقول التقنية الشابة، وتمكين الكوادر القادرة على قيادة التحول الرقمي وصناعة التكنولوجيا، تماشيًا مع رؤية «مصر 2030».'
-                  : 'To be the first and most trusted destination in Egypt and the Arab world for building young tech minds—enabling talent capable of leading the digital transformation, in line with Egypt Vision 2030.'}
+                  : 'To be the first and most trusted destination in Egypt and the Arab world for building young tech minds, enabling talent capable of leading the digital transformation, in line with Egypt Vision 2030.'}
               </p>
             </article>
             <article className="program-card" aria-labelledby="about-mission-title">
@@ -157,7 +156,7 @@ export function AboutPage() {
               <p className="about-vm-copy">
                 {isAr
                   ? 'توفير بيئة تعليمية تفاعلية ومبتكرة تعتمد على فلسفة الاستنتاج وحل المشكلات بدلًا من التلقين، وتطوير مهارات التفكير المنطقي والحسابي لدى المتعلمين، وتزويدهم بأدوات العصر الرقمي من خلال تدريب عملي عالي الجودة على أيدي نخبة من الخبراء والمهندسين، مع مسارات مخصصة للأطفال والشباب والخريجين.'
-                  : 'To provide an interactive, innovative learning environment built on inference and problem-solving rather than rote teaching—developing logical and computational thinking, and equipping learners with the tools of the digital age through high-quality practical training led by experts and engineers, with dedicated pathways for children, youth, and graduates.'}
+                  : 'To provide an interactive, innovative learning environment built on inference and problem-solving rather than rote teaching, developing logical and computational thinking, and equipping learners with the tools of the digital age through high-quality practical training led by experts and engineers, with dedicated pathways for children, youth, and graduates.'}
               </p>
             </article>
             </div>
@@ -249,12 +248,12 @@ export function AboutPage() {
               <p className="about-ceo-lead">
                 {isAr
                   ? 'بصفتي مهندس تقني وأبًا، أدرك تمامًا أن الاستثمار الحقيقي ليس في ما نتركه لأبنائنا، بل في الأفكار والأدوات التي نزرعها في عقولهم. التكنولوجيا اليوم لم تعد مقتصرة على الشاشات أو الألعاب، بل أصبحت لغة العالم، والذكاء الاصطناعي هو أبجديتها الجديدة.'
-                  : 'As a technical engineer and a parent, I know that the real investment is not what we leave our children, but the ideas and tools we plant in their minds. Technology is no longer just screens and games—it is the language of the world, and artificial intelligence is its new alphabet.'}
+                  : 'As a technical engineer and a parent, I know that the real investment is not what we leave our children, but the ideas and tools we plant in their minds. Technology is no longer just screens and games. It is the language of the world, and artificial intelligence is its new alphabet.'}
               </p>
               <p>
                 {isAr
                   ? 'عندما أسسنا TKA-Egypt، لم يكن هدفنا إنشاء منصة تعليمية تقليدية، بل أطلقنا مشروعًا هندسيًا لصناعة العقول. نحن نرى في كل متعلم طاقةً إبداعية، ومهندسًا قادرًا على ابتكار حلول لأعقد المشكلات متى توفرت له البيئة الصحيحة والموجه المحترف. هدفنا هو وضع مفاتيح المستقبل بين أيدي أبنائنا من الأطفال والشباب والخريجين، ليكونوا قادة التغيير في عالم رقمي لا ينتظر المتأخرين. دعونا نصنع المستقبل معًا، خطوة بخطوة، وكودًا بكود.'
-                  : 'When we founded TKA-Egypt, the goal was never to build a conventional learning platform—we launched an engineering project for building minds. We see in every learner a creative energy, an engineer capable of designing solutions to the hardest problems once given the right environment and a professional mentor. Our aim is to put the keys of the future in the hands of our children—kids, teens, and graduates—so they lead change in a digital world that waits for no one. Let\'s build the future together, step by step, and one line of code at a time.'}
+                  : 'When we founded TKA-Egypt, the goal was never to build a conventional learning platform. We launched an engineering project for building minds. We see in every learner a creative energy, an engineer capable of designing solutions to the hardest problems once given the right environment and a professional mentor. Our aim is to put the keys of the future in the hands of our children, kids, teens and graduates, so they lead change in a digital world that waits for no one. Let\'s build the future together, step by step, and one line of code at a time.'}
               </p>
             </div>
             <div className="about-ceo-sign">
@@ -282,7 +281,6 @@ export function AboutPage() {
       {/* Inside the academy: photo categories, written proof and student reels.
           Renders nothing until Emam supplies the material, so the page is never
           a half-built shell. */}
-      <InsideAcademy />
 
 
       {/* 6. CALLOUT */}

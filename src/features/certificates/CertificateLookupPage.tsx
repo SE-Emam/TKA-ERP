@@ -143,9 +143,6 @@ export function CertificateLookupPage() {
     <>
       <section className="page-banner">
         <div className="wrap">
-          <p className="eyebrow">
-            <span aria-hidden="true" /> {isAr ? 'الاستعلام العام' : 'PUBLIC VERIFICATION'}
-          </p>
           <h1>{isAr ? 'التحقق من صحة الشهادة' : 'Certificate Verification'}</h1>
           <p>
             {isAr
@@ -174,11 +171,6 @@ export function CertificateLookupPage() {
                 >
                   <IconWhatsApp width={16} height={16} /> {CONTACT_LABELS.whatsapp[locale]}
                 </a>
-              </p>
-              <p className="certificate-card-note" style={{ margin: 0 }}>
-                {isAr
-                  ? 'مفيش أي بيانات اتبعتت من الصفحة دي.'
-                  : 'Nothing was sent from this page.'}
               </p>
             </div>
           ) : (
@@ -248,7 +240,7 @@ export function CertificateLookupPage() {
           </form>
           )}
 
-          {searched && !busy && results.length > 0 && (
+          {!degraded && serviceConnected && searched && !busy && results.length > 0 && (
             <div className="certificate-results">
               <div className="certificate-results-head">
                 <span className="certificate-results-icon" aria-hidden="true">
@@ -325,7 +317,7 @@ export function CertificateLookupPage() {
             </div>
           )}
 
-          {searched && !busy && results.length === 0 && !notFound && !error && serviceConnected && (
+          {!degraded && searched && !busy && results.length === 0 && !notFound && !error && serviceConnected && (
             <p className="certificate-card-note">
               {isAr ? 'لم تُعرض نتائج لهذا البحث.' : 'No results were returned for this search.'}
             </p>

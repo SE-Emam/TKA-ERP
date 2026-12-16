@@ -132,9 +132,6 @@ export function TechnoMathContent({
       {/* Overview */}
       <section className="section wrap program-detail">
         <div>
-          <p className="eyebrow eyebrow-blue">
-            <span /> {isAr ? 'عن هذا المسار' : 'ABOUT THIS PATHWAY'}
-          </p>
           <h2>{isAr ? 'الوصف' : 'Overview'}</h2>
           <p className="intro-copy">{OVERVIEW[locale]}</p>
           <p className="tm-age">
@@ -165,9 +162,6 @@ export function TechnoMathContent({
       <section className="section program-section">
         <div className="wrap section-heading">
           <div>
-            <p className="eyebrow eyebrow-blue">
-              <span /> {isAr ? 'المسار التدريبي' : 'THE TRAINING PATH'}
-            </p>
             <h2>{isAr ? 'أربعة مستويات خلال عام' : 'Four levels across one year'}</h2>
           </div>
         </div>
@@ -176,9 +170,6 @@ export function TechnoMathContent({
           {levels.map((level) => (
             <article className="tm-level" key={level.label}>
               <header className="tm-level-head">
-                <p className="eyebrow eyebrow-blue">
-                  <span /> {level.label}
-                </p>
                 <h3>{level.title}</h3>
                 <span className="tm-level-duration">
                   {isAr ? 'المدة' : 'Duration'}: {level.duration}
@@ -212,9 +203,6 @@ export function TechnoMathContent({
       {/* Total duration */}
       <section className="section wrap tm-total">
         <div>
-          <p className="eyebrow eyebrow-blue">
-            <span /> {isAr ? 'إجمالي مدة البرنامج' : 'TOTAL PROGRAM DURATION'}
-          </p>
           <h2>{isAr ? '12 شهر (عام كامل)' : '12 months (a full year)'}</h2>
         </div>
       </section>
