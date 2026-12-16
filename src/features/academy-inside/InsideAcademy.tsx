@@ -1,5 +1,4 @@
 import { useLocale } from '../../i18n/locale';
-import { FACEBOOK_URL } from '../../lib/contactChannels';
 
 /**
  * "Inside the academy" — photo categories, written testimonials and student
@@ -82,7 +81,22 @@ export const PHOTO_CATEGORIES: PhotoCategory[] = [
       ar: 'صور متنوعة من داخل بعض فروع الأكاديمية.',
       en: 'Photographs from inside some of the academy branches.',
     },
-    photos: [],
+    photos: [
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/branches/branch-classroom-1.webp',
+        alt: {
+          ar: 'مدربة تشرح لطلاب الأكاديمية داخل أحد الفروع وهم جالسون حول طاولة',
+          en: 'A trainer teaching academy students seated around a table inside a branch',
+        },
+      },
+      {
+        src: 'https://titldgxwiinqnlpkasbe.supabase.co/storage/v1/object/public/academy-photos/branches/branch-classroom-2.webp',
+        alt: {
+          ar: 'طلاب الأكاديمية يعملون على أجهزة لابتوب داخل أحد الفروع بإشراف المدربة',
+          en: 'Academy students working on laptops inside a branch with their trainer',
+        },
+      },
+    ],
   },
   {
     id: 'sharqia-club-grant',
@@ -127,17 +141,6 @@ export const PHOTO_CATEGORIES: PhotoCategory[] = [
     photos: [],
   },
 ];
-
-/**
- * The one derived claim the owner authorised from the Facebook page
- * (2026-12-16): a floor, never the precise figure, always with the page link
- * beside it so a reader can check it. It is deliberately not in the academy
- * facts band: it is a Facebook figure, not one of the academy's own claims.
- */
-export const FACEBOOK_FOLLOWERS = {
-  ar: 'أكثر من 11 ألف متابع على فيسبوك',
-  en: 'more than 11,000 followers on Facebook',
-};
 
 /** Written social proof, from posts Emam documents. Empty until then. */
 export const TESTIMONIALS: Testimonial[] = [];
@@ -203,25 +206,6 @@ function ReelCard({ reel }: { reel: StudentReel }) {
  * half-built shell. Drop photos, quotes or reels into the arrays above and the
  * matching block appears; no layout change is needed.
  */
-function FacebookProof() {
-  const { locale } = useLocale();
-  const isAr = locale === 'ar';
-  return (
-    <section className="section wrap">
-      <p className="eyebrow eyebrow-blue">
-        <span /> {isAr ? 'من فيسبوك' : 'FROM FACEBOOK'}
-      </p>
-      <p className="intro-copy">
-        {FACEBOOK_FOLLOWERS[locale]}{' '}
-        <a className="inline-link" href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">
-          {isAr ? 'صفحة TKA-Egypt على فيسبوك' : 'TKA-Egypt on Facebook'}{' '}
-          <span aria-hidden="true">→</span>
-        </a>
-      </p>
-    </section>
-  );
-}
-
 export function InsideAcademy() {
   const { locale } = useLocale();
   const isAr = locale === 'ar';
@@ -237,9 +221,6 @@ export function InsideAcademy() {
   return (
     <>
       <section className="section wrap">
-        <p className="eyebrow eyebrow-blue">
-          <span /> {isAr ? 'من داخل الأكاديمية' : 'INSIDE THE ACADEMY'}
-        </p>
         <h2>{isAr ? 'صور ومواقف من الأكاديمية.' : 'Photographs and moments from the academy.'}</h2>
       </section>
 
@@ -285,7 +266,6 @@ export function InsideAcademy() {
         </section>
       )}
 
-      <FacebookProof />
     </>
   );
 }
