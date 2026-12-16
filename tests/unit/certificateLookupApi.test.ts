@@ -64,53 +64,63 @@ await test('treats a closed gate or missing function as unavailable, not "not fo
   assert.equal(isServiceUnavailable('Verification could not be completed right now.'), false);
 });
 
-await test('never falls back to the legacy single-argument signature', async () => {
+await test('serial search goes through the edge function, never the database RPC', async () => {
   const calls: Array<Record<string, unknown>> = [];
   const client = {
-    rpc: async (_fn: string, args: Record<string, unknown>) => {
-      calls.push(args);
-      return {
-        data: null,
-        error: {
-          message:
-            'Could not find the function public.public_certificate_lookup(p_search_mode, p_search_value) in the schema cache',
-        },
-      };
+    rpc: async () => {
+      throw new Error('serial search must not touch the database RPC: it has no per-source limit');
+    },
+    functions: {
+      invoke: async (_name: string, options: { body: Record<string, unknown> }) => {
+        calls.push(options.body);
+        return { data: { rows: [] }, error: null };
+      },
     },
   };
-  const outcome = await lookupCertificates(client, 'number', 'SYNTHETIC-CERT-001');
-  assert.deepEqual(outcome, { kind: 'unavailable' });
-  assert.equal(calls.length, 1, 'the page must make exactly one lookup call');
-  assert.deepEqual(Object.keys(calls[0]).sort(), ['p_search_mode', 'p_search_value']);
-  assert.ok(!('p_certificate_number' in calls[0]), 'the legacy signature must never be called');
-});
-
-await test('certificate-number lookups use the one reviewed RPC shape', async () => {
-  const calls: Array<Record<string, unknown>> = [];
-  const client = {
-    rpc: async (_fn: string, args: Record<string, unknown>) => {
-      calls.push(args);
-      return { data: [], error: null };
-    },
-  };
-  const outcome = await lookupCertificates(client, 'number', 'SYNTHETIC-CERT-001');
+  const outcome = await lookupCertificates(client, 'number', '400213');
   assert.deepEqual(outcome, { kind: 'not_found' });
-  assert.deepEqual(calls, [{ p_search_mode: 'number', p_search_value: 'SYNTHETIC-CERT-001' }]);
+  assert.deepEqual(calls, [{ certificate_number: '400213' }]);
 });
 
-await test('maps a per-value throttle refusal to its own state, not to "unavailable"', async () => {
-  const client = fakeClient(() => ({
-    data: null,
-    error: { code: '54000', message: 'too many verification attempts for this value; try again later' },
-  }));
-  assert.deepEqual(await lookupCertificates(client, 'number', 'SYNTHETIC-CERT-001'), { kind: 'throttled' });
+await test('a serial plus MK is sent unchanged: the function and the database validate it', async () => {
+  const calls: Array<Record<string, unknown>> = [];
+  const client = {
+    functions: {
+      invoke: async (_name: string, options: { body: Record<string, unknown> }) => {
+        calls.push(options.body);
+        return {
+          data: { rows: [{ certificate_number: '400213', student_name: 'S', course_name: 'MIT Scratch' }] },
+          error: null,
+        };
+      },
+    },
+  };
+  const outcome = await lookupCertificates(client, 'number', ' 400213bt ');
+  assert.equal(outcome.kind, 'results');
+  assert.deepEqual(calls, [{ certificate_number: '400213bt' }]);
+});
+
+await test('serial search reports unavailable when the function is absent', async () => {
+  assert.deepEqual(
+    await lookupCertificates({ rpc: async () => ({ data: [], error: null }) }, 'number', '400213'),
+    { kind: 'unavailable' },
+  );
+});
+
+await test('maps a per-source throttle refusal to its own state, not to "unavailable"', async () => {
+  const client = {
+    functions: {
+      invoke: async () => ({ data: null, error: { message: 'too many requests', context: { status: 429 } } }),
+    },
+  };
+  assert.deepEqual(await lookupCertificates(client, 'number', '400213'), { kind: 'throttled' });
   assert.equal(isThrottleRefusal('too many verification attempts for this value; try again later'), true);
   assert.equal(isThrottleRefusal('public certificate lookup is not enabled'), false);
 });
 
 await test('reports not_found for an empty result set', async () => {
-  const client = fakeClient(() => ({ data: [], error: null }));
-  assert.deepEqual(await lookupCertificates(client, 'number', 'NOPE'), { kind: 'not_found' });
+  const client = { functions: { invoke: async () => ({ data: { rows: [] }, error: null }) } };
+  assert.deepEqual(await lookupCertificates(client, 'number', '400999'), { kind: 'not_found' });
 });
 
 function fakeFunctions(handler: (name: string, body: unknown) => { data: unknown; error: { message: string; context?: { status?: number } } | null }) {

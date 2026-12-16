@@ -22,6 +22,9 @@ import '../styles/tech-english.css';
 import { humanizeErrorMessage } from '../lib/errors';
 import { readContactRequestGate } from '../lib/contactRequestGate';
 import { resolveRegistrationCourseSlug } from '../lib/registrationSelection';
+import { CONTACT_LABELS, FACEBOOK_URL, whatsappUrlFor } from '../lib/contactChannels';
+import { IconFacebook, IconWhatsApp } from '../features/student/icons';
+import { ProgramFaq } from '../features/programs/ProgramFaq';
 
 export interface ProgramItem {
   id: string;
@@ -865,6 +868,10 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
       </section>
       {valuesGrid(methodItems)}
 
+      <EndOfLevelBox programId="tech-makers" locale={locale} />
+
+      <ProgramFaq programId="tech-makers" locale={locale} />
+
       {/* Closing call to action */}
       <section className="section callout">
         <div className="wrap callout-inner">
@@ -1263,6 +1270,10 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
         </div>
       </section>
 
+      <EndOfLevelBox programId="tech-english" locale={locale} />
+
+      <ProgramFaq programId="tech-english" locale={locale} />
+
       <section className="section callout">
         <div className="wrap callout-inner">
           <p className="eyebrow">
@@ -1276,6 +1287,288 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
         </div>
       </section>
     </div>
+  );
+}
+
+/**
+ * Tech Makers age tracks on the home page (P1 item 5, owner-approved 2026-12-16).
+ *
+ * The three tracks and their age bands are the ones the programme page already
+ * publishes (TECH_MAKERS_TRACKS), and the level line is the same structure that
+ * page shows. Nothing new is claimed here; the cards only put the entry points
+ * where a visitor lands.
+ */
+export function TechMakersTracksSection({ locale, href }: { locale: 'ar' | 'en'; href: (to: string) => string }) {
+  const isAr = locale === 'ar';
+  const tracks = ['explorers', 'builders', 'innovators'] as const;
+  return (
+    <section className="section program-section">
+      <div className="wrap section-heading">
+        <div>
+          <p className="eyebrow eyebrow-blue">
+            <span /> {isAr ? 'مسارات تك ميكرز' : 'TECH MAKERS TRACKS'}
+          </p>
+          <h2>{isAr ? 'ثلاث مسارات حسب السن.' : 'Three tracks, by age.'}</h2>
+          <p className="intro-copy">
+            {isAr
+              ? 'داخل كل مسار أربعة مستويات: Scratch مع Canva، ثم App Inventor مع الذكاء الاصطناعي، ثم Python، ثم Web مع AI Agents وأمن المعلومات.'
+              : 'Every track has four levels: Scratch with Canva, then App Inventor with AI, then Python, then Web with AI Agents and information security.'}
+          </p>
+        </div>
+      </div>
+      <div className="program-grid wrap">
+        {tracks.map((track) => {
+          const info = TECH_MAKERS_TRACKS[track];
+          return (
+            <article className="program-card" key={track}>
+              <span className="program-mark" aria-hidden="true">
+                {track.slice(0, 2).toUpperCase()}
+              </span>
+              {/* .eyebrow is authored for the dark hero (white text); inside a
+                  white card it must take the blue variant or it disappears. */}
+              <p className="eyebrow eyebrow-blue">{info.ages[locale]}</p>
+              <h3>{info.title[locale]}</h3>
+              <Link className="inline-link" to={href('/tech-makers')}>
+                {isAr ? 'خريطة المسار' : 'Track roadmap'} <span aria-hidden="true">→</span>
+              </Link>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * End of the level (P1 item 7, owner-approved 2026-12-16).
+ *
+ * What the student comes out with at the end of a level, tied to the evaluation
+ * and the graduation project. Every line repeats a rule the programme page
+ * already states; nothing new is promised and no outcome is invented.
+ */
+const END_OF_LEVEL: Record<string, Record<'ar' | 'en', { title: string; copy: string }>> = {
+  'tech-makers': {
+    ar: {
+      title: 'بنهاية كل مستوى',
+      copy: 'الطالب بيتقيّم على المستوى، وبيقدّم مشروع تخرج، وولي الأمر بيوصله تقرير تقييم. الانتقال للمستوى اللي بعده بالتقييم ومشروع التخرج، لا بالمدة، والمستوى ممكن يمتد لحد الاستيعاب الكامل.',
+    },
+    en: {
+      title: 'At the end of every level',
+      copy: 'The student is assessed on the level, delivers a graduation project, and the guardian receives an evaluation report. Moving to the next level is by evaluation and the graduation project, not by duration, and a level may extend until full absorption.',
+    },
+  },
+  'techno-math': {
+    ar: {
+      title: 'بنهاية كل مستوى',
+      copy: 'الطالب بيتقيّم على أهداف المستوى ومخرجاته، وبعد التقييم بينتقل للمستوى اللي بعده: من العداد للتخيل الذهني، ثم للسرعة الذهنية، ثم للاحتراف الذهني.',
+    },
+    en: {
+      title: 'At the end of every level',
+      copy: 'The student is assessed against the level’s goals and outcomes, and moves to the next level after that assessment: from the abacus to mental imagery, then to mental speed, then to mental mastery.',
+    },
+  },
+  'tech-english': {
+    ar: {
+      title: 'بنهاية كل مستوى',
+      copy: 'تقييم نهاية المستوى باختبار ومشروع بيحدد جاهزية الطالب للانتقال، والانتقال مشروط باجتيازه والالتزام بالحضور.',
+    },
+    en: {
+      title: 'At the end of every level',
+      copy: 'An end-of-level test and project confirm the student’s readiness to progress, and moving up depends on passing it and keeping to attendance.',
+    },
+  },
+};
+
+export function EndOfLevelBox({ programId, locale }: { programId: string; locale: 'ar' | 'en' }) {
+  const entry = END_OF_LEVEL[programId];
+  if (!entry) return null;
+  const isAr = locale === 'ar';
+  return (
+    <section className="section wrap">
+      <p className="eyebrow eyebrow-blue">
+        <span /> {isAr ? 'آخر المستوى' : 'END OF THE LEVEL'}
+      </p>
+      <h2>{entry[locale].title}</h2>
+      <p className="notice">{entry[locale].copy}</p>
+    </section>
+  );
+}
+
+/**
+ * Accreditations and external proof (P1 item 11, owner-approved 2026-12-16).
+ *
+ * The owner's own statement about his own accreditations, published as he
+ * stated it: no entity names, no logos, nothing added and nothing softened.
+ * Each line is one of the three parts he named.
+ */
+const ACCREDITATIONS: Record<'ar' | 'en', string[]> = {
+  ar: [
+    'اعتماد بالرقم القومي المصري (أطفال/شباب/أفراد)؛ برامج الشركات والحكومات بختم الجمهورية وموثقة؛ منح النقابات/الخاصة حسب العقد.',
+  ],
+  en: [
+    'Accreditation by Egyptian national ID (children/youth/individuals); corporate and government programmes carrying the republic seal and documented; syndicate/private grants according to the contract.',
+  ],
+};
+
+export function AccreditationsSection({ locale }: { locale: 'ar' | 'en' }) {
+  const isAr = locale === 'ar';
+  return (
+    <section className="section wrap">
+      <p className="eyebrow eyebrow-blue">
+        <span /> {isAr ? 'الاعتماد والتعاون' : 'ACCREDITATION'}
+      </p>
+      <h2>{isAr ? 'اعتماد وتعاون موثق.' : 'Accreditation and documented collaboration.'}</h2>
+      <div
+        className="about-values"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}
+      >
+        {ACCREDITATIONS[locale].map((item) => (
+          <article key={item}>
+            <h3>{item}</h3>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The facts band (P1 item 4, owner-approved 2026-12-16).
+ *
+ * Four facts, and the exact wording the owner approved. Nothing else belongs
+ * here: no student counts, no certificate counts, no satisfaction figures, no
+ * testimonials. The grid reuses .about-values, so the band is built from the
+ * site's own article-with-rule shape.
+ */
+const ACADEMY_FACTS: Record<'ar' | 'en', string[]> = {
+  ar: [
+    'تأسست TKA-Egypt في ديسمبر 2015، ورُخّصت في 17 يناير 2016',
+    'أونلاين في مصر والسعودية والأردن والكويت',
+    '4 مستويات × 3 شهور',
+    'تقارير تقييم مستمرة لولي الأمر',
+  ],
+  en: [
+    'TKA-Egypt was founded in December 2015 and licensed on 17 January 2016',
+    'Online in Egypt, Saudi Arabia, Jordan and Kuwait',
+    '4 levels × 3 months',
+    'Continuous evaluation reports for the guardian',
+  ],
+};
+
+export function AcademyFactsBand({ locale }: { locale: 'ar' | 'en' }) {
+  const isAr = locale === 'ar';
+  return (
+    <section className="section program-section">
+      <div className="wrap section-heading">
+        <div>
+          <p className="eyebrow eyebrow-blue">
+            <span /> {isAr ? 'حقائق عن الأكاديمية' : 'ACADEMY FACTS'}
+          </p>
+          <h2>{isAr ? 'أربع حقائق موثقة.' : 'Four documented facts.'}</h2>
+        </div>
+      </div>
+      <div
+        className="about-values wrap"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}
+      >
+        {ACADEMY_FACTS[locale].map((fact) => (
+          <article key={fact}>
+            <h3>{fact}</h3>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * What happens after registering (P1 item 6, owner-approved 2026-12-16).
+ *
+ * The four steps are the owner's own wording, in his order. No fees, no
+ * promises, no dates: the academy's process as he describes it.
+ */
+const AFTER_REGISTRATION: Record<'ar' | 'en', string[]> = {
+  ar: [
+    'تسجيل البيانات واختيار المسار',
+    'محاضرة أو تقييم مبدئي لتحديد المستوى والملاءمة',
+    'اعتماد الأكاديمية وتحديد المجموعة والمواعيد',
+    'الدراسة مستوى بمستوى مع تقارير لولي الأمر، والانتقال بالتقييم ومشروع التخرج ثم الشهادة',
+  ],
+  en: [
+    'Register the details and choose the track',
+    'An introductory session or an initial assessment to set the level and the fit',
+    'Academy approval, then the group and the schedule',
+    'Study level by level with guardian reports, progressing by evaluation and the graduation project, then the certificate',
+  ],
+};
+
+export function AfterRegistrationSteps({ locale }: { locale: 'ar' | 'en' }) {
+  const isAr = locale === 'ar';
+  return (
+    <section className="section wrap">
+      <p className="eyebrow eyebrow-blue">
+        <span /> {isAr ? 'بعد التسجيل' : 'AFTER YOU REGISTER'}
+      </p>
+      <h2>{isAr ? 'اللي بيحصل بعد ما تسجّل.' : 'What happens after you register.'}</h2>
+      <div
+        className="about-values"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}
+      >
+        {AFTER_REGISTRATION[locale].map((step, index) => (
+          <article key={step}>
+            <span>{String(index + 1).padStart(2, '0')}</span>
+            <h3>{step}</h3>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Contact channels block (owner directive 2026-12-16).
+ *
+ * Plain links on the site's existing classes — the section eyebrow, the heading,
+ * the intro copy and the inline link row — so nothing new enters the design
+ * system. The destinations come from src/lib/contactChannels.ts and are the
+ * owner's own published number and page; no other copy is invented here.
+ */
+export function ContactChannelsSection({ locale }: { locale: 'ar' | 'en' }) {
+  const isAr = locale === 'ar';
+  return (
+    <section className="section wrap">
+      <p className="eyebrow eyebrow-blue">
+        <span /> {isAr ? 'تواصل معنا' : 'CONTACT US'}
+      </p>
+      <h2>{isAr ? 'عندك سؤال؟ كلّمنا.' : 'Have a question? Talk to us.'}</h2>
+      <p className="intro-copy">
+        {isAr
+          ? 'تقدر تتواصل مع الأكاديمية على واتساب، أو تتابع صفحتنا على فيسبوك.'
+          : 'You can reach the academy on WhatsApp, or follow our page on Facebook.'}
+      </p>
+      <div className="hero-actions">
+        <a
+          className="inline-link"
+          href={whatsappUrlFor('general', locale)}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ marginTop: 0 }}
+        >
+          <IconWhatsApp width={16} height={16} /> {CONTACT_LABELS.whatsapp[locale]}{' '}
+          <span aria-hidden="true">→</span>
+        </a>
+        <a
+          className="inline-link"
+          href={FACEBOOK_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ marginTop: 0 }}
+        >
+          <IconFacebook width={16} height={16} /> {CONTACT_LABELS.facebook[locale]}{' '}
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </section>
   );
 }
 
@@ -1364,6 +1657,8 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
           </div>
         </section>
       )}
+
+      <ContactChannelsSection locale={locale} />
     </>
   );
 }
@@ -1455,6 +1750,26 @@ function isoYearsAgo(years: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * The age phrase for a programme, or null when it carries no age band.
+ *
+ * A null band means the programme makes no age claim at all (Tech English,
+ * owner directive 2026-12-16). It must never fall back to "all ages", which is
+ * a claim in its own right: the owner has not confirmed any band, so the
+ * interface says nothing about age instead of inventing one.
+ */
+function ageBandPhrase(course: LiveCourseOption | null, locale: 'ar' | 'en'): string | null {
+  if (!course) return null;
+  const min = course.min_age;
+  const max = course.max_age;
+  if (min === null && max === null) return null;
+  if (min !== null && max !== null) {
+    return locale === 'ar' ? `من ${min} إلى ${max} سنة` : `${min}–${max} years`;
+  }
+  if (min !== null) return locale === 'ar' ? `${min} سنة فأكثر` : `${min} years and above`;
+  return locale === 'ar' ? `حتى ${max} سنة` : `up to ${max} years`;
+}
+
 export function AdmissionsPage() {
   const { locale, href } = useLocale();
   const { user } = useAuth();
@@ -1465,7 +1780,18 @@ export function AdmissionsPage() {
 
   // Live course catalog (the admissions row must reference a real course id).
   const [courses, setCourses] = useState<LiveCourseOption[]>([]);
-  const [coursesError, setCoursesError] = useState<string | null>(null);
+  /**
+   * The visitor-facing registration state.
+   *
+   * The catalogue cannot be read without a configured backend, so "unknown" is
+   * its own honest state: the page says it cannot confirm the state and offers
+   * the WhatsApp route. A visitor must never be shown an empty picker or the
+   * words "no published programmes" (owner directive 2026-12-16), and the
+   * registration gate itself stays closed until the owner opens it.
+   */
+  const [catalogueState, setCatalogueState] = useState<
+    'checking' | 'ready' | 'closed' | 'unavailable'
+  >('checking');
   const [notice, setNotice] = useState<AdmissionNotice>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedAdmissionId, setSubmittedAdmissionId] = useState<string | null>(null);
@@ -1492,7 +1818,12 @@ export function AdmissionsPage() {
   }, []);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!isSupabaseConfigured || !supabase) {
+      // Nothing to read the catalogue with: the page cannot know whether
+      // registration is open, so it says so instead of guessing.
+      setCatalogueState('unavailable');
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -1507,12 +1838,13 @@ export function AdmissionsPage() {
           .retry(false);
         if (cancelled) return;
         if (error) throw error;
-        setCourses(((data as LiveCourseOption[]) ?? []).filter((c) => !hiddenProgramSlugs.has(c.slug)));
-      } catch (err: unknown) {
-        // The raw message is kept here; the status panel turns it into the
-        // active language. Prefixing it in this component would break the
-        // matcher and fall back to a generic message.
-        if (!cancelled) setCoursesError((err as any)?.message || String(err));
+        const list = ((data as LiveCourseOption[]) ?? []).filter((c) => !hiddenProgramSlugs.has(c.slug));
+        setCourses(list);
+        setCatalogueState(list.length > 0 ? 'ready' : 'closed');
+      } catch {
+        // The raw message is never rendered: a visitor gets the honest state
+        // and the WhatsApp route, never a database or environment string.
+        if (!cancelled) setCatalogueState('unavailable');
       }
     })();
     return () => {
@@ -1647,17 +1979,9 @@ export function AdmissionsPage() {
       case 'country':
         return ar ? 'يرجى اختيار الدولة.' : 'Please select a country.';
       case 'program':
-        return courses.length === 0
-          ? coursesError
-            ? ar
-              ? 'تعذر تحميل قائمة البرامج. يرجى التحقق من الاتصال والمحاولة مجددًا.'
-              : 'The programme list could not be loaded. Please check your connection and try again.'
-            : ar
-              ? 'لا توجد برامج منشورة للتسجيل حاليًا.'
-              : 'No published programmes are open for registration yet.'
-          : ar
-            ? 'يرجى اختيار البرنامج الدراسي.'
-            : 'Please choose a programme.';
+        // The wizard only renders once the catalogue is readable, so this is the
+        // ordinary "nothing chosen yet" message and never a catalogue error.
+        return ar ? 'يرجى اختيار البرنامج الدراسي.' : 'Please choose a programme.';
       default:
         return ar ? 'قيمة غير صحيحة.' : 'Invalid value.';
     }
@@ -1798,8 +2122,8 @@ export function AdmissionsPage() {
           <h1>{locale === 'ar' ? 'القبول والتسجيل' : 'Admissions'}</h1>
           <p>
             {locale === 'ar'
-              ? 'راجع متطلبات وشروط الالتحاق واختر البرنامج المناسب لبدء إجراءات التسجيل.'
-              : 'Review the registration information and choose a course to continue.'}
+              ? 'راجع معلومات التسجيل واعرف حالة التسجيل الحالية.'
+              : 'Review the registration information and the current registration state.'}
           </p>
         </div>
       </section>
@@ -1809,11 +2133,19 @@ export function AdmissionsPage() {
           <p className="eyebrow eyebrow-blue">
             <span /> {locale === 'ar' ? 'تسجيل الكورسات' : 'COURSE REGISTRATION'}
           </p>
-          <h2>{locale === 'ar' ? 'ابدأ طلب التحاقك.' : 'Start your registration.'}</h2>
+          <h2>
+            {catalogueState === 'ready'
+              ? locale === 'ar'
+                ? 'ابدأ طلب التحاقك.'
+                : 'Start your registration.'
+              : locale === 'ar'
+                ? 'التسجيل أونلاين.'
+                : 'Online registration.'}
+          </h2>
           <p className="intro-copy">
             {locale === 'ar'
-              ? 'يتطلب تسجيل الكورسات تقديم بيانات الطالب وولي الأمر. تُعالج الطلبات عبر لجنة القبول الرسمية للأكاديمية وفق معايير الأمان والخصوصية المعتمدة.'
-              : 'Course registration requires student and guardian details. Applications are reviewed and approved according to academy standards.'}
+              ? 'تسجيل الكورسات بيحتاج بيانات الطالب وولي الأمر، والطلبات بتُعرض على لجنة القبول الرسمية للأكاديمية. راجع حالة التسجيل قبل ما تبدأ.'
+              : 'Course registration needs the student and guardian details, and applications go to the academy admissions committee. Check the registration state before you start.'}
           </p>
           {contactRequestOpen && (
             <div className="contact-request-invite">
@@ -1831,15 +2163,58 @@ export function AdmissionsPage() {
             </div>
           )}
 
+          {catalogueState === 'ready' && (
           <div className="notice" style={{ marginTop: 20 }}>
             {locale === 'ar'
               ? 'تُسجَّل بيانات الكورس في سجل القبول باسمك الحالي من المصادقة فقط. الرقم القومي وأرقام التواصل والعنوان والبيانات الحساسة تُحفظ ولا تُرسل إلى سجل القبول حتى يُعتمد مسار الإرسال المشفّر المعتمد — ستتواصل معك الأكاديمية للتأكيد وإتمام التسجيل عند اعتماد الطلب.'
               : 'Only the course record is saved in the admissions register under your current signed-in identity. National ID, contact numbers, address and sensitive data are held in the form and are NOT written until the approved encrypted submission path is activated — the academy will contact you to confirm and complete the registration once the application is approved.'}
           </div>
+          )}
         </div>
 
         {notice && <StatusPanel kind={notice.kind === 'error' ? 'error' : 'success'} message={notice.message} />}
 
+        {catalogueState === 'checking' && (
+          <p className="form-message" role="status">
+            {locale === 'ar' ? 'بنتحقق من حالة التسجيل…' : 'Checking the registration state…'}
+          </p>
+        )}
+
+        {catalogueState !== 'ready' && catalogueState !== 'checking' && (
+          <div className="panel-form contact-request-closed" data-state={catalogueState}>
+            <h3 className="contact-request-closed-title">
+              {catalogueState === 'closed'
+                ? locale === 'ar'
+                  ? 'التسجيل أونلاين مقفول دلوقتي.'
+                  : 'Online registration is closed right now.'
+                : locale === 'ar'
+                  ? 'مش قادرين نتأكد من حالة التسجيل أونلاين دلوقتي.'
+                  : 'We cannot confirm the online registration state right now.'}
+            </h3>
+            <p>
+              {catalogueState === 'closed'
+                ? locale === 'ar'
+                  ? 'مفيش برنامج مفتوح للتسجيل من الموقع في الوقت الحالي. تقدر تكلمنا على واتساب ونساعدك نكمل خطوة بخطوة.'
+                  : 'No programme is open for online registration at the moment. Message us on WhatsApp and we will help you take the next step.'
+                : locale === 'ar'
+                  ? 'عشان منعرضش استمارة ممكن متتسجلش، مش بنعرض استمارة دلوقتي. تقدر تكلمنا على واتساب ونساعدك نكمل خطوة بخطوة.'
+                  : 'So we do not show a form that might not save, no form is shown right now. Message us on WhatsApp and we will help you take the next step.'}
+            </p>
+            <a
+              className="button button-blue"
+              href={whatsappUrlFor('registration', locale)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {CONTACT_LABELS.whatsapp[locale]} <span aria-hidden="true">→</span>
+            </a>
+            <Link className="inline-link" to={href('/contact-request')}>
+              {locale === 'ar' ? 'أو اطلب مكالمة من الأكاديمية' : 'Or ask the academy to call you'}
+            </Link>
+          </div>
+        )}
+
+        {catalogueState === 'ready' && (
         <form
           className="panel-form"
           onSubmit={handleSubmit}
@@ -1908,17 +2283,7 @@ export function AdmissionsPage() {
                 onChange={(e) => setSelectedCourseId(e.target.value)}
               >
                 <option value="" disabled>
-                  {courses.length === 0
-                    ? coursesError
-                      ? locale === 'ar'
-                        ? 'تعذر تحميل قائمة البرامج'
-                        : 'The programme list could not be loaded'
-                      : locale === 'ar'
-                        ? 'لا توجد برامج منشورة للتسجيل حاليًا'
-                        : 'No published programmes are open for registration yet'
-                    : locale === 'ar'
-                      ? 'اختر برنامجًا...'
-                      : 'Choose a programme...'}
+                  {locale === 'ar' ? 'اختر برنامجًا...' : 'Choose a programme...'}
                 </option>
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -1933,28 +2298,16 @@ export function AdmissionsPage() {
 
             <p className="form-footnote" style={{ marginTop: -6 }}>
               {selectedCourse
-                ? locale === 'ar'
-                  ? `البرنامج المختار يقبل: ${
-                      selectedCourse.min_age !== null && selectedCourse.max_age !== null
-                        ? `من ${selectedCourse.min_age} إلى ${selectedCourse.max_age} سنة`
-                        : selectedCourse.min_age !== null
-                          ? `${selectedCourse.min_age} سنة فأكثر`
-                          : selectedCourse.max_age !== null
-                            ? `حتى ${selectedCourse.max_age} سنة`
-                            : 'جميع الأعمار'
-                    } — سيُتحقق من عمر الطالب في الخطوة التالية.`
-                  : `Selected programme accepts: ${
-                      selectedCourse.min_age !== null && selectedCourse.max_age !== null
-                        ? `${selectedCourse.min_age}–${selectedCourse.max_age} years`
-                        : selectedCourse.min_age !== null
-                          ? `${selectedCourse.min_age} years and above`
-                          : selectedCourse.max_age !== null
-                            ? `up to ${selectedCourse.max_age} years`
-                            : 'all ages'
-                    } — the student age is checked in the next step.`
+                ? ageBandPhrase(selectedCourse, locale)
+                  ? locale === 'ar'
+                    ? `البرنامج المختار يقبل: ${ageBandPhrase(selectedCourse, locale)} — سيُتحقق من عمر الطالب في الخطوة التالية.`
+                    : `Selected programme accepts: ${ageBandPhrase(selectedCourse, locale)} — the student age is checked in the next step.`
+                  : locale === 'ar'
+                    ? 'أكمل باقي خطوات التسجيل، وتقدر تغيّر الاختيار من القائمة.'
+                    : 'Complete the remaining registration steps; you can change the choice from the list.'
                 : locale === 'ar'
-                  ? 'اختيار البرنامج يحدد نطاق العمر المقبول في الخطوة التالية.'
-                  : 'The programme you pick defines the accepted age range used in the next step.'}
+                  ? 'اختر البرنامج الأول لتكمل التسجيل.'
+                  : 'Choose a programme first to continue.'}
             </p>
           </div>
 
@@ -1985,25 +2338,13 @@ export function AdmissionsPage() {
                   min={selectedCourse?.max_age != null ? isoYearsAgo(selectedCourse.max_age) : undefined}
                   max={selectedCourse?.min_age != null ? isoYearsAgo(selectedCourse.min_age) : undefined}
                   title={
-                    selectedCourse
+                    selectedCourse && ageBandPhrase(selectedCourse, locale)
                       ? locale === 'ar'
-                        ? `البرنامج المختار يقبل ${
-                            selectedCourse.min_age !== null && selectedCourse.max_age !== null
-                              ? `من ${selectedCourse.min_age} إلى ${selectedCourse.max_age} سنة`
-                              : selectedCourse.min_age !== null
-                                ? `${selectedCourse.min_age} سنة فأكثر`
-                                : `حتى ${selectedCourse.max_age} سنة`
-                          }`
-                        : `The selected programme accepts ${
-                            selectedCourse.min_age !== null && selectedCourse.max_age !== null
-                              ? `${selectedCourse.min_age}–${selectedCourse.max_age} years`
-                              : selectedCourse.min_age !== null
-                                ? `${selectedCourse.min_age} years and above`
-                                : `up to ${selectedCourse.max_age} years`
-                          }`
+                        ? `البرنامج المختار يقبل ${ageBandPhrase(selectedCourse, locale)}`
+                        : `The selected programme accepts ${ageBandPhrase(selectedCourse, locale)}`
                       : locale === 'ar'
-                        ? 'اختر البرنامج أولًا لتحديد نطاق العمر'
-                        : 'Choose the programme first to set the age range'
+                        ? 'اختر البرنامج أولًا'
+                        : 'Choose the programme first'
                   }
                   value={birthDate}
                   onChange={(e) => setBirthDate(e.target.value)}
@@ -2024,28 +2365,14 @@ export function AdmissionsPage() {
 
             <p className="form-footnote" style={{ marginTop: -6 }}>
               {selectedCourse
-                ? locale === 'ar'
-                  ? `يُقبل العمر ${
-                      selectedCourse.min_age !== null && selectedCourse.max_age !== null
-                        ? `من ${selectedCourse.min_age} إلى ${selectedCourse.max_age} سنة`
-                        : selectedCourse.min_age !== null
-                          ? `${selectedCourse.min_age} سنة فأكثر`
-                          : selectedCourse.max_age !== null
-                            ? `حتى ${selectedCourse.max_age} سنة`
-                            : 'في جميع الأعمار'
-                    } حسب البرنامج المختار (${selectedCourse.title}).`
-                  : `Accepted age: ${
-                      selectedCourse.min_age !== null && selectedCourse.max_age !== null
-                        ? `${selectedCourse.min_age}–${selectedCourse.max_age} years`
-                        : selectedCourse.min_age !== null
-                          ? `${selectedCourse.min_age} years and above`
-                          : selectedCourse.max_age !== null
-                            ? `up to ${selectedCourse.max_age} years`
-                            : 'all ages'
-                    } for the selected programme (${selectedCourse.title}).`
+                ? ageBandPhrase(selectedCourse, locale)
+                  ? locale === 'ar'
+                    ? `يُقبل العمر ${ageBandPhrase(selectedCourse, locale)} حسب البرنامج المختار (${selectedCourse.title}).`
+                    : `Accepted age: ${ageBandPhrase(selectedCourse, locale)} for the selected programme (${selectedCourse.title}).`
+                  : null
                 : locale === 'ar'
-                  ? 'لم يُحدد برنامج بعد — ارجع للخطوة السابقة واختر البرنامج لتحديد نطاق العمر.'
-                  : 'No programme selected yet — go back one step and choose a programme to set the age range.'}
+                  ? 'لم يُحدد برنامج بعد — ارجع للخطوة السابقة واختر البرنامج.'
+                  : 'No programme selected yet — go back one step and choose a programme.'}
             </p>
           </div>
 
@@ -2118,16 +2445,6 @@ export function AdmissionsPage() {
             </label>
           </div>
 
-          {coursesError && (
-            <>
-              <p className="dz-error-label">
-                {locale === 'ar'
-                  ? 'تعذر قراءة كتالوج البرامج'
-                  : 'The programme catalogue could not be loaded'}
-              </p>
-              <StatusPanel kind="error" message={coursesError} />
-            </>
-          )}
           {stepError && (
             <p className="form-message is-error" role="alert">
               {stepError}
@@ -2165,7 +2482,14 @@ export function AdmissionsPage() {
             )}
           </div>
         </form>
+        )}
       </section>
+
+      <AfterRegistrationSteps locale={locale} />
+
+      {/* P1-2: the admissions page carries the contact channels too, so no
+          public surface is left without a way to reach the academy. */}
+      <ContactChannelsSection locale={locale} />
     </>
   );
 }

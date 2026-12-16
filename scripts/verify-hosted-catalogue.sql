@@ -5,7 +5,8 @@
 -- applied. It only reads the catalogue and the two gate rows; it changes
 -- nothing and returns one row per check.
 --
--- Expected result: every row says PASS. A FAIL row names what to look at.
+-- Expected result: every row says PASS, except rows marked INFO, which report a
+-- fact rather than a verdict. A FAIL row names what to look at.
 -- This is the only way to prove the anonymous function set: PostgREST cannot
 -- list the catalogue, so the anon-key probes in scripts/verify-hosted-link.mjs
 -- can only confirm the functions they already know about.
@@ -90,11 +91,37 @@ rls_not_forced as (
      and c.relkind = 'r'
      and not (c.relrowsecurity and c.relforcerowsecurity)
 ),
-pgcrypto_public as (
-  select (to_regprocedure('public.digest(text,text)') is not null
-          and to_regprocedure('public.hmac(bytea,bytea,text)') is not null) as ok
+pgcrypto_extension as (
+  select n.nspname::text as schema_name
+    from pg_extension e
+    join pg_namespace n on n.oid = e.extnamespace
+   where e.extname = 'pgcrypto'
 ),
-service_role_grants as (
+hashing_functions as (
+  select p.oid,
+         p.proname::text as function_name,
+         pg_get_function_identity_arguments(p.oid) as identity_args,
+         p.prosrc,
+         coalesce(array_to_string(p.proconfig, ','), '') as config
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and (p.prosrc like '%digest(%' or p.prosrc like '%hmac(%' or p.prosrc like '%crypt(%')
+),
+qualified_crypto_calls as (
+  select function_name, identity_args
+    from hashing_functions
+   where prosrc like '%public.digest(%'
+      or prosrc like '%public.hmac(%'
+      or prosrc like '%public.crypt(%'
+),
+unresolved_hashing as (
+  select h.function_name, h.identity_args
+    from hashing_functions h
+   where not exists (select 1 from pgcrypto_extension)
+      or h.config not like '%' || (select schema_name from pgcrypto_extension) || '%'
+),
+service_role_reach as (
   select count(*)::int as n
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
@@ -104,6 +131,24 @@ service_role_grants as (
           or has_table_privilege('service_role', c.oid, 'insert')
           or has_table_privilege('service_role', c.oid, 'update')
           or has_table_privilege('service_role', c.oid, 'delete'))
+),
+client_acting_as_service as (
+  select 'anon is a member of service_role' as problem
+   where pg_has_role('anon', 'service_role', 'member')
+  union all
+  select 'authenticated is a member of service_role'
+   where pg_has_role('authenticated', 'service_role', 'member')
+  union all
+  select 'security definer function ' || p.oid::regprocedure::text
+         || ' is owned by service_role and executable by a client role'
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    join pg_roles r on r.oid = p.proowner
+   where n.nspname = 'public'
+     and p.prosecdef
+     and r.rolname = 'service_role'
+     and (has_function_privilege('anon', p.oid, 'execute')
+          or has_function_privilege('authenticated', p.oid, 'execute'))
 )
 select 'anon executable functions' as check_name,
        case when (select count(*) from unexpected_anon) = 0
@@ -161,19 +206,34 @@ select 'row level security forced on every public table',
        )
 
 union all
-select 'pgcrypto reachable as public.digest / public.hmac',
-       case when (select ok from pgcrypto_public) then 'PASS' else 'FAIL' end,
-       case when (select ok from pgcrypto_public)
-            then 'the certificate lookup and its throttle can compute their digests'
-            else 'pgcrypto is not in the public schema: the certificate lookup will error once its gate opens'
-       end
+select 'pgcrypto resolves for every hashing function',
+       case when (select count(*) from qualified_crypto_calls) = 0
+             and (select count(*) from unresolved_hashing) = 0
+            then 'PASS' else 'FAIL' end,
+       coalesce(
+         (select 'schema-qualified call in ' || function_name || '(' || identity_args || ')'
+            from qualified_crypto_calls limit 1),
+         (select 'cannot resolve the extension in ' || function_name || '(' || identity_args || ')'
+            from unresolved_hashing limit 1),
+         'pgcrypto is in schema ' || coalesce((select schema_name from pgcrypto_extension), '(absent)')
+         || '; every hashing function declares it in search_path and no live definition uses a schema-qualified call'
+       )
 
 union all
-select 'service_role holds no table privileges',
-       case when (select n from service_role_grants) = 0 then 'PASS' else 'FAIL' end,
-       case when (select n from service_role_grants) = 0
-            then 'the migrations grant service_role nothing; keep it that way'
-            else 'service_role can reach ' || (select n from service_role_grants)::text || ' public tables'
-       end
+select 'service_role reach is the platform default (informational)',
+       'INFO',
+       (select n from service_role_reach)::text || ' public table(s) reachable by service_role. '
+       || 'This is by design, not drift: migration 20261109000000 grants service_role all on tables, sequences and routines, '
+       || 'and Supabase''s platform default is the same, because service_role is the server-side key and bypasses RLS. '
+       || 'The control that matters is that the key never reaches a browser: see 02-environment-variables.md. '
+       || 'What is asserted instead is the row below, that no client role can act as service_role.'
+
+union all
+select 'no client role can act as service_role',
+       case when (select count(*) from client_acting_as_service) = 0 then 'PASS' else 'FAIL' end,
+       coalesce(
+         (select string_agg(problem, '; ') from client_acting_as_service),
+         'anon and authenticated are not members of service_role, and no security definer function owned by service_role is executable by a client role'
+       )
 
 order by 1;

@@ -19,6 +19,15 @@ export type Stage =
   | 'lookup:failed'
   | 'lookup:answered';
 
+/** A certificate serial: 400213 or 400213BT. Same shape the database accepts. */
+const SERIAL_PATTERN = /^[0-9]{4,10}[A-Z]{0,6}$/;
+
+export function normalizeSerial(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const serial = value.replace(/\s/g, '').toUpperCase();
+  return SERIAL_PATTERN.test(serial) ? serial : null;
+}
+
 export interface LookupDeps {
   /** True only when the keys and the project credentials are present. */
   configured: boolean;
@@ -30,6 +39,8 @@ export interface LookupDeps {
   computeHmac: (digits: string) => Promise<Uint8Array>;
   /** Ask the database for the PUB-04 rows of this HMAC. */
   lookup: (hmac: Uint8Array) => Promise<unknown>;
+  /** Ask the database for the PUB-04 rows of this serial or serial+MK. */
+  lookupBySerial: (serial: string) => Promise<unknown>;
   /** Fixed stage categories only: never the value, never an address. */
   log: (stage: Stage) => void;
   /** Optional source resolver so tests do not need real headers. */
@@ -77,10 +88,25 @@ export function createCertificateLookupHandler(deps: LookupDeps) {
     const record = body && typeof body === 'object' && !Array.isArray(body)
       ? (body as Record<string, unknown>)
       : {};
-    const digits = normalizeNationalId(record.national_id);
-    if (!digits) {
-      deps.log('payload:rejected');
-      return json({ error: 'invalid request' }, 400);
+
+    // Two search modes, one endpoint, one per-source counter. A national ID
+    // needs the key this function holds; a serial does not, but it needs the
+    // per-source limit that only exists here, because PostgREST cannot pass a
+    // client address to a database function and serials are enumerable.
+    let serial: string | null = null;
+    let digits: string | null = null;
+    if (record.certificate_number !== undefined) {
+      serial = normalizeSerial(record.certificate_number);
+      if (serial === null) {
+        deps.log('payload:rejected');
+        return json({ error: 'invalid request' }, 400);
+      }
+    } else {
+      digits = normalizeNationalId(record.national_id);
+      if (!digits) {
+        deps.log('payload:rejected');
+        return json({ error: 'invalid request' }, 400);
+      }
     }
 
     // Per-source limit first: a caller who is over the limit is refused before
@@ -102,20 +128,29 @@ export function createCertificateLookupHandler(deps: LookupDeps) {
       return json({ error: 'too many requests' }, 429);
     }
 
-    let hmac: Uint8Array;
-    try {
-      hmac = await deps.computeHmac(digits);
-    } catch {
-      deps.log('lookup:failed');
-      return json({ error: 'lookup failed' }, 500);
-    }
-
     let data: unknown;
-    try {
-      data = await deps.lookup(hmac);
-    } catch {
-      deps.log('lookup:failed');
-      return json({ error: 'lookup failed' }, 502);
+    if (serial !== null) {
+      try {
+        data = await deps.lookupBySerial(serial);
+      } catch {
+        deps.log('lookup:failed');
+        return json({ error: 'lookup failed' }, 502);
+      }
+    } else {
+      let hmac: Uint8Array;
+      try {
+        hmac = await deps.computeHmac(digits);
+      } catch {
+        deps.log('lookup:failed');
+        return json({ error: 'lookup failed' }, 500);
+      }
+
+      try {
+        data = await deps.lookup(hmac);
+      } catch {
+        deps.log('lookup:failed');
+        return json({ error: 'lookup failed' }, 502);
+      }
     }
 
     deps.log('lookup:answered');

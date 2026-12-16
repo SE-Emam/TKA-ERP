@@ -27,12 +27,14 @@ const HMAC = new Uint8Array(32).fill(3);
 interface Harness {
   handle: (req: Request) => Promise<Response>;
   lookups: Uint8Array[];
+  serials: string[];
   logs: Stage[];
   recorded: Uint8Array[];
 }
 
 function harness(overrides: Partial<LookupDeps> = {}): Harness {
   const lookups: Uint8Array[] = [];
+  const serials: string[] = [];
   const logs: Stage[] = [];
   const recorded: Uint8Array[] = [];
   const deps: LookupDeps = {
@@ -57,11 +59,24 @@ function harness(overrides: Partial<LookupDeps> = {}): Harness {
         },
       ];
     },
+    lookupBySerial: async (serial) => {
+      serials.push(serial);
+      return [
+        {
+          certificate_number: serial,
+          student_name: 'Synthetic Student L',
+          course_name: 'MIT Scratch',
+          issued_at: '2021-05-01T00:00:00+00:00',
+          document_url: 'https://drive.example.test/legacy.pdf',
+          national_id_hmac: 'should never leave the database',
+        },
+      ];
+    },
     log: (stage) => logs.push(stage),
     sourceOf: () => '203.0.113.7',
     ...overrides,
   };
-  return { handle: createCertificateLookupHandler(deps), lookups, logs, recorded };
+  return { handle: createCertificateLookupHandler(deps), lookups, serials, logs, recorded };
 }
 
 function post(body: unknown): Request {
@@ -169,5 +184,54 @@ await test('drops rows without a certificate number and tolerates a single row',
   assert.equal(toPublicRows(null).length, 0);
 });
 
-console.log(results.join('\n'));
-console.log(`\n${results.length} unit cases PASSED`);
+
+await test('a serial is normalised and answered from the serial path', async () => {
+  const h = harness();
+  const res = await h.handle(post({ certificate_number: ' 400213bt ' }));
+  assert.equal(res.status, 200);
+  const body = (await res.json()) as { rows: Array<Record<string, unknown>> };
+  assert.equal(body.rows.length, 1);
+  assert.equal(body.rows[0].certificate_number, '400213BT');
+  assert.equal(body.rows[0].course_name, 'MIT Scratch');
+  assert.deepEqual(h.serials, ['400213BT']);
+  assert.equal(h.lookups.length, 0, 'the serial path must not compute an HMAC');
+  assert.ok(!('national_id_hmac' in body.rows[0]), 'only PUB-04 fields may leave the function');
+});
+
+await test('a bare serial is accepted', async () => {
+  const h = harness();
+  const res = await h.handle(post({ certificate_number: '400194' }));
+  assert.equal(res.status, 200);
+  assert.deepEqual(h.serials, ['400194']);
+});
+
+await test('a malformed serial is refused before any lookup', async () => {
+  const h = harness();
+  for (const bad of ['', 'abc', '400213B T!', '400213BTTTTTTT', '12', '400213-1', 400213]) {
+    const res = await h.handle(post({ certificate_number: bad }));
+    assert.equal(res.status, 400, `expected 400 for ${String(bad)}`);
+  }
+  assert.equal(h.serials.length, 0);
+  assert.equal(h.recorded.length, 0, 'a refused payload must not even count against the source');
+});
+
+await test('the per-source limit covers serial search too', async () => {
+  const h = harness({ maxPerSource: 2, recordSource: async () => 3 });
+  const res = await h.handle(post({ certificate_number: '400213' }));
+  assert.equal(res.status, 429);
+  assert.equal(h.serials.length, 0, 'a refused source must not reach the database');
+});
+
+await test('a failed serial lookup is a 502 with no value echoed', async () => {
+  const h = harness({
+    lookupBySerial: async () => {
+      throw new Error('lookup unavailable');
+    },
+  });
+  const res = await h.handle(post({ certificate_number: '400213' }));
+  assert.equal(res.status, 502);
+  const text = JSON.stringify(await res.json());
+  assert.ok(!text.includes('400213'));
+});
+
+console.log(`${results.length} unit cases PASSED`);

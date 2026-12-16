@@ -18,7 +18,7 @@ These block parts of the work below. They are decisions, not tasks.
 | D3 | **When the guardian contact intake gate opens.** | `contact_requests_config.accepting`. It stays false. Opening it needs a rate-limited write path in front of the database, a staff follow-up process, and an approved retention and access policy. |
 | D4 | **Host confirmation.** The repository's README and `vite.config.ts` still describe Cloudflare Pages, while `vercel.json` exists and the deployment output check names Vercel as the host. | Which host is real. This preparation assumes Vercel, per the brief. If Cloudflare Pages is still the host, the Vercel steps below are replaced and `_headers`/`_redirects` become the live rules again. |
 | D5 | **Is the Google issuance path in scope now?** Apps Script, Sheets and AutoCrat. | Whether `issue-certificate-google` is deployed and `CERT_ISSUE_SCRIPT_URL` is set. The site link does not need it. |
-| D6 | **Who holds the `service_role` key**, and whether it is used at all. | The migrations grant `service_role` nothing, so today it opens no door. If it is ever needed, that is a new decision. |
+| D6 | **Who holds the `service_role` key**, and whether it is used at all. | Correction to an earlier line in this document: migration `20261109000000` grants `service_role` all on tables, sequences and routines, and Supabase's platform default is the same. So the key does open every door in `public`, and it bypasses RLS. That is normal for a server-side key and is not a defect; the control is that it never reaches a browser, which `02-environment-variables.md` covers. What the catalogue now asserts is that no client role can act as `service_role`. |
 
 ## Step 1: Create the Supabase project
 

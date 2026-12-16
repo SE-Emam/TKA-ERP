@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { useLocale } from '../../i18n/locale';
-import { IconAlertTriangle, IconAcademicBadge } from '../student/icons';
+import { IconAlertTriangle, IconAcademicBadge, IconWhatsApp } from '../student/icons';
+import { CONTACT_LABELS, whatsappUrlFor } from '../../lib/contactChannels';
 import {
   lookupCertificates,
   maskNationalId,
@@ -27,6 +28,13 @@ export function CertificateLookupPage() {
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
   const [prefilledFromLink, setPrefilledFromLink] = useState(false);
+  /**
+   * The service could not answer at all (not configured in this build, or the
+   * reviewed lookup function is absent). This is never phrased as a system or
+   * environment message: the visitor gets one plain sentence and the WhatsApp
+   * route to the academy (owner directive 2026-12-16).
+   */
+  const [degraded, setDegraded] = useState(false);
   const lastQuery = useRef<string>('');
 
   useEffect(() => {
@@ -48,18 +56,15 @@ export function CertificateLookupPage() {
     setNotFound(false);
     setSearched(true);
     setBusy(true);
+    setDegraded(false);
 
     try {
-      // Set the message directly instead of throwing it. Thrown text goes back
+      // Set the state directly instead of throwing text. Thrown text goes back
       // through isServiceUnavailable(), whose patterns are English only, so an
       // Arabic message never matched and fell through to "try again shortly"
       // for a service that cannot answer at all.
       if (!supabase) {
-        setError(
-          isAr
-            ? 'خدمة التحقق غير متصلة في هذه النسخة التجريبية، لذا لا يمكن التحقق من الشهادات الآن. لم يُرسل أي رقم ولم يُحفظ.'
-            : 'The verification service is not connected in this preview, so certificates cannot be checked here. Nothing was sent or stored.',
-        );
+        setDegraded(true);
         return;
       }
 
@@ -67,11 +72,7 @@ export function CertificateLookupPage() {
       // fields of PUB-04; there is no direct table access from the client.
       const outcome = await lookupCertificates(supabase, lookupMode, trimmed);
       if (outcome.kind === 'unavailable') {
-        setError(
-          isAr
-            ? 'خدمة التحقق من الشهادات غير مفعّلة بعد. لم يُرسل أي رقم ولم يُحفظ.'
-            : 'Certificate verification is not enabled yet. Nothing was sent or stored.',
-        );
+        setDegraded(true);
         return;
       }
       if (outcome.kind === 'throttled') {
@@ -93,15 +94,15 @@ export function CertificateLookupPage() {
       // Never surface a raw database string to the public page. Only a raw
       // error reaches this classifier; the two known states above are set
       // before it, so a localized message is never tested against it.
-      setError(
-        isServiceUnavailable(message)
-          ? isAr
-            ? 'خدمة التحقق من الشهادات غير مفعّلة بعد. لم يُرسل أي رقم ولم يُحفظ.'
-            : 'Certificate verification is not enabled yet. Nothing was sent or stored.'
-          : isAr
+      if (isServiceUnavailable(message)) {
+        setDegraded(true);
+      } else {
+        setError(
+          isAr
             ? 'تعذّر إتمام التحقق الآن. يرجى المحاولة مرة أخرى بعد قليل.'
             : 'Verification could not be completed right now. Please try again shortly.',
-      );
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -156,6 +157,31 @@ export function CertificateLookupPage() {
 
       <section className="section">
         <div className="wrap certificate-lookup">
+          {!serviceConnected || degraded ? (
+            <div className="panel-form">
+              <h2>{isAr ? 'التحقق الإلكتروني مش متاح دلوقتي.' : 'Online verification is not available right now.'}</h2>
+              <p className="certificate-card-note" style={{ margin: 0 }}>
+                {isAr
+                  ? 'ابعت رقم الشهادة على واتساب الأكاديمية وهنأكدها لك.'
+                  : 'Send the certificate number to the academy on WhatsApp and we will confirm it for you.'}
+              </p>
+              <p>
+                <a
+                  className="button button-blue"
+                  href={whatsappUrlFor('certificate', locale)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <IconWhatsApp width={16} height={16} /> {CONTACT_LABELS.whatsapp[locale]}
+                </a>
+              </p>
+              <p className="certificate-card-note" style={{ margin: 0 }}>
+                {isAr
+                  ? 'مفيش أي بيانات اتبعتت من الصفحة دي.'
+                  : 'Nothing was sent from this page.'}
+              </p>
+            </div>
+          ) : (
           <form className="panel-form" onSubmit={onSubmit}>
             <fieldset>
               <legend>{isAr ? 'البحث باستخدام' : 'Search using'}</legend>
@@ -219,14 +245,8 @@ export function CertificateLookupPage() {
             <button className="certificate-verify-btn" type="submit" disabled={busy || value.trim() === ''}>
               {busy ? (isAr ? 'جارٍ التحقق…' : 'Verifying…') : isAr ? 'تحقق الآن' : 'Verify now'}
             </button>
-            {!serviceConnected && (
-              <p className="certificate-card-note">
-                {isAr
-                  ? 'خدمة التحقق الإلكترونية غير مفعّلة بعد. للتحقق من شهادة الآن، تواصل مع إدارة الأكاديمية.'
-                  : 'Online verification is not enabled yet. To verify a certificate now, contact the academy administration.'}
-              </p>
-            )}
           </form>
+          )}
 
           {searched && !busy && results.length > 0 && (
             <div className="certificate-results">

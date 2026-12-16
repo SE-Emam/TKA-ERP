@@ -5,6 +5,8 @@ import aboutHero from '../assets/about-hero.webp';
 import ceoPortrait from '../assets/ceo-portrait.webp';
 import ceoAvatar from '../assets/ceo-avatar.webp';
 import './about-page.css';
+import { InsideAcademy } from '../features/academy-inside/InsideAcademy';
+import { AccreditationsSection } from '../app/publicPages';
 
 interface StrategicObjective {
   num: string;
@@ -113,8 +115,8 @@ export function AboutPage() {
         <div className="about-story-content">
           <p className="about-story-msg">
             {isAr
-              ? 'منذ انطلاقتنا في عام ٢٠١٦، أخذنا على عاتقنا مسؤولية إعادة صياغة مفهوم تعليم التكنولوجيا. TKA-Egypt بيئة تعليمية متكاملة تقدم مسارات تعليمية متدرجة تلائم مختلف الفئات والمستويات.'
-              : 'Since our launch in 2016, we have taken on the mission of redefining technology education. TKA-Egypt is an integrated learning environment offering graded pathways that fit every age group and level.'}
+              ? 'تأسست TKA-Egypt في ديسمبر 2015، ورُخّصت في 17 يناير 2016. أخذنا على عاتقنا مسؤولية إعادة صياغة مفهوم تعليم التكنولوجيا، وTKA-Egypt بيئة تعليمية متكاملة تقدم مسارات تعليمية متدرجة تلائم مختلف الفئات والمستويات.'
+              : 'TKA-Egypt was founded in December 2015 and licensed on 17 January 2016. We have taken on the mission of redefining technology education, and TKA-Egypt is an integrated learning environment offering graded pathways that fit every age group and level.'}
           </p>
           <p className="about-story-msg">
             {isAr
@@ -240,7 +242,7 @@ export function AboutPage() {
               {isAr ? 'إ' : 'E'}
             </span>
             <span className="about-ceo-since">
-              {isAr ? 'منذ ٢٠١٦' : 'SINCE 2016'}
+              {isAr ? 'منذ ديسمبر ٢٠١٥' : 'SINCE DECEMBER 2015'}
             </span>
           </div>
           <div className="about-ceo-content">
@@ -277,6 +279,13 @@ export function AboutPage() {
           </div>
         </article>
       </section>
+
+      {/* Inside the academy: photo categories, written proof and student reels.
+          Renders nothing until Emam supplies the material, so the page is never
+          a half-built shell. */}
+      <InsideAcademy />
+
+      <AccreditationsSection locale={locale} />
 
       {/* 6. CALLOUT */}
       <section className="section callout about-callout" aria-label={isAr ? 'استكشف مسارات التعلم' : 'Explore learning pathways'}>

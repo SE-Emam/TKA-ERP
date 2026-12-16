@@ -65,8 +65,9 @@ output. Eight rows, each `PASS` or `FAIL`:
 | contact request gate closed | `contact_requests_config.accepting` is false |
 | anon table privileges within the reviewed set | select on programs/courses, insert on admissions, waitlist_requests, trainer_applications, and the contact_requests columns only |
 | row level security forced on every public table | no table without `relrowsecurity` and `relforcerowsecurity` |
-| pgcrypto reachable as `public.digest` / `public.hmac` | both resolve. See the note at the end of `01-migration-order.md`. |
-| service_role holds no table privileges | zero |
+| pgcrypto resolves for every hashing function | every public function that calls `digest`, `hmac` or `crypt` declares the extension's schema in `search_path`, and no live definition uses a schema-qualified call. The extension's own schema is reported in the detail line and is not a pass condition. |
+| service_role reach is the platform default | INFO, not PASS/FAIL: the count of public tables service_role can reach. Migration `20261109000000` grants it all on tables, sequences and routines, and Supabase's default is the same. |
+| no client role can act as service_role | `anon` and `authenticated` are not members of `service_role`, and no security-definer function owned by `service_role` is executable by a client role. |
 
 ## A correction to the brief
 

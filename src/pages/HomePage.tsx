@@ -4,6 +4,7 @@ import { useLocale } from '../i18n/locale';
 // Use the existing WebP variant: visually identical, 219 KB instead of 7 MB
 // (the PNG is the site's largest payload and its LCP element).
 import heroTka from '../assets/hero-tka.webp';
+import { AcademyFactsBand, TechMakersTracksSection } from '../app/publicPages';
 import './home-page.css';
 
 export function HomePage() {
@@ -43,6 +44,8 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <AcademyFactsBand locale={locale} />
 
       <section className="intro-section about-intro" id="our-approach">
         <div className="wrap intro-grid">
@@ -85,6 +88,8 @@ export function HomePage() {
           </article>
         </div>
       </section>
+
+      <TechMakersTracksSection locale={locale} href={href} />
     </>
   );
 }

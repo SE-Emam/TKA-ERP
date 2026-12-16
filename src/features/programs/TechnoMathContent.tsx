@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import '../../styles/techno-math.css';
+import { ProgramFaq } from './ProgramFaq';
+import { EndOfLevelBox } from '../../app/publicPages';
 
 /**
  * Techno Math program page.
@@ -216,6 +218,10 @@ export function TechnoMathContent({
           <h2>{isAr ? '12 شهر (عام كامل)' : '12 months (a full year)'}</h2>
         </div>
       </section>
+
+      <EndOfLevelBox programId="techno-math" locale={locale} />
+
+      <ProgramFaq programId="techno-math" locale={locale} />
 
       {/* Closing call to action */}
       <section className="section callout">

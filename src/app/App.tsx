@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import logo from '../assets/logo-blue-header.webp';
 import footerLogo from '../assets/logo-white-header.webp';
@@ -32,7 +32,9 @@ import '../styles/header-responsive.css';
 import '../styles/workspace-footer.css';
 import '../styles/workspace-header.css';
 import '../styles/tech-makers.css';
-import { IconGlobe, IconLogout } from '../features/student/icons';
+import '../styles/motion.css';
+import { IconFacebook, IconGlobe, IconLogout, IconWhatsApp } from '../features/student/icons';
+import { CONTACT_LABELS, FACEBOOK_URL, whatsappUrlFor } from '../lib/contactChannels';
 
 /**
  * WP-5 §4 — Canonical /dashboard routing decision (19-visual-system-contract.md):
@@ -103,6 +105,41 @@ function AppShell() {
   const [programsOpen, setProgramsOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const programsButtonRef = useRef<HTMLButtonElement>(null);
+
+  /**
+   * Motion (owner directive 2026-12-16): sections rise in the first time they
+   * are seen, and the page fades in on a route change. Both are opt-in from
+   * here rather than authored into the markup, so nothing is ever hidden by
+   * CSS alone, and both are skipped outright when the visitor asked for
+   * reduced motion. One observer per page, disconnected on the next route.
+   */
+  useEffect(() => {
+    const main = document.getElementById('main-content');
+    if (!main) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    main.classList.add('motion-page');
+    const sections = Array.from(main.querySelectorAll<HTMLElement>('section'));
+    sections.forEach((section) => section.classList.add('motion-reveal'));
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-revealed');
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.04 },
+    );
+    sections.forEach((section) => observer.observe(section));
+
+    return () => {
+      observer.disconnect();
+      main.classList.remove('motion-page');
+      sections.forEach((section) => section.classList.remove('motion-reveal', 'is-revealed'));
+    };
+  }, [location.pathname]);
 
   async function handleLogout() {
     await signOut();
@@ -241,6 +278,19 @@ function AppShell() {
               authenticated → exactly one «حسابي» link to the user's role workspace.
               Accompanied by a transparent background language toggle icon. */}
           <div className="header-actions">
+            {/* Owner directive 2026-12-16: WhatsApp reachable from every page.
+                Same icon control as the language toggle, so it sits in the
+                existing action cluster instead of introducing a new one. */}
+            <a
+              className="header-lang-btn"
+              href={whatsappUrlFor('general', locale)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={CONTACT_LABELS.whatsappAria[locale]}
+              title={CONTACT_LABELS.whatsapp[locale]}
+            >
+              <IconWhatsApp width={18} height={18} />
+            </a>
             <Link
               className="header-lang-btn"
               to={languageTarget(nextLocale)}
@@ -351,6 +401,27 @@ function AppShell() {
               </Link>
             </div>
             <div className="footer-compact-actions">
+              {/* Owner directive 2026-12-16: both contact channels on every page. */}
+              <a
+                className="footer-compact-logout"
+                href={whatsappUrlFor('general', locale)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={CONTACT_LABELS.whatsappAria[locale]}
+              >
+                <IconWhatsApp width={16} height={16} />
+                <span>{CONTACT_LABELS.whatsapp[locale]}</span>
+              </a>
+              <a
+                className="footer-compact-logout"
+                href={FACEBOOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={CONTACT_LABELS.facebookAria[locale]}
+              >
+                <IconFacebook width={16} height={16} />
+                <span>{CONTACT_LABELS.facebook[locale]}</span>
+              </a>
               {user ? (
                 <button
                   type="button"
@@ -370,6 +441,9 @@ function AppShell() {
           </div>
           <div className="wrap footer-compact-bottom">
             <span dir="ltr">© {new Date().getFullYear()} TKA Egypt</span>
+            <Link to={href('/certificate')} onClick={closeNavigation}>
+              {tr(ui.certificateVerification)}
+            </Link>
           </div>
         </footer>
       </div>
