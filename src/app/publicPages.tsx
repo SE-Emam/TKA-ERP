@@ -1546,28 +1546,6 @@ export function ContactChannelsSection({ locale }: { locale: 'ar' | 'en' }) {
           ? 'تقدر تتواصل مع الأكاديمية على واتساب، أو تتابع صفحتنا على فيسبوك.'
           : 'You can reach the academy on WhatsApp, or follow our page on Facebook.'}
       </p>
-      <div className="hero-actions">
-        <a
-          className="inline-link"
-          href={whatsappUrlFor('general', locale)}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ marginTop: 0 }}
-        >
-          <IconWhatsApp width={16} height={16} /> {CONTACT_LABELS.whatsapp[locale]}{' '}
-          <span aria-hidden="true">→</span>
-        </a>
-        <a
-          className="inline-link"
-          href={FACEBOOK_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ marginTop: 0 }}
-        >
-          <IconFacebook width={16} height={16} /> {CONTACT_LABELS.facebook[locale]}{' '}
-          <span aria-hidden="true">→</span>
-        </a>
-      </div>
     </section>
   );
 }

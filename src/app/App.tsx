@@ -266,19 +266,6 @@ function AppShell() {
               authenticated → exactly one «حسابي» link to the user's role workspace.
               Accompanied by a transparent background language toggle icon. */}
           <div className="header-actions">
-            {/* Owner directive 2026-12-16: WhatsApp reachable from every page.
-                Same icon control as the language toggle, so it sits in the
-                existing action cluster instead of introducing a new one. */}
-            <a
-              className="header-lang-btn"
-              href={whatsappUrlFor('general', locale)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={CONTACT_LABELS.whatsappAria[locale]}
-              title={CONTACT_LABELS.whatsapp[locale]}
-            >
-              <IconWhatsApp width={18} height={18} />
-            </a>
             <Link
               className="header-lang-btn"
               to={languageTarget(nextLocale)}
@@ -397,8 +384,7 @@ function AppShell() {
                 rel="noopener noreferrer"
                 aria-label={CONTACT_LABELS.whatsappAria[locale]}
               >
-                <IconWhatsApp width={16} height={16} />
-                <span>{CONTACT_LABELS.whatsapp[locale]}</span>
+                <IconWhatsApp width={20} height={20} />
               </a>
               <a
                 className="footer-compact-logout"
@@ -407,8 +393,7 @@ function AppShell() {
                 rel="noopener noreferrer"
                 aria-label={CONTACT_LABELS.facebookAria[locale]}
               >
-                <IconFacebook width={16} height={16} />
-                <span>{CONTACT_LABELS.facebook[locale]}</span>
+                <IconFacebook width={20} height={20} />
               </a>
               {user ? (
                 <button
