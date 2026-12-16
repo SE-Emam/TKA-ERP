@@ -38,6 +38,13 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
   const [rejectModalAdm, setRejectModalAdm] = useState<AdmissionRecord | null>(null);
   const [rejectReason, setRejectReason] = useState<string>('academic_criteria_not_met');
   const [correctionModalAdm, setCorrectionModalAdm] = useState<AdmissionRecord | null>(null);
+  // Applicant details come from the admissions-read function: the register holds
+  // only a sealed blob, so the browser never decrypts anything itself.
+  const [applicantFor, setApplicantFor] = useState<AdmissionRecord | null>(null);
+  const [applicant, setApplicant] = useState<Record<string, string> | null>(null);
+  const [applicantKeyVersion, setApplicantKeyVersion] = useState<number | null>(null);
+  const [applicantBusy, setApplicantBusy] = useState(false);
+  const [applicantError, setApplicantError] = useState<string | null>(null);
   const [correctionNotes, setCorrectionNotes] = useState<string>('');
 
   // WP-5 modal accessibility (Escape close, focus trap, focus return)
@@ -219,6 +226,54 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
     }
   }
 
+  async function openApplicantDetails(adm: AdmissionRecord) {
+    setApplicantFor(adm);
+    setApplicant(null);
+    setApplicantKeyVersion(null);
+    setApplicantError(null);
+    setApplicantBusy(true);
+    try {
+      if (!supabase) {
+        setApplicantError(
+          locale === 'ar' ? 'خدمة عرض البيانات مش متاحة دلوقتي.' : 'The details service is not available right now.',
+        );
+        return;
+      }
+      const { data, error } = await supabase.functions.invoke('admissions-read', {
+        body: { admissionId: adm.id },
+        headers: { 'x-locale': locale },
+      });
+      if (error) {
+        let serverMessage: string | null = null;
+        try {
+          const context = (error as { context?: { json?: () => Promise<unknown> } }).context;
+          if (context && typeof context.json === 'function') {
+            const parsed = (await context.json()) as { message?: unknown };
+            if (typeof parsed?.message === 'string') serverMessage = parsed.message;
+          }
+        } catch {
+          serverMessage = null;
+        }
+        setApplicantError(
+          serverMessage ??
+            (locale === 'ar'
+              ? 'تعذر عرض بيانات مقدم الطلب.'
+              : 'The applicant details could not be shown.'),
+        );
+        return;
+      }
+      const payload = data as { admission?: { applicant?: Record<string, string>; keyVersion?: number } } | null;
+      setApplicant(payload?.admission?.applicant ?? null);
+      setApplicantKeyVersion(payload?.admission?.keyVersion ?? null);
+    } catch {
+      setApplicantError(
+        locale === 'ar' ? 'تعذر عرض بيانات مقدم الطلب.' : 'The applicant details could not be shown.',
+      );
+    } finally {
+      setApplicantBusy(false);
+    }
+  }
+
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       {/* Toast Notification */}
@@ -340,6 +395,16 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
                         {adm.created_at ? new Date(adm.created_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—'}
                       </td>
                       <td style={{ textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 6 }}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => openApplicantDetails(adm)}
+                            disabled={applicantBusy}
+                          >
+                            {locale === 'ar' ? 'بيانات مقدم الطلب' : 'Applicant details'}
+                          </button>
+                        </div>
                         {isPending ? (
                           <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
                             <button
@@ -601,6 +666,82 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {applicantFor && (
+        <div className="admin-table-card" style={{ marginTop: 16, padding: '20px 22px' }}>
+          <div className="admin-table-toolbar" style={{ flexWrap: 'wrap', gap: 12 }}>
+            <div>
+              <strong>{locale === 'ar' ? 'بيانات مقدم الطلب' : 'Applicant details'}</strong>
+              <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                <code style={{ fontSize: 12 }}>{applicantFor.id.slice(0, 8)}</code>
+                {applicantKeyVersion !== null && (
+                  <span> · {locale === 'ar' ? 'إصدار مفتاح التشفير' : 'key version'} {applicantKeyVersion}</span>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setApplicantFor(null);
+                setApplicant(null);
+                setApplicantKeyVersion(null);
+                setApplicantError(null);
+              }}
+            >
+              {t('إغلاق')}
+            </button>
+          </div>
+
+          {applicantBusy && (
+            <p className="form-message" role="status">
+              {locale === 'ar' ? 'بنجهز البيانات…' : 'Preparing the details…'}
+            </p>
+          )}
+
+          {applicantError && !applicantBusy && <StatusPanel kind="error" message={applicantError} />}
+
+          {applicant && !applicantBusy && (
+            <div className="admin-table-scroll" role="region" aria-label={locale === 'ar' ? 'بيانات مقدم الطلب' : 'Applicant details'} tabIndex={0}>
+              <table className="admin-table">
+                <tbody>
+                  {([
+                    ['studentName', locale === 'ar' ? 'اسم الطالب' : 'Student name'],
+                    ['dateOfBirth', locale === 'ar' ? 'تاريخ الميلاد' : 'Date of birth'],
+                    ['country', locale === 'ar' ? 'الدولة' : 'Country'],
+                    ['guardianPhone', locale === 'ar' ? 'هاتف ولي الأمر' : 'Guardian phone'],
+                    ['whatsapp', locale === 'ar' ? 'واتساب' : 'WhatsApp'],
+                    ['email', locale === 'ar' ? 'البريد الإلكتروني' : 'Email'],
+                    ['address', locale === 'ar' ? 'العنوان' : 'Address'],
+                    ['nationalId', locale === 'ar' ? 'الرقم القومي' : 'National ID'],
+                    ['courseId', locale === 'ar' ? 'البرنامج' : 'Programme'],
+                  ] as [string, string][]).map(([field, label]) => (
+                    <tr key={field}>
+                      <th scope="row" style={{ textAlign: 'start', fontSize: 12, color: 'var(--muted)', whiteSpace: 'nowrap' }}>
+                        {label}
+                      </th>
+                      <td
+                        style={{ fontSize: 13, wordBreak: 'break-word', overflowWrap: 'anywhere' }}
+                        dir={field === 'nationalId' || field === 'guardianPhone' || field === 'whatsapp' ? 'ltr' : undefined}
+                      >
+                        {field === 'courseId'
+                          ? applicantFor.course?.title || (applicant[field] ? applicant[field].slice(0, 8) : '—')
+                          : applicant[field] || '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <p className="form-footnote" style={{ marginTop: 12 }}>
+            {locale === 'ar'
+              ? 'كل عرض لبيانات مقدم الطلب بيتسجل في سجل التدقيق باسم الحساب ووقت العرض.'
+              : 'Every view of applicant details is recorded in the audit log with the account and the time.'}
+          </p>
         </div>
       )}
     </div>
