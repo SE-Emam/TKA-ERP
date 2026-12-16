@@ -182,3 +182,6 @@ a.button-light {
   outline: 3px solid #feb700 !important;
   outline-offset: 2px !important;
 }
+
+/* Owner 2026-12-16: remove eyebrow/kicker side texts and dash lines site-wide. */
+.eyebrow { display: none !important; }
