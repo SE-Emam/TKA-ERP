@@ -2166,8 +2166,8 @@ export function AdmissionsPage() {
           {catalogueState === 'ready' && (
           <div className="notice" style={{ marginTop: 20 }}>
             {locale === 'ar'
-              ? 'كافة البيانات مشفرة ومؤمنة طبقًا لقانون حماية البيانات، وتتعهد الأكاديمية بعدم مشاركة أي بيانات شخصية أو تداولها خارج نطاق العملية التعليمية.'
-              : 'All data is encrypted and secured in accordance with data protection law, and the academy undertakes not to share or circulate any personal data outside the scope of the educational process.'}
+              ? 'بياناتكم في أمان: جميع البيانات مشفّرة ومؤمّنة وفقًا لقانون حماية البيانات الشخصية، وتتعهد الأكاديمية بعدم مشاركة أي بيانات شخصية أو تداولها خارج نطاق العملية التعليمية.'
+              : 'Your data is safe: all data is encrypted and secured in accordance with personal data protection law, and the academy undertakes not to share or circulate any personal data outside the scope of the educational process.'}
           </div>
           )}
         </div>
