@@ -19,6 +19,7 @@
 // controlled by the per-source limit below.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+import { corsHeaders } from '../_shared/cors.ts';
 import { computeLookupHmac, decodeKey } from '../_shared/nationalId.ts';
 import { createCertificateLookupHandler } from './handler.ts';
 
@@ -84,9 +85,11 @@ Deno.serve(async (req) => {
   try {
     return await handle(req);
   } catch {
+    // The last-resort refusal carries the CORS headers too: a page that cannot
+    // read this would report a network failure instead of a plain refusal.
     return new Response(JSON.stringify({ error: 'request failed' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...corsHeaders(req) },
     });
   }
 });
