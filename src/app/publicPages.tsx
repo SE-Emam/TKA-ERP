@@ -1365,7 +1365,10 @@ export function EndOfLevelBox({ programId, locale }: { programId: string; locale
  *
  * Owner decision 2026-12-17: the word "documented" (وموثقة / documented) is
  * removed from the line and from the section heading until the owner records
- * the source himself. Nothing else in the statement changes.
+ * the source himself. Later the same day the owner also removed the
+ * republic-seal claim from the line, in both languages, with nothing put in its
+ * place. The section heading is untouched by that second decision and still
+ * reads "اعتماد وتعاون.".
  *
  * Note: this section is exported but not rendered by any route today, so the
  * change keeps the source honest for whenever it is wired, and changes nothing
@@ -1373,10 +1376,10 @@ export function EndOfLevelBox({ programId, locale }: { programId: string; locale
  */
 const ACCREDITATIONS: Record<'ar' | 'en', string[]> = {
   ar: [
-    'اعتماد بالرقم القومي المصري (أطفال/شباب/أفراد)؛ برامج الشركات والحكومات بختم الجمهورية؛ منح النقابات/الخاصة حسب العقد.',
+    'اعتماد بالرقم القومي المصري (أطفال/شباب/أفراد)؛ برامج الشركات والحكومات؛ منح النقابات/الخاصة حسب العقد.',
   ],
   en: [
-    'Accreditation by Egyptian national ID (children/youth/individuals); corporate and government programmes carrying the republic seal; syndicate/private grants according to the contract.',
+    'Accreditation by Egyptian national ID (children/youth/individuals); corporate and government programmes; syndicate/private grants according to the contract.',
   ],
 };
 
