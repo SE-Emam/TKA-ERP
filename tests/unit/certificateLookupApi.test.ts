@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict';
 import {
   isServiceUnavailable,
-  safeDocumentUrl,
   isThrottleRefusal,
   formatIssueDate,
   lookupCertificates,
@@ -172,25 +171,6 @@ await test('a throttled national-ID refusal is its own state, not "unavailable"'
     error: { message: 'Edge Function returned a non-2xx status code', context: { status: 429 } },
   }));
   assert.deepEqual(await lookupCertificates(client, 'national-id', '29001011234567'), { kind: 'throttled' });
-});
-
-await test('only an absolute https document link may reach the page', () => {
-  assert.equal(safeDocumentUrl('https://drive.example.test/cert.pdf'), 'https://drive.example.test/cert.pdf');
-  assert.equal(safeDocumentUrl('  https://drive.example.test/cert.pdf  '), 'https://drive.example.test/cert.pdf');
-  for (const bad of [
-    'http://drive.example.test/cert.pdf',
-    'javascript:alert(1)',
-    'data:text/html,<script>alert(1)</script>',
-    '/relative/cert.pdf',
-    'cert.pdf',
-    '',
-    '   ',
-    null,
-    undefined,
-    42,
-  ]) {
-    assert.equal(safeDocumentUrl(bad as unknown), null, String(bad));
-  }
 });
 
 await test('formats issue dates for both locales and tolerates bad input', () => {

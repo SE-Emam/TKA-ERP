@@ -48,7 +48,11 @@ export interface LookupDeps {
   sourceOf?: (req: Request) => string | null;
 }
 
-const PUB04_FIELDS = ['certificate_number', 'student_name', 'course_name', 'issued_at', 'document_url'] as const;
+// The public response carries four fields. document_url is deliberately absent:
+// the certificate file itself is not public (owner decision 2026-12-17), and
+// keeping it out of this whitelist means a database change cannot widen the
+// response by accident.
+const PUB04_FIELDS = ['certificate_number', 'student_name', 'course_name', 'issued_at'] as const;
 
 function json(body: unknown, status: number, cors: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -57,7 +61,7 @@ function json(body: unknown, status: number, cors: Record<string, string> = {}):
   });
 }
 
-/** Keep only the five PUB-04 fields, so a database change cannot widen the
+/** Keep only the four PUB-04 fields, so a database change cannot widen the
  *  public response by accident. */
 export function toPublicRows(data: unknown): Array<Record<string, unknown>> {
   const list = Array.isArray(data) ? data : data ? [data] : [];

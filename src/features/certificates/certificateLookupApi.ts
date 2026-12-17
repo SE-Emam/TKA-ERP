@@ -27,7 +27,6 @@ export interface CertificateRow {
   issued_at: string | null;
   student_name: string;
   course_name: string;
-  document_url?: string | null;
 }
 
 export type LookupMode = 'number' | 'national-id';
@@ -59,24 +58,6 @@ export type FunctionsClient = {
 
 export type LookupClient = RpcClient & { functions?: FunctionsClient };
 
-/**
- * The only shape a certificate document link may take on the public page: an
- * absolute https URL. Anything else (http, javascript:, data:, a relative path,
- * an empty string) is refused, so a stored value can never become a script URL
- * or a downgrade in the page. G4's full fix is a short-lived signed reference
- * issued after a successful lookup; until that exists, this is the safe floor.
- */
-export function safeDocumentUrl(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  try {
-    const url = new URL(trimmed);
-    return url.protocol === 'https:' ? url.toString() : null;
-  } catch {
-    return null;
-  }
-}
 
 /** PUB-04: the national ID is shown masked and never in full. */
 export function maskNationalId(value: string): string {

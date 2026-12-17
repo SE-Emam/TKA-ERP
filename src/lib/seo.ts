@@ -8,6 +8,8 @@
  * marketing text.
  */
 
+import { robotsDirective } from './robots';
+
 export const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://tka-egypt.com').replace(/\/+$/, '');
 export const SITE_NAME = 'TKA Egypt';
 export const OG_IMAGE = `${SITE_URL}/og-image.png`;
@@ -99,7 +101,7 @@ export interface RouteSeoInput {
   path: string;
   locale: SiteLocale;
   /** Optional program title and summary for the program detail routes. */
-  program?: { title: string; summary: string };
+  program?: { title: string; summary: string; hidden?: boolean };
 }
 
 /**
@@ -139,8 +141,9 @@ export function applyRouteSeo({ path, locale, program }: RouteSeoInput): void {
   if (description) upsertMeta('name', 'twitter:description', description);
   upsertMeta('name', 'twitter:image', OG_IMAGE);
 
-  // Authenticated screens must stay out of the index.
-  upsertMeta('name', 'robots', privateRoute ? 'noindex, nofollow' : 'index, follow');
+  // Authenticated screens must stay out of the index, and a programme the owner
+  // has hidden from the public lists stays reachable but out of the index too.
+  upsertMeta('name', 'robots', robotsDirective({ privateRoute, hidden: program?.hidden === true }));
 
   upsertLink('canonical', url);
   const alternateBase = normalized === '/' ? '' : normalized;

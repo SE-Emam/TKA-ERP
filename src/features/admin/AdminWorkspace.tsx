@@ -2326,19 +2326,23 @@ function OperationsPage() {
 
 function ReportsPage() {
   const { t } = useLocale();
+  // Phase 0 audit, decision 5 (owner-approved 17 Dec 2026): this page runs no
+  // query and computes nothing, so it must not show a green success banner.
+  // The neutral panel and the "planned" labels below say what is true today;
+  // the real reports are built later.
   return (
     <>
-      <StatusPanel kind="success" message={t('التقارير تستند إلى البيانات الحية المجمعة من قاعدة بيانات المنصة.')} />
+      <StatusPanel kind="empty" message={t('لم تُبنَ هذه الصفحة بعد: لا يُنفَّذ أي استعلام هنا ولا تُحسب أي أرقام. المحتوى أدناه وصف للنية لا لحالة قائمة.')} />
       <div className="admin-content-grid">
         <article className="program-card admin-info-card">
-          <p className="eyebrow eyebrow-blue">{t('مصدر التقارير')}</p>
+          <p className="eyebrow eyebrow-blue">{t('مخطط — مصدر التقارير')}</p>
           <h3>{t('قاعدة بيانات الإنتاج')}</h3>
-          <p>{t('تُحسب المؤشرات التشغيلية والنسب الإحصائية بناءً على السجلات الفعلية للمسارات والطلاب.')}</p>
+          <p>{t('عند بناء التقارير ستُحسب المؤشرات التشغيلية والنسب الإحصائية من السجلات الفعلية للمسارات والطلاب.')}</p>
         </article>
         <article className="program-card admin-info-card">
-          <p className="eyebrow eyebrow-blue">{t('حماية البيانات')}</p>
+          <p className="eyebrow eyebrow-blue">{t('مخطط — حماية البيانات')}</p>
           <h3>{t('الحد الأدنى من البيانات')}</h3>
-          <p>{t('تلتزم التقارير بمبدأ تقليل البيانات وعدم إظهار الرقم القومي أو المعلومات الحساسة.')}</p>
+          <p>{t('تلتزم التقارير عند بنائها بمبدأ تقليل البيانات وعدم إظهار الرقم القومي أو المعلومات الحساسة.')}</p>
         </article>
       </div>
     </>
@@ -2347,16 +2351,19 @@ function ReportsPage() {
 
 function SettingsPage() {
   const { t } = useLocale();
+  // Phase 0 audit, decision 5 (owner-approved 17 Dec 2026): the four rows below
+  // describe the intended configuration. Nothing on this page connects to the
+  // services it names, so no row may read as a measured state.
   const settings = [
-    [t('المصادقة'), t('موصولة ونشطة')],
-    [t('قاعدة البيانات وحماية الصفوف'), t('نشطة ومطبقة على كل الجداول')],
+    [t('المصادقة'), t('مفعّلة حسب الإعداد — لا تُفحص من هذه الصفحة')],
+    [t('قاعدة البيانات وحماية الصفوف'), t('مطبقة في قاعدة البيانات — لا تُفحص من هذه الصفحة')],
     [t('وحدة الشهادات'), t('إصدار مركزي واستعلام عام')],
     [t('التوقيت التشغيلي'), t('توقيت القاهرة الرسمي (Africa/Cairo)')],
   ];
 
   return (
     <>
-      <StatusPanel kind="success" message={t('إعدادات المنصة المعتمدة وحالة التكاملات النشطة.')} />
+      <StatusPanel kind="empty" message={t('هذه الصفحة عرض ثابت وليست فحصًا: لا تتحقق من المصادقة أو قاعدة البيانات أو التكاملات، والقيم أدناه إعداد مقصود لا نتيجة قياس.')} />
       <div className="admin-settings-list" style={{ marginTop: 18 }}>
         {settings.map(([name, value]) => (
           <article className="admin-setting-row" key={name}>

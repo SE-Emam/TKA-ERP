@@ -7,7 +7,6 @@ import {
   lookupCertificates,
   maskNationalId,
   isServiceUnavailable,
-  safeDocumentUrl,
   THROTTLE_WINDOW_MINUTES,
   formatIssueDate,
   type CertificateRow,
@@ -287,34 +286,16 @@ export function CertificateLookupPage() {
                     </div>
                   </dl>
 
+                  {/* Owner decision 2026-12-17: the public lookup no longer
+                      returns a link to the certificate file, so the two action
+                      buttons are gone. The note states that plainly instead of
+                      offering a control that cannot work. */}
                   <div className="certificate-card-actions">
-                    {safeDocumentUrl(certificate.document_url) ? (
-                      <>
-                        <a
-                          className="certificate-action"
-                          href={safeDocumentUrl(certificate.document_url) as string}
-                          target="_blank"
-                          rel="noreferrer noopener"
-                        >
-                          {isAr ? 'فتح الشهادة الرقمية' : 'Open digital certificate'}
-                        </a>
-                        <a
-                          className="certificate-action"
-                          href={safeDocumentUrl(certificate.document_url) as string}
-                          download
-                          target="_blank"
-                          rel="noreferrer noopener"
-                        >
-                          {isAr ? 'تنزيل / طباعة PDF' : 'Download / print PDF'}
-                        </a>
-                      </>
-                    ) : (
-                      <p className="certificate-card-note">
-                        {isAr
-                          ? 'ملف الشهادة الرقمية غير متاح في هذا السجل. يمكن للأكاديمية إرسال الأصل المطبوع بالبريد.'
-                          : 'The digital file is not available for this record. The academy can send the printed original by post.'}
-                      </p>
-                    )}
+                    <p className="certificate-card-note">
+                      {isAr
+                        ? 'عرض ملف الشهادة غير متاح من هذه الصفحة. التحقق أعلاه يؤكد صدور الشهادة، ويمكن للأكاديمية إرسال الأصل المطبوع أو الملف بالبريد.'
+                        : 'Showing the certificate file is not available from this page. The verification above confirms the certificate was issued; the academy can send the printed original or the file by post.'}
+                    </p>
                   </div>
                 </article>
               ))}

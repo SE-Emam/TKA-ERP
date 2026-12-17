@@ -1360,15 +1360,23 @@ export function EndOfLevelBox({ programId, locale }: { programId: string; locale
  * Accreditations and external proof (P1 item 11, owner-approved 2026-12-16).
  *
  * The owner's own statement about his own accreditations, published as he
- * stated it: no entity names, no logos, nothing added and nothing softened.
- * Each line is one of the three parts he named.
+ * stated it: no entity names, no logos, nothing added. Each line is one of the
+ * three parts he named.
+ *
+ * Owner decision 2026-12-17: the word "documented" (وموثقة / documented) is
+ * removed from the line and from the section heading until the owner records
+ * the source himself. Nothing else in the statement changes.
+ *
+ * Note: this section is exported but not rendered by any route today, so the
+ * change keeps the source honest for whenever it is wired, and changes nothing
+ * a visitor sees.
  */
 const ACCREDITATIONS: Record<'ar' | 'en', string[]> = {
   ar: [
-    'اعتماد بالرقم القومي المصري (أطفال/شباب/أفراد)؛ برامج الشركات والحكومات بختم الجمهورية وموثقة؛ منح النقابات/الخاصة حسب العقد.',
+    'اعتماد بالرقم القومي المصري (أطفال/شباب/أفراد)؛ برامج الشركات والحكومات بختم الجمهورية؛ منح النقابات/الخاصة حسب العقد.',
   ],
   en: [
-    'Accreditation by Egyptian national ID (children/youth/individuals); corporate and government programmes carrying the republic seal and documented; syndicate/private grants according to the contract.',
+    'Accreditation by Egyptian national ID (children/youth/individuals); corporate and government programmes carrying the republic seal; syndicate/private grants according to the contract.',
   ],
 };
 
@@ -1376,7 +1384,7 @@ export function AccreditationsSection({ locale }: { locale: 'ar' | 'en' }) {
   const isAr = locale === 'ar';
   return (
     <section className="section wrap">
-      <h2>{isAr ? 'اعتماد وتعاون موثق.' : 'Accreditation and documented collaboration.'}</h2>
+      <h2>{isAr ? 'اعتماد وتعاون.' : 'Accreditation and collaboration.'}</h2>
       <div
         className="about-values"
         style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}
@@ -1420,7 +1428,7 @@ export function AcademyFactsBand({ locale }: { locale: 'ar' | 'en' }) {
     <section className="section program-section">
       <div className="wrap section-heading">
         <div>
-          <h2>{isAr ? 'أربع حقائق موثقة.' : 'Four documented facts.'}</h2>
+          <h2>{isAr ? 'أربع حقائق عن الأكاديمية.' : 'Four facts about the academy.'}</h2>
         </div>
       </div>
       <div
