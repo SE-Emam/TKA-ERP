@@ -744,4 +744,12 @@ export const enDictionary: Record<string, string> = {
   "خدمة المنصة غير متاحة حالياً.": "The platform service is currently unavailable.",
   "فشل إرسال طلب الشهادة عبر الخادم.": "Failed to send the certificate request.",
   "فشل إصدار الشهادة في الخدمة الخارجية.": "Certificate issuance failed.",
+  "لم تُبنَ هذه الصفحة بعد: لا يُنفَّذ أي استعلام هنا ولا تُحسب أي أرقام. المحتوى أدناه وصف للنية لا لحالة قائمة.": "This page is not built yet: no query runs here and no figures are computed. The content below describes intent, not a current state.",
+  "مخطط — مصدر التقارير": "Planned — report source",
+  "عند بناء التقارير ستُحسب المؤشرات التشغيلية والنسب الإحصائية من السجلات الفعلية للمسارات والطلاب.": "Once the reports are built, operational indicators and statistics will be computed from the real records of programmes and students.",
+  "مخطط — حماية البيانات": "Planned — data protection",
+  "تلتزم التقارير عند بنائها بمبدأ تقليل البيانات وعدم إظهار الرقم القومي أو المعلومات الحساسة.": "Once built, the reports will follow data minimisation and will not show the national ID or sensitive information.",
+  "مفعّلة حسب الإعداد — لا تُفحص من هذه الصفحة": "Enabled by configuration — not checked on this page",
+  "مطبقة في قاعدة البيانات — لا تُفحص من هذه الصفحة": "Applied in the database — not checked on this page",
+  "هذه الصفحة عرض ثابت وليست فحصًا: لا تتحقق من المصادقة أو قاعدة البيانات أو التكاملات، والقيم أدناه إعداد مقصود لا نتيجة قياس.": "This page is a static display, not a check: it does not verify authentication, the database or the integrations. The values below are the intended configuration, not a measurement.",
 };

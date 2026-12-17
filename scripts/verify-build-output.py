@@ -20,8 +20,12 @@ DIST = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
 LEGACY_STATIC_DIRS = ("web", "design-preview")
 REACT_ROUTES = [
     "/", "/about", "/programs", "/tech-makers", "/techno-math", "/tech-english",
-    "/digitalization", "/free-courses", "/admissions", "/certificate", "/privacy",
+    "/admissions", "/certificate", "/privacy",
 ]
+# Hidden programme pages: live and reachable by direct URL, kept out of the
+# sitemap and marked noindex at runtime (owner decision 2026-12-17). They must
+# not come back into the sitemap.
+HIDDEN_ROUTES = ["/digitalization", "/free-courses"]
 
 failures: list[str] = []
 
@@ -53,6 +57,10 @@ for route in REACT_ROUTES:
         require(expected in sitemap, f"sitemap is missing {expected}")
 for forbidden in ("/admin", "/trainer", "/guardian", "/supervisor", "/student", "/dashboard"):
     require(forbidden not in sitemap, f"sitemap exposes a protected route: {forbidden}")
+for route in HIDDEN_ROUTES:
+    for lang in ("en", "ar"):
+        unexpected = f"https://tka-egypt.com/{lang}{route}"
+        require(unexpected not in sitemap, f"sitemap lists the hidden programme {unexpected}")
 
 # 4. robots.txt must point at the sitemap and must not block the public pages.
 robots = (DIST / "robots.txt").read_text(encoding="utf-8") if (DIST / "robots.txt").is_file() else ""
@@ -247,7 +255,7 @@ if failures:
     sys.exit(1)
 
 print("build output verified: React shell only, "
-      f"{len(REACT_ROUTES) * 2} sitemap routes, redirects present, "
+      f"{len(REACT_ROUTES) * 2} sitemap routes ({len(HIDDEN_ROUTES) * 2} hidden programmes excluded), redirects present, "
       f"entry bundle {entry_size:.0f} KB, largest public asset {largest_kb:.0f} KB, "
       f"no source maps, {scanned} served files free of server-side secrets, "
       f"image policy names {len([s for s in directives.get('img-src', []) if s.startswith('https://')])} host(s) explicitly")

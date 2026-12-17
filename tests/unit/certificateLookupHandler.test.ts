@@ -133,7 +133,7 @@ await test('a counter that cannot be written refuses rather than opening the doo
   assert.equal(h.lookups.length, 0);
 });
 
-await test('answers with only the five PUB-04 fields and never the national ID', async () => {
+await test('answers with only the four PUB-04 fields and never the national ID', async () => {
   const h = harness();
   const res = await h.handle(post({ national_id: ID }));
   assert.equal(res.status, 200);
@@ -146,10 +146,13 @@ await test('answers with only the five PUB-04 fields and never the national ID',
   assert.deepEqual(Object.keys(parsed.rows[0]).sort(), [
     'certificate_number',
     'course_name',
-    'document_url',
     'issued_at',
     'student_name',
   ]);
+  // The database row still carries document_url in this fixture: it must not
+  // reach the response, on either path.
+  assert.equal(text.includes('document_url'), false);
+  assert.equal(text.includes('drive.example.test'), false);
 });
 
 await test('passes the HMAC, never the plaintext, to the database call', async () => {
