@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { useLocale } from '../../i18n/locale';
-import { IconAlertTriangle, IconAcademicBadge, IconWhatsApp } from '../student/icons';
+import { IconAlertTriangle, IconAcademicBadge } from '../student/icons';
 import { CONTACT_LABELS, whatsappUrlFor } from '../../lib/contactChannels';
 import {
   lookupCertificates,
@@ -153,6 +153,14 @@ export function CertificateLookupPage() {
 
       <section className="section">
         <div className="wrap certificate-lookup">
+          {/* What the page is for, before either state asks for a number. A
+              statement of purpose, not a claim that a check has passed: it
+              must not repeat or contradict the unavailable card below it. */}
+          <p className="certificate-card-note" style={{ margin: 0 }}>
+            {isAr
+              ? 'الصفحة دي للتحقق من صدور الشهادة فقط، مش لعرض ملفها أو تنزيله.'
+              : 'This page is only for checking that a certificate was issued. It does not show or download the certificate file.'}
+          </p>
           {!serviceConnected || degraded ? (
             <div className="panel-form">
               <h2>{isAr ? 'التحقق الإلكتروني مش متاح دلوقتي.' : 'Online verification is not available right now.'}</h2>
@@ -168,7 +176,7 @@ export function CertificateLookupPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <IconWhatsApp width={16} height={16} /> {CONTACT_LABELS.whatsapp[locale]}
+                  {CONTACT_LABELS.whatsapp[locale]}
                 </a>
               </p>
             </div>

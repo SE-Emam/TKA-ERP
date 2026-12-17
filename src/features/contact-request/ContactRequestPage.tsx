@@ -13,7 +13,6 @@ import {
 import { readContactRequestGate, type ContactRequestGate } from '../../lib/contactRequestGate';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase/client';
 import { CONTACT_LABELS, FACEBOOK_URL, whatsappUrlFor } from '../../lib/contactChannels';
-import { IconFacebook, IconWhatsApp } from '../student/icons';
 import '../../pages/contact-request.css';
 
 interface LiveCourseOption {
@@ -198,8 +197,8 @@ export function ContactRequestPage() {
 
   const heroCopy = open
     ? ar
-      ? 'لو الأكاديمية قدرت تتابع معاك، هتتواصل على الرقم اللي هتسيبه.'
-      : 'If the academy can follow up, it will contact you on the number you leave.'
+      ? 'الطلب ده مش التسجيل النهائي. لو الأكاديمية قدرت تتابع معاك، هتتواصل على الرقم اللي هتسيبه.'
+      : 'This request is not the final registration. If the academy can follow up, it will contact you on the number you leave.'
     : gate === 'closed'
       ? ar
         ? 'الصفحة دي بتستقبل طلبات مكالمة، وهي مش مفتوحة دلوقتي.'
@@ -265,7 +264,9 @@ export function ContactRequestPage() {
           </p>
 
           {/* Owner directive 2026-12-16: the two contact channels are on this
-              page too, not only in the header and footer. */}
+              page too, not only in the header and footer. Owner directive
+              2026-12-17: the brand icons live in the footer only, so these two
+              are text links. */}
           <div className="hero-actions">
             <a
               className="inline-link"
@@ -274,7 +275,7 @@ export function ContactRequestPage() {
               rel="noopener noreferrer"
               style={{ marginTop: 0 }}
             >
-              <IconWhatsApp width={16} height={16} /> {CONTACT_LABELS.whatsapp[locale]}{' '}
+              {CONTACT_LABELS.whatsapp[locale]}{' '}
               <span aria-hidden="true">→</span>
             </a>
             <a
@@ -284,7 +285,7 @@ export function ContactRequestPage() {
               rel="noopener noreferrer"
               style={{ marginTop: 0 }}
             >
-              <IconFacebook width={16} height={16} /> {CONTACT_LABELS.facebook[locale]}{' '}
+              {CONTACT_LABELS.facebook[locale]}{' '}
               <span aria-hidden="true">→</span>
             </a>
           </div>
