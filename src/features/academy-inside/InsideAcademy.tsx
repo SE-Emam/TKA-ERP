@@ -39,6 +39,13 @@ export interface PhotoCategory {
   title: { ar: string; en: string };
   intro: { ar: string; en: string };
   photos: PhotoItem[];
+  /**
+   * Set on a set that mixes portrait and landscape files. Every photo in the
+   * set then gets the same 4:3 frame, so a tall photo cannot push its row out
+   * of line with the rest. Sets whose photos share one ratio keep the natural
+   * height they had.
+   */
+  uniformFrame?: boolean;
 }
 
 export interface Testimonial {
@@ -113,6 +120,8 @@ export const PHOTO_CATEGORIES: PhotoCategory[] = [
   },
   {
     id: 'tomorrows-leaders',
+    // one portrait (leaders-1) among landscape photographs: frame them all
+    uniformFrame: true,
     title: {
       ar: 'مبادرة قادة الغد — المشاركة المجتمعية',
       en: "Tomorrow\u2019s Leaders \u2014 community participation",
@@ -207,7 +216,18 @@ function PhotoGrid({ category }: { category: PhotoCategory }) {
             alt={photo.alt[locale]}
             loading="lazy"
             decoding="async"
-            style={{ width: '100%', height: 'auto', borderRadius: 12, display: 'block' }}
+            /* Height used to follow each file, so a portrait in the set made
+               the grid step. A uniformFrame set gets one 4:3 box per photo;
+               contain keeps the whole image visible, and the page-colour mat
+               makes the few that do not fill the box read as deliberate. */
+            style={{
+              width: '100%',
+              display: 'block',
+              borderRadius: 12,
+              ...(category.uniformFrame
+                ? { aspectRatio: '4 / 3', objectFit: 'contain' as const, background: 'var(--paper)' }
+                : null),
+            }}
           />
           {photo.caption && (
             <p style={{ margin: '12px 0 0', color: 'var(--muted)', fontSize: 13 }}>
