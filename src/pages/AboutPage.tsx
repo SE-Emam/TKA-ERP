@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../i18n/locale';
+import { ABOUT_TEAM } from './aboutTeam';
 import aboutHero from '../assets/about-hero.webp';
 import ceoPortrait from '../assets/ceo-portrait.webp';
 import ceoAvatar from '../assets/ceo-avatar.webp';
@@ -295,6 +296,35 @@ export function AboutPage() {
             {isAr ? 'عرض البرامج' : 'View programs'} <span aria-hidden="true">→</span>
           </Link>
         </div>
+      </section>
+
+      {/* 7. MANAGEMENT TEAM CARD
+          Owner instruction 2026-12-18: one card at the bottom of the page titled
+          فريق الإدارة, names and roles only, no photographs for anyone. His own
+          message, portrait and title above are untouched. The roster is data in
+          src/pages/aboutTeam.ts, so a name or a role is replaced with one edit
+          there and nothing in this block changes. */}
+      <section className="section wrap about-team-section" aria-labelledby="about-team-title">
+        <article className="about-team-card">
+          <h2 id="about-team-title" className="about-team-title">
+            {isAr ? 'فريق الإدارة' : 'Management team'}
+          </h2>
+          <ul className="about-team-list">
+            {ABOUT_TEAM.map((member) => (
+              <li className="about-team-item" key={member.id}>
+                {/* The bdi keeps the honorific and the Arabic name one
+                    right-to-left unit, so the order stays correct on the English
+                    page too, while the line still starts where the role does. */}
+                <span className="about-team-name">
+                  <bdi dir="rtl">
+                    {member.honorific} {member.name}
+                  </bdi>
+                </span>
+                <span className="about-team-role">{isAr ? member.roleAr : member.roleEn}</span>
+              </li>
+            ))}
+          </ul>
+        </article>
       </section>
     </div>
   );
