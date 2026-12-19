@@ -227,4 +227,10 @@ revoke all on function public.placement_source_hit(text) from public;
 revoke all on function public.placement_source_hit(text) from anon, authenticated;
 grant execute on function public.placement_source_hit(text) to service_role;
 
+-- The edge function writes as service_role; table privileges are not automatic
+-- for tables created outside the dashboard defaults, so grant them explicitly.
+grant all on table public.placement_attempts, public.placement_answers,
+  public.placement_certificates, public.placement_source_throttle to service_role;
+grant all on sequence public.placement_answers_id_seq to service_role;
+
 commit;
