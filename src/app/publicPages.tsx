@@ -1283,6 +1283,12 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
           <Link className="button button-light" to={href('/admissions?program=tech-english')}>
             {isAr ? 'ابدأ التسجيل' : 'Start registration'} <span aria-hidden="true">→</span>
           </Link>
+          {/* Owner-approved 2026-12-18: the free placement test is the front door
+              to Tech English, so it sits beside registration on the page that
+              already promises an initial assessment. */}
+          <Link className="button button-light" to={href('/placement-test')}>
+            {isAr ? 'اختبار تحديد المستوى (مجاني)' : 'Free placement test'} <span aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
     </div>

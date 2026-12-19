@@ -1,0 +1,604 @@
+/* Placement test feature styles (PlacementTestPage, PlacementCertificatePage).
+   Uses only the shared design tokens from src/styles/tokens.css and the
+   primitives from src/styles/styles.css (.section, .wrap, .button, .panel-form,
+   .page-banner, .eyebrow). Approved breakpoints: ≤700px phone, ≤900px tablet. */
+
+/* --- Intro + form ------------------------------------------------------- */
+.pt-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+  gap: clamp(28px, 5vw, 64px);
+  align-items: start;
+}
+
+/* Heading scale is the site's own, not a new one:
+   - the card title below uses the programme-card title (700 24px, --font-ui),
+   - the section headings beside the form use .form-layout h2's size
+     (clamp(32px, 4vw, 48px)), which is what the site already uses for a heading
+     that sits next to a form,
+   - the hero keeps .page-banner h1 / --h1-size, the same as /programs,
+     /admissions and /certificate. Nothing here is larger than the site. */
+.pt-root .pt-intro h2 {
+  margin: 0 0 18px;
+  font-size: clamp(32px, 4vw, 48px);
+}
+
+.pt-steps {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0 0 0 20px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+[dir='rtl'] .pt-steps {
+  padding: 0 20px 0 0;
+}
+
+.pt-note {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border-inline-start: 3px solid var(--blue);
+  background: var(--mark-bg);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.pt-form h2.pt-form-title {
+  margin: 0 0 4px;
+  font: 700 24px/1.15 var(--font-ui);
+  letter-spacing: -0.025em;
+}
+
+.pt-consent {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.pt-consent input {
+  width: 18px;
+  min-height: 0;
+  margin-top: 3px;
+}
+
+/* --- Readiness modal ---------------------------------------------------- */
+.pt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(25, 24, 24, 0.55);
+}
+
+.pt-modal {
+  width: min(520px, 100%);
+  padding: clamp(22px, 3vw, 32px);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(25, 24, 24, 0.22);
+}
+
+.pt-modal h2 {
+  margin: 0 0 12px;
+  font: 700 24px/1.15 var(--font-ui);
+  letter-spacing: -0.025em;
+}
+
+.pt-modal p {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+.pt-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* --- Running the test --------------------------------------------------- */
+.pt-run-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pt-progress-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pt-clock {
+  margin: 0;
+  color: var(--ink);
+  font: 700 20px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-clock.is-low {
+  color: var(--danger);
+}
+
+.pt-progress {
+  height: 4px;
+  margin: 10px 0 24px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.pt-progress span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  transition: width var(--motion-base) var(--motion-ease);
+}
+
+.pt-card {
+  padding: clamp(20px, 3vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.pt-reading {
+  margin: 0 0 24px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.pt-reading h3 {
+  margin: 0 0 10px;
+  font: 700 17px var(--font-ui);
+  color: var(--ink);
+}
+
+.pt-reading p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.pt-question {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pt-question legend {
+  padding: 0;
+  margin-bottom: 16px;
+  color: var(--ink);
+  font: 700 clamp(17px, 2vw, 20px) var(--font-ui);
+  line-height: 1.7;
+}
+
+.pt-option {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  cursor: pointer;
+  transition: border-color var(--motion-fast) var(--motion-ease), background var(--motion-fast) var(--motion-ease);
+}
+
+.pt-option:hover {
+  border-color: var(--blue);
+}
+
+.pt-option.is-chosen {
+  border-color: var(--blue);
+  background: var(--mark-bg);
+}
+
+.pt-option input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+/* The option text starts next to its radio in either language; the bdi inside
+   keeps an English option reading left to right. */
+.pt-option-text {
+  flex: 1;
+  text-align: start;
+}
+
+.pt-run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.pt-run-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* --- Result ------------------------------------------------------------- */
+.pt-root .pt-result-head h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(32px, 4vw, 48px);
+}
+
+.pt-score {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.pt-score strong {
+  color: var(--ink);
+  font: 700 28px var(--font-ui);
+}
+
+.pt-graphs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin: 28px 0;
+}
+
+.pt-graph {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.pt-graph h3 {
+  margin: 0 0 16px;
+  font: 700 15px var(--font-ui);
+  color: var(--ink);
+}
+
+.pt-ladder {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pt-ladder li {
+  display: grid;
+  grid-template-columns: 60px 1fr 52px;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pt-ladder-band {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pt-ladder-bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.pt-ladder-bar span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  opacity: 0.45;
+}
+
+.pt-ladder li.is-achieved .pt-ladder-bar span {
+  opacity: 1;
+}
+
+.pt-ladder li.is-achieved .pt-ladder-band {
+  color: var(--success);
+}
+
+.pt-ladder-value {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pt-ghost {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.pt-ghost:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.pt-missing {
+  text-align: center;
+}
+
+.pt-missing .button {
+  margin-top: 18px;
+}
+
+/* --- Certificate -------------------------------------------------------- */
+.pt-cert-page {
+  /* Clears the site's fixed header: this page has no banner of its own. */
+  padding: clamp(120px, 14vw, 160px) 16px 64px;
+  background: var(--paper);
+}
+
+.pt-print-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.pt-certificate {
+  width: min(210mm, 100%);
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 46px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 48px rgba(25, 24, 24, 0.08);
+  color: var(--ink);
+  text-align: center;
+}
+
+.pt-cert-head {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.pt-cert-logo {
+  width: 132px;
+  height: auto;
+}
+
+.pt-cert-org {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.pt-cert-title {
+  margin: 34px 0 26px;
+  font: 700 clamp(24px, 3vw, 32px) var(--font-display);
+}
+
+.pt-cert-lead {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.pt-cert-name {
+  margin: 0 0 22px;
+  font: 700 clamp(26px, 3.4vw, 36px) var(--font-ui);
+}
+
+.pt-cert-level {
+  margin: 18px 0 4px;
+  color: var(--blue);
+  font: 800 clamp(40px, 6vw, 64px) var(--font-ui);
+  letter-spacing: 0.04em;
+}
+
+.pt-cert-level-name {
+  margin: 0 0 30px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pt-cert-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 auto 36px;
+  max-width: 520px;
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.pt-cert-meta dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.pt-cert-meta dd {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pt-cert-sign {
+  margin: 0 auto 34px;
+  max-width: 300px;
+}
+
+.pt-cert-sign-line {
+  height: 52px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.pt-cert-sign-img {
+  display: block;
+  max-height: 52px;
+  margin: 0 auto;
+}
+
+.pt-cert-sign-name {
+  margin: 10px 0 2px;
+  font: 700 15px var(--font-ui);
+}
+
+.pt-cert-sign-role {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pt-cert-foot {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.pt-cert-foot p {
+  margin: 0 0 6px;
+}
+
+.pt-cert-verify {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* --- Responsive --------------------------------------------------------- */
+@media (max-width: 900px) {
+  .pt-layout {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .pt-graphs {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .pt-ladder li {
+    grid-template-columns: 52px 1fr 46px;
+    gap: 9px;
+  }
+
+  .pt-certificate {
+    min-height: auto;
+  }
+
+  .pt-cert-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Print: the certificate alone, on one page -------------------------- */
+@media print {
+  .home-top-frame,
+  .site-footer,
+  .home-footer-frame,
+  .skip-link,
+  .pt-print-actions {
+    display: none !important;
+  }
+
+  .pt-cert-page {
+    padding: 0;
+    background: #fff;
+  }
+
+  .pt-certificate {
+    width: auto;
+    min-height: auto;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}
+
+/* --- Staff queue (inside the admin workspace) ---------------------------- */
+.pt-queue .admin-table-toolbar select {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.pt-queue-message {
+  padding: 18px;
+}
+
+.pt-queue-sub {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.pt-queue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pt-queue-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.pt-queue-chip.is-active {
+  border-color: var(--blue);
+  background: var(--mark-bg);
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.pt-queue-chip:disabled {
+  cursor: default;
+}
