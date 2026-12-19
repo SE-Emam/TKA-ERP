@@ -82,6 +82,21 @@ export function CertificateLookupPage() {
         );
         return;
       }
+      if (outcome.kind === 'invalid') {
+        // The number cannot be a certificate number at all: the function
+        // refused to read it. That is the visitor's input, not a broken
+        // service, so it never takes the "unavailable" card.
+        setError(
+          lookupMode === 'national-id'
+            ? isAr
+              ? 'الرقم القومي لازم يكون 14 رقم. راجع الرقم وحاول تاني.'
+              : 'A national ID must be 14 digits. Check the number and try again.'
+            : isAr
+              ? 'الرقم ده مش رقم شهادة صحيح. راجع الرقم زي ما هو مدوّن على الشهادة.'
+              : 'That is not a valid certificate number. Check it as printed on the certificate.',
+        );
+        return;
+      }
       if (outcome.kind === 'not_found') {
         setNotFound(true);
         return;
@@ -91,7 +106,7 @@ export function CertificateLookupPage() {
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       // Never surface a raw database string to the public page. Only a raw
-      // error reaches this classifier; the two known states above are set
+      // error reaches this classifier; the known states above are set
       // before it, so a localized message is never tested against it.
       if (isServiceUnavailable(message)) {
         setDegraded(true);

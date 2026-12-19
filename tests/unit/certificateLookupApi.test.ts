@@ -197,5 +197,36 @@ await test('the service classifier only ever sees a raw error, never localized c
   assert.equal(isServiceUnavailable('public certificate lookup is not enabled'), true);
 });
 
+await test('a number the function cannot read is bad input, not a service outage', async () => {
+  // Live defect, 2026-12-19: the deployed function answers 400 for a value it
+  // cannot read as a certificate number, and every non-429 refusal was mapped to
+  // "unavailable". A visitor typing CERT-2024-001 was told online verification
+  // was down. 400 now has its own state.
+  const serial = fakeFunctions(() => ({
+    data: null,
+    error: { message: 'Edge Function returned a non-2xx status code', context: { status: 400 } },
+  }));
+  assert.deepEqual(await lookupCertificates(serial.client, 'number', 'CERT-2024-001'), { kind: 'invalid' });
+
+  const nationalId = fakeFunctions(() => ({
+    data: null,
+    error: { message: 'Edge Function returned a non-2xx status code', context: { status: 400 } },
+  }));
+  assert.deepEqual(await lookupCertificates(nationalId.client, 'national-id', '12345'), { kind: 'invalid' });
+});
+
+await test('a genuine backend failure still reads as unavailable', async () => {
+  for (const status of [500, 502, 503, 404]) {
+    const { client } = fakeFunctions(() => ({
+      data: null,
+      error: { message: 'Edge Function returned a non-2xx status code', context: { status } },
+    }));
+    assert.deepEqual(await lookupCertificates(client, 'number', '400213'), { kind: 'unavailable' });
+  }
+  // No status at all: the request never reached the function.
+  const network = fakeFunctions(() => ({ data: null, error: { message: 'Failed to send a request to the Edge Function' } }));
+  assert.deepEqual(await lookupCertificates(network.client, 'national-id', '29001011234567'), { kind: 'unavailable' });
+});
+
 console.log(results.join('\n'));
 console.log(`\n${results.length} unit cases PASSED`);

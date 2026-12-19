@@ -7,9 +7,10 @@ import react from '@vitejs/plugin-react';
 // The legacy static site that used to live under web/ was removed on
 // 2026-12-14; its referenced images, fonts and stylesheets moved to
 // src/assets/ and src/styles/ and are imported by the React application. The
-// retired static URLs are still redirected to the React routes by
-// public/_redirects (Cloudflare Pages). Security headers live in
-// public/_headers.
+// retired static URLs are still redirected to the React routes by the
+// "redirects" in vercel.json, which is also where the security headers and the
+// SPA fallback rewrite live: Vercel is the host and reads no other routing
+// file.
 // The design reference under design-preview/ was removed in the same cleanup,
 // so PUBLISH_LEGACY_STATIC_PAGES stays false and its remaining inputs are left
 // for a separate change.

@@ -112,7 +112,7 @@
 | `src/pages/` و`src/app/publicPages.tsx` | شاشات الموقع العامة ومحتواها | تُعدّل من هنا |
 | `src/features/` | مساحات الأدوار (`admin`, `workspaces`, `student`, `certificates`, `auth`, `contact-request`) | كل ميزة في مجلدها، وتنسيقها الإضافي في ملفها |
 | `src/assets/` | الصور والخطوط | لا تُنسخ إلى مكان آخر |
-| `public/` | `robots.txt`, `sitemap.xml`, `_redirects` | إعداد النشر |
+| `public/` | `robots.txt`, `sitemap.xml` | إعداد النشر؛ قواعد التوجيه والرؤوس في `vercel.json` |
 | `17-visual-baseline.sha256` | بصمات 22 ملفًا من `src/` و`index.html` | بوابة عدم التغيير غير المقصود |
 
 ## 7. بوابة الامتثال قبل الدمج
