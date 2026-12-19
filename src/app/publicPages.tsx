@@ -343,6 +343,29 @@ export function AboutPage() {
   );
 }
 
+/**
+ * The one line that tells each programme apart (owner-approved 2026-12-18,
+ * relayed on the academy line: «موافق علي صياغه الرئيسيه والبرامج»; the plan
+ * places this material on /programs).
+ *
+ * The owner's wording, verbatim, in both locales. A programme without an
+ * approved line shows nothing extra: no line is invented for it.
+ */
+const PROGRAM_DIFFERENTIATOR: Record<string, Record<'ar' | 'en', string>> = {
+  'tech-makers': {
+    ar: 'من أول لعبة بـScratch لحد موقع ووكلاء ذكاء اصطناعي — سلم كامل بيتبني خطوة خطوة.',
+    en: 'From a first game in Scratch to a website and AI agents — a full ladder built step by step.',
+  },
+  'techno-math': {
+    ar: 'رياضيات بتتفهم بالتطبيق والتفكير، مش بالحفظ.',
+    en: 'Math understood through application and thinking, not memorization.',
+  },
+  'tech-english': {
+    ar: 'إنجليزي بيتعلم بالممارسة والاستخدام، مش بالقواعد بس.',
+    en: 'English learned through practice and use, not grammar alone.',
+  },
+};
+
 export function ProgramsPage() {
   const { locale, href } = useLocale();
 
@@ -371,6 +394,11 @@ export function ProgramsPage() {
                 {program.mark}
               </div>
               <h2>{program.title[locale]}</h2>
+              {PROGRAM_DIFFERENTIATOR[program.id] && (
+                <p style={{ color: 'var(--ink)', fontWeight: 600 }}>
+                  {PROGRAM_DIFFERENTIATOR[program.id][locale]}
+                </p>
+              )}
               <p>{program.summary[locale]}</p>
               <Link className="inline-link" to={href(`/${program.id}`)}>
                 {locale === 'ar' ? 'استكشف هذا البرنامج' : 'Explore this program'} <span aria-hidden="true">→</span>
@@ -1424,6 +1452,69 @@ const ACADEMY_FACTS: Record<'ar' | 'en', string[]> = {
     'Continuous evaluation reports for the guardian',
   ],
 };
+
+/**
+ * Follow-up and evaluation, and the parents' questions (owner-approved
+ * 2026-12-18, relayed on the academy line: «موافق علي صياغه الرئيسيه والبرامج»).
+ *
+ * The owner's wording is reproduced verbatim in both locales: nothing added,
+ * nothing reworded, no claim beyond it. The two section headings repeat the
+ * owner's own labels for these two blocks. Markup uses the site's existing
+ * classes only, so no new component enters the design system.
+ */
+const HOME_FOLLOW_UP: Record<'ar' | 'en', string> = {
+  ar:
+    'في TKA-Egypt إحنا آخر حاجة بنفكر فيها الشهادة. الطالب بيتنقل من مستوى لمستوى لما يستوعب فعلًا ويعدّي التقييم ومشروع التخرج، والمستوى ممكن يمتد عن مدته لحد ما ده يتحقق. المتابعة مستمرة: التزام وحضور، مهام، اختبار، ومشروع — ولن يحصل طالب على شهادة دون إتمام الاختبارات والتقييمات المطلوبة.',
+  en:
+    'At TKA-Egypt, the certificate is the last thing we think about. A student moves from one level to the next only when they have truly absorbed the material and passed the evaluation and the graduation project, and a level may run longer than its set duration until that happens. Follow-up is continuous: commitment and attendance, assignments, a test, and a project — and no student receives a certificate without completing the required tests and evaluations.',
+};
+
+const HOME_FAQ: Record<'ar' | 'en', { q: string; a: string }[]> = {
+  ar: [
+    { q: 'ابني يبدأ من أي مستوى؟', a: 'بتقييم مبدئي يحدد مستواه، وبعدها يكمل السلم كامل: Scratch وCanva، ثم App Inventor والذكاء الاصطناعي، ثم Python، ثم الويب ووكلاء الذكاء الاصطناعي وأمن المعلومات.' },
+    { q: 'مدة المستوى؟', a: '3 شهور، ساعتين أسبوعيًا، قابلة للامتداد لحد الاستيعاب واجتياز التقييم والمشروع.' },
+    { q: 'الدراسة أونلاين؟', a: 'أيوه، في مصر والسعودية والأردن والكويت.' },
+    { q: 'الشهادة إمتى؟', a: 'بعد إتمام الاختبارات والتقييمات والمشروع، مش بمجرد الحضور.' },
+    { q: 'أبدأ إزاي؟', a: 'كلمنا واتساب وهنرتب التقييم المبدئي وكل التفاصيل.' },
+  ],
+  en: [
+    { q: 'Which level does my child start at?', a: 'An initial assessment determines their level, then they continue through the full ladder: Scratch and Canva, then App Inventor and AI, then Python, then the web, AI agents, and information security.' },
+    { q: 'How long is a level?', a: '3 months, two hours a week, extendable until the material is absorbed and the evaluation and project are passed.' },
+    { q: 'Is it online?', a: 'Yes, in Egypt, Saudi Arabia, Jordan, and Kuwait.' },
+    { q: 'When is the certificate issued?', a: 'After completing the tests, evaluations, and project — not for attendance alone.' },
+    { q: 'How do I start?', a: 'Message us on WhatsApp and we will arrange the initial assessment and all the details.' },
+  ],
+};
+
+export function FollowUpEvaluationSection({ locale }: { locale: 'ar' | 'en' }) {
+  const isAr = locale === 'ar';
+  return (
+    <section className="section wrap" id="follow-up">
+      <h2>{isAr ? 'المتابعة والتقييم.' : 'Follow-up and evaluation.'}</h2>
+      <p className="intro-copy">{HOME_FOLLOW_UP[locale]}</p>
+    </section>
+  );
+}
+
+export function HomeFaqSection({ locale }: { locale: 'ar' | 'en' }) {
+  const isAr = locale === 'ar';
+  return (
+    <section className="section wrap" id="faq">
+      <h2>{isAr ? 'الأسئلة الشائعة.' : 'Frequently asked questions.'}</h2>
+      <div
+        className="about-values"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}
+      >
+        {HOME_FAQ[locale].map((item) => (
+          <article key={item.q}>
+            <h3>{item.q}</h3>
+            <p>{item.a}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function AcademyFactsBand({ locale }: { locale: 'ar' | 'en' }) {
   const isAr = locale === 'ar';
