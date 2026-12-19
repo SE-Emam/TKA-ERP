@@ -831,8 +831,8 @@
   display: grid;
   gap: 4px;
   align-content: start;
-  /* The Arabic name stays a right-to-left unit on both locales; this keeps the
-     line aligned with the role underneath it instead of jumping to the edge. */
+  /* Names render in the page's own language, so this only keeps each name
+     aligned with the role underneath it instead of jumping to the edge. */
   text-align: start;
 }
 

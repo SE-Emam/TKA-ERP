@@ -312,13 +312,21 @@ export function AboutPage() {
           <ul className="about-team-list">
             {ABOUT_TEAM.map((member) => (
               <li className="about-team-item" key={member.id}>
-                {/* The bdi keeps the honorific and the Arabic name one
-                    right-to-left unit, so the order stays correct on the English
-                    page too, while the line still starts where the role does. */}
+                {/* Each page reads in its own language: the Arabic page shows the
+                    Arabic name and honorific, the English page the English ones.
+                    The bdi keeps the Arabic pair one right-to-left unit inside
+                    the Arabic page; nothing is forced on the English side, so
+                    the page's own left-to-right flow lays it out. */}
                 <span className="about-team-name">
-                  <bdi dir="rtl">
-                    {member.honorific} {member.name}
-                  </bdi>
+                  {isAr ? (
+                    <bdi dir="rtl">
+                      {member.honorificAr} {member.nameAr}
+                    </bdi>
+                  ) : (
+                    <>
+                      {member.honorificEn} {member.nameEn}
+                    </>
+                  )}
                 </span>
                 <span className="about-team-role">{isAr ? member.roleAr : member.roleEn}</span>
               </li>

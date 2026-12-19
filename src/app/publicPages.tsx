@@ -1280,15 +1280,20 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
         <div className="wrap callout-inner">
           <h2>{isAr ? 'جاهز لتبدأ رحلة Tech English Journey؟' : 'Ready to start the Tech English Journey?'}</h2>
           <p>{isAr ? 'ابدأ بتسجيلك وسنحدد مستواك اللغوي من خلال تقييم مبدئي.' : 'Start your registration and we will determine your language level through an initial assessment.'}</p>
-          <Link className="button button-light" to={href('/admissions?program=tech-english')}>
-            {isAr ? 'ابدأ التسجيل' : 'Start registration'} <span aria-hidden="true">→</span>
-          </Link>
-          {/* Owner-approved 2026-12-18: the free placement test is the front door
-              to Tech English, so it sits beside registration on the page that
-              already promises an initial assessment. */}
-          <Link className="button button-light" to={href('/placement-test')}>
-            {isAr ? 'اختبار تحديد المستوى (مجاني)' : 'Free placement test'} <span aria-hidden="true">→</span>
-          </Link>
+          {/* Owner instruction 2026-12-19: the two entry points sit side by side
+              as one horizontal group, and only drop to a vertical stack when the
+              viewport truly cannot hold both labels without squeezing them. */}
+          <div className="callout-actions">
+            <Link className="button button-light" to={href('/admissions?program=tech-english')}>
+              {isAr ? 'ابدأ التسجيل' : 'Start registration'} <span aria-hidden="true">→</span>
+            </Link>
+            {/* Owner-approved 2026-12-18: the free placement test is the front door
+                to Tech English, so it sits beside registration on the page that
+                already promises an initial assessment. */}
+            <Link className="button button-light" to={href('/placement-test')}>
+              {isAr ? 'اختبار تحديد المستوى (مجاني)' : 'Free placement test'} <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         </div>
       </section>
     </div>
