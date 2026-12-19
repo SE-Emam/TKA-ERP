@@ -91,11 +91,10 @@ const PRICE_PATTERNS = [
 const HONEST_CERT_MESSAGE = 'Certificate verification is not enabled yet.';
 const LOCAL_SUPABASE = /127\.0\.0\.1:5432[0-9]/;
 
-// Vercel writes a catch-all source as "/(.*)" and a subtree as "/assets/(.*)".
-// The Cloudflare/Netlify _headers file writes the same rules as "/*" and
-// "/assets/*". They mean the same thing, so compare on one normal form. Without
-// this, a pattern change makes the comparison match nothing, and a check that
-// compares against nothing passes.
+// Vercel writes a catch-all source as "/(.*)" and a subtree as "/assets/(.*)";
+// a plain "/*" means the same thing. Compare on one normal form, so a pattern
+// written either way still matches and a check cannot pass by comparing against
+// nothing.
 function normaliseSource(source) {
   return String(source)
     .replace(/\/\(\.\*\)/g, '/*')
@@ -136,51 +135,13 @@ async function staticChecks() {
     return;
   }
 
-  // Every header rule in public/_headers must exist in vercel.json with the same
-  // value. Vercel does not read _headers; a header that only lives there is not
-  // served.
-  let headersText = '';
-  try {
-    headersText = await readFile(path.join('public', '_headers'), 'utf8');
-  } catch {
-    fail(scope, 'public/_headers exists');
-  }
-  if (headersText) {
-    const declared = new Map();
-    for (const rule of vercel.headers ?? []) {
-      declared.set(normaliseSource(rule.source), Object.fromEntries((rule.headers ?? []).map((h) => [h.key, h.value])));
-    }
-    if (!declared.has('/*')) {
-      fail(scope, 'vercel.json has a catch-all header rule', 'no /* or /(.*) rule, so every header check would compare against nothing');
-    } else {
-      pass(scope, 'vercel.json has a catch-all header rule');
-    }
-    let source = null;
-    let mismatches = 0;
-    let compared = 0;
-    for (const raw of headersText.split('\n')) {
-      if (!raw.trim() || raw.trimStart().startsWith('#')) continue;
-      if (!raw.startsWith(' ') && !raw.startsWith('\t')) {
-        source = normaliseSource(raw.trim());
-        if (!declared.has(source)) {
-          mismatches += 1;
-          console.log(`     vercel.json has no header rule for ${source}`);
-        }
-        continue;
-      }
-      const index = raw.indexOf(':');
-      if (index === -1) continue;
-      const key = raw.slice(0, index).trim();
-      const value = raw.slice(index + 1).trim();
-      compared += 1;
-      const served = declared.get(source)?.[key];
-      if (served !== value) {
-        mismatches += 1;
-        console.log(`     ${source} ${key} differs from vercel.json`);
-      }
-    }
-    if (mismatches === 0) pass(scope, 'public/_headers repeated in vercel.json', `${compared} header values match`);
-    else fail(scope, 'public/_headers repeated in vercel.json', `${mismatches} differences`);
+  // Headers are declared in vercel.json, and only there: Vercel never read
+  // public/_headers or public/_redirects, and both were removed on 2026-12-19.
+  // A catch-all rule is what makes every route carry the security headers.
+  if (!catchAllRule(vercel)) {
+    fail(scope, 'vercel.json has a catch-all header rule', 'no /* or /(.*) rule, so no security header would be served on every path');
+  } else {
+    pass(scope, 'vercel.json has a catch-all header rule');
   }
 
   // The SPA fallback and the legacy redirects must be declared for Vercel.

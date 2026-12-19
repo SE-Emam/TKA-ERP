@@ -34,6 +34,7 @@ export type LookupMode = 'number' | 'national-id';
 export type LookupOutcome =
   | { kind: 'results'; rows: CertificateRow[] }
   | { kind: 'not_found' }
+  | { kind: 'invalid' }
   | { kind: 'throttled' }
   | { kind: 'unavailable' };
 
@@ -90,6 +91,28 @@ export function isThrottleRefusal(message: string): boolean {
   return /too many verification attempts/i.test(message);
 }
 
+/**
+ * Which state a refused invoke belongs to.
+ *
+ * The function answers 400 only when it cannot read the posted value as a
+ * certificate number at all: a serial that is not 4-10 digits plus an optional
+ * MK suffix, or a national ID that is not 14 digits. That is a bad input, not a
+ * broken service, and reporting it as "unavailable" tells a verifying party the
+ * academy's check is down when their own number was mistyped. 429 is the
+ * per-source limit. Everything else - a 5xx, a missing function, a network
+ * failure with no status - is the service unable to answer, which is the only
+ * state the page may call unavailable.
+ */
+export function lookupFailureOutcome(error: {
+  message: string;
+  context?: { status?: number };
+}): LookupOutcome {
+  const status = error.context?.status;
+  if (status === 429 || isThrottleRefusal(error.message)) return { kind: 'throttled' };
+  if (status === 400) return { kind: 'invalid' };
+  return { kind: 'unavailable' };
+}
+
 export function isServiceUnavailable(message: string): boolean {
   // "not connected" is the page's own message for a build with no Supabase
   // environment. Without it the visitor is told to "try again shortly" for a
@@ -121,12 +144,7 @@ export async function lookupCertificates(
     const outcome = await client.functions.invoke('certificate-lookup', {
       body: { national_id: value },
     });
-    if (outcome.error) {
-      if (outcome.error.context?.status === 429 || isThrottleRefusal(outcome.error.message)) {
-        return { kind: 'throttled' };
-      }
-      return { kind: 'unavailable' };
-    }
+    if (outcome.error) return lookupFailureOutcome(outcome.error);
     const rows = rowsFromPayload(outcome.data);
     return rows.length > 0 ? { kind: 'results', rows: sortNewestFirst(rows) } : { kind: 'not_found' };
   }
@@ -138,12 +156,7 @@ export async function lookupCertificates(
   const outcome = await client.functions.invoke('certificate-lookup', {
     body: { certificate_number: value },
   });
-  if (outcome.error) {
-    if (outcome.error.context?.status === 429 || isThrottleRefusal(outcome.error.message)) {
-      return { kind: 'throttled' };
-    }
-    return { kind: 'unavailable' };
-  }
+  if (outcome.error) return lookupFailureOutcome(outcome.error);
 
   const rows = rowsFromPayload(outcome.data);
   return rows.length > 0 ? { kind: 'results', rows: sortNewestFirst(rows) } : { kind: 'not_found' };

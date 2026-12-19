@@ -3,9 +3,10 @@
 Written 2026-12-16 for the live site at `tka-egypt.com` (Vercel). Two things live
 here: the response headers the site sends, and the rule that no server-side
 secret ever reaches a browser. Both are enforced by files in this repository, not
-by memory: the headers are in `vercel.json` and `public/_headers`, and the bundle
-rule is a build check in `scripts/verify-build-output.py` that CI runs through
-`npm run verify:build`.
+by memory: the headers are in `vercel.json`, the only place they are declared
+(`public/_headers` was removed on 2026-12-19 because Vercel never read it), and
+the bundle rule is a build check in `scripts/verify-build-output.py` that CI runs
+through `npm run verify:build`.
 
 ## Headers
 

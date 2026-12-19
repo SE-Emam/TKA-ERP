@@ -38,7 +38,7 @@ def require(condition: bool, message: str) -> None:
 # 1. The React shell and the files served to visitors.
 require((DIST / "index.html").is_file(), "missing dist/index.html (React shell)")
 for asset in ("favicon.ico", "favicon.svg", "apple-touch-icon.png", "og-image.png",
-              "robots.txt", "sitemap.xml", "_redirects"):
+              "robots.txt", "sitemap.xml"):
     require((DIST / asset).is_file(), f"missing dist/{asset}")
 
 # 2. The legacy duplicate pages must not be published: the React application
@@ -67,44 +67,34 @@ robots = (DIST / "robots.txt").read_text(encoding="utf-8") if (DIST / "robots.tx
 require("Sitemap: https://tka-egypt.com/sitemap.xml" in robots, "robots.txt does not point at the sitemap")
 require("Disallow: /" not in robots, "robots.txt blocks the whole site")
 
-# 5. The redirect rules must cover the legacy static URLs.
-redirects = (DIST / "_redirects").read_text(encoding="utf-8") if (DIST / "_redirects").is_file() else ""
-for legacy in ("/web/index.html", "/web/tech-makers.html", "/web/ar/index.html",
-               "/web/ar/tech-makers.html", "/web/admissions.html", "/web/ar/privacy.html"):
-    require(legacy in redirects, f"_redirects does not cover {legacy}")
-require("/*" in redirects and "/index.html" in redirects, "_redirects has no React application fallback")
-
-# 5b. Vercel does not read _headers or _redirects, so the same rules must exist
-#     in vercel.json. Keep the two in step: a header or a redirect that only
-#     reaches the Netlify/Cloudflare file does not reach the current host.
-headers_file = Path("public/_headers")
+# 5. Routing and headers are declared in vercel.json, and only there. Vercel is
+#    the host; it never read public/_headers or public/_redirects, and both files
+#    were removed on 2026-12-19 instead of staying in the tree as rules that do
+#    not apply. The checks therefore run against vercel.json itself, and they run
+#    whether or not any other routing file exists (before this change they were
+#    nested under "if _headers exists", so losing that file would have silently
+#    dropped them too).
 vercel_file = Path("vercel.json")
-require(vercel_file.is_file(), "missing vercel.json (the host does not read _headers or _redirects)")
-if vercel_file.is_file() and headers_file.is_file():
+require(vercel_file.is_file(), "missing vercel.json: the host reads no other routing file")
+if vercel_file.is_file():
     vercel = json.loads(vercel_file.read_text(encoding="utf-8"))
-    vercel_rules = {rule["source"]: {h["key"]: h["value"] for h in rule.get("headers", [])}
-                    for rule in vercel.get("headers", [])}
-    source = None
-    for raw in headers_file.read_text(encoding="utf-8").splitlines():
-        if not raw.strip() or raw.lstrip().startswith("#"):
-            continue
-        if not raw.startswith((" ", "\t")):
-            source = raw.strip()
-            # Vercel source patterns use (.*) where _headers uses *.
-            source = source.replace("/*", "/(.*)")
-            require(source in vercel_rules, f"vercel.json has no header rule for {source}")
-            continue
-        key, _, value = raw.strip().partition(":")
-        key, value = key.strip(), value.strip()
-        require(vercel_rules.get(source, {}).get(key) == value,
-                f"vercel.json does not repeat {key} for {source} exactly as _headers has it")
+
     vercel_redirects = {rule["source"] for rule in vercel.get("redirects", [])}
     for legacy in ("/web/index.html", "/web/tech-makers.html", "/web/ar/index.html",
-                   "/web/admissions.html", "/web/ar/privacy.html"):
+                   "/web/ar/privacy.html", "/web/admissions.html"):
         require(legacy in vercel_redirects, f"vercel.json does not redirect {legacy}")
-    require(any(r.get("source") in ("/*", "/(.*)") and r.get("destination") == "/index.html"
-                for r in vercel.get("rewrites", [])),
+
+    require(any(rule.get("source") in ("/*", "/(.*)") and rule.get("destination") == "/index.html"
+                for rule in vercel.get("rewrites", [])),
             "vercel.json has no React application fallback rewrite")
+
+    catch_all = next((rule for rule in vercel.get("headers", [])
+                      if rule.get("source") in ("/*", "/(.*)")), None)
+    require(catch_all is not None, "vercel.json sends no catch-all header rule")
+    served_headers = {header["key"].lower() for header in (catch_all or {}).get("headers", [])}
+    for header in ("content-security-policy", "referrer-policy", "x-content-type-options",
+                   "x-frame-options", "strict-transport-security"):
+        require(header in served_headers, f"vercel.json sends no {header} on every path")
 
 # 6. No built page may point at the oversized PNG assets.
 heavy = {"hero-tka.png", "about-hero.png", "logo-blue-header.png", "logo-white-header.png"}
