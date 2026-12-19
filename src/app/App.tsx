@@ -26,6 +26,14 @@ const RoleWorkspace = lazy(() =>
 const CertificateLookupPage = lazy(() =>
   import('../features/certificates/CertificateLookupPage').then((m) => ({ default: m.CertificateLookupPage })),
 );
+const PlacementTestPage = lazy(() =>
+  import('../features/placement-test/PlacementTestPage').then((m) => ({ default: m.PlacementTestPage })),
+);
+const PlacementCertificatePage = lazy(() =>
+  import('../features/placement-test/PlacementCertificatePage').then((m) => ({
+    default: m.PlacementCertificatePage,
+  })),
+);
 
 import '../i18n/language-switcher.css';
 import '../styles/header-responsive.css';
@@ -314,6 +322,11 @@ function AppShell() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/certificate" element={<CertificateLookupPage />} />
+          {/* Free English placement test: public, no account. The certificate
+              page is the same record read by its code, so a printed certificate
+              can be checked without a session. */}
+          <Route path="/placement-test" element={<PlacementTestPage />} />
+          <Route path="/placement-test/certificate/:code" element={<PlacementCertificatePage />} />
           {/* WP-5: /dashboard is a canonical alias — redirects to the visitor's role workspace or /login. */}
           <Route path="/dashboard" element={<DashboardRedirect />} />
           {publicRoutes.filter((r) => r.path !== '/login' && r.path !== '/certificate').map((route) => (

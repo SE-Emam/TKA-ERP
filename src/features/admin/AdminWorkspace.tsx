@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { CertificateIssuePage } from '../certificates/CertificateIssuePage';
 import { AdmissionsActionManager } from '../admissions/AdmissionsActionManager';
 import { ContactRequestsQueue } from '../admissions/ContactRequestsQueue';
+import { PlacementResultsQueue } from '../placement-test/PlacementResultsQueue';
 import { FinanceOperationsManager } from '../finance/FinanceOperationsManager';
 import { supabase } from '../../lib/supabase/client';
 import { useModalTrap } from '../../hooks/useModalTrap';
@@ -19,6 +20,7 @@ type AdminPage =
   | 'students'
   | 'admissions'
   | 'contact-requests'
+  | 'placement'
   | 'courses'
   | 'groups'
   | 'finance'
@@ -33,6 +35,7 @@ const pages: { id: AdminPage; path: string; label: string; title: string; descri
   { id: 'students', path: '/admin/students', label: 'الطلاب', title: 'إدارة الطلاب والتسجيلات', description: 'سجل تسجيلات الطلاب وحالة المقررات.' },
   { id: 'admissions', path: '/admin/admissions', label: 'القبول', title: 'طلبات القبول', description: 'مراجعة واعتماد طلبات التسجيل المقدمة.' },
   { id: 'contact-requests', path: '/admin/contact-requests', label: 'طلبات المكالمات', title: 'طلبات المكالمات', description: 'طلبات التواصل الأولية الواردة من صفحة طلب المكالمة.' },
+  { id: 'placement', path: '/admin/placement', label: 'نتائج تحديد المستوى', title: 'نتائج تحديد المستوى', description: 'نتائج اختبار تحديد المستوى الإنجليزي والطلبات الواردة منه.' },
   { id: 'courses', path: '/admin/courses', label: 'البرامج والدورات', title: 'البرامج والدورات', description: 'كتالوج البرامج والمسارات التعليمية المعتمدة.' },
   { id: 'groups', path: '/admin/groups', label: 'المجموعات', title: 'المجموعات والتسكين', description: 'متابعة مجموعات الكورسات وقرارات التسكين والجدولة.' },
   { id: 'finance', path: '/admin/finance', label: 'المالية', title: 'الاشتراكات والاستحقاقات', description: 'إدارة مالية للمخولين فقط وفق نطاق موثوق.' },
@@ -2479,6 +2482,8 @@ export function AdminWorkspace() {
         return <AdmissionsPage />;
       case 'contact-requests':
         return <ContactRequestsQueue />;
+      case 'placement':
+        return <PlacementResultsQueue />;
       case 'courses':
         return <CoursesPage />;
       case 'groups':

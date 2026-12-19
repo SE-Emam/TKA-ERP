@@ -25,7 +25,7 @@ TODAY=$(date +%Y-%m-%d)
 # /free-courses) are live and reachable by direct URL but stay out of the
 # sitemap, and they carry a noindex directive at runtime
 # (src/lib/robots.ts). Owner decision 2026-12-17.
-PATHS="/ /about /programs /tech-makers /techno-math /tech-english /admissions /certificate /privacy"
+PATHS="/ /about /programs /tech-makers /techno-math /tech-english /placement-test /admissions /certificate /privacy"
 
 {
   printf '<?xml version="1.0" encoding="UTF-8"?>\n'
