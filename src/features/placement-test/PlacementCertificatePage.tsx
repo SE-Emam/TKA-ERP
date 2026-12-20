@@ -15,7 +15,7 @@ import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import logo from '../../assets/logo-blue-header.webp';
 import {
-  LEVEL_NAMES,
+  CERTIFICATE_LEVEL_NAMES,
   fetchCertificate,
   formatCertificateDate,
   type CertificateRecord,
@@ -97,7 +97,9 @@ export function PlacementCertificatePage() {
   }
 
   const { record } = state;
-  const level = LEVEL_NAMES[record.level];
+  // The certificate keeps the wording it has always printed; the interface
+  // names changed, this document did not.
+  const level = CERTIFICATE_LEVEL_NAMES[record.level];
   const issued = formatCertificateDate(record.issuedAt, locale);
   const expires = formatCertificateDate(record.expiresAt, locale);
 

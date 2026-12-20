@@ -6,6 +6,18 @@
 // question cannot be revisited.
 import { supabase } from '../../lib/supabase/client';
 
+// The form rules live in a pure module so they can be tested without a browser;
+// they are re-exported here because this is where the page and the edge
+// function's contract already look for them.
+export {
+  MAX_AGE,
+  MIN_AGE,
+  ageIsAllowed,
+  emailLooksValid,
+  nameIsTriple,
+  phoneLooksValid,
+} from './placementForm';
+
 export type Band = 'A1' | 'A2' | 'B1' | 'B2';
 export type AchievedBand = Band | 'pre-a1';
 export type Section = 'grammar' | 'vocabulary' | 'reading';
@@ -65,17 +77,14 @@ export type AnswerOutcome =
   | { kind: 'question'; question: Question }
   | { kind: 'result'; result: TestResult; certificateCode: string | null };
 
-export const MIN_AGE = 7;
-export const MAX_AGE = 18;
 export const PASS_MARK_PERCENT = 60;
 
-/** The four levels the Tech English page already publishes. */
-export const LEVEL_NAMES: Record<Band, { ar: string; en: string }> = {
-  A1: { ar: 'المستوى الأول — Tech English Starter', en: 'Level 1 — Tech English Starter' },
-  A2: { ar: 'المستوى الثاني — Tech Explorer', en: 'Level 2 — Tech Explorer' },
-  B1: { ar: 'المستوى الثالث — Future Tech Communicator', en: 'Level 3 — Future Tech Communicator' },
-  B2: { ar: 'المستوى الرابع — Tech Professional', en: 'Level 4 — Tech Professional' },
-};
+/**
+ * The four level names, from the pure module that also holds the wording the
+ * printed certificate keeps (owner decision 2026-12-20: Arabic names on Arabic
+ * pages, English on English pages, certificate unchanged).
+ */
+export { CERTIFICATE_LEVEL_NAMES, LEVEL_NAMES } from './placementLevels';
 
 export const SECTION_NAMES: Record<Section, { ar: string; en: string }> = {
   grammar: { ar: 'القواعد', en: 'Grammar' },
@@ -212,24 +221,6 @@ export async function fetchCertificate(code: string): Promise<ApiResult<Certific
 // Form checks. The server checks the same rules again; this only stops an
 // obvious mistake before the visitor waits for a round trip.
 // ---------------------------------------------------------------------------
-
-export function nameIsTriple(value: string): boolean {
-  const words = value.trim().split(/\s+/).filter(Boolean);
-  return words.length >= 3 && words.every((word) => word.length >= 2);
-}
-
-export function emailLooksValid(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
-}
-
-export function phoneLooksValid(value: string): boolean {
-  const digits = value.replace(/\D/g, '');
-  return digits.length >= 8 && digits.length <= 15;
-}
-
-export function ageIsAllowed(value: number): boolean {
-  return Number.isInteger(value) && value >= MIN_AGE && value <= MAX_AGE;
-}
 
 export function formatCertificateDate(value: string, locale: 'ar' | 'en'): string {
   const date = new Date(value);

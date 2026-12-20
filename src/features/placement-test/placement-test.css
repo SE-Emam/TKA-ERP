@@ -511,9 +511,30 @@
 }
 
 @media (max-width: 700px) {
+  /* The label column was a fixed 52px, but the longest section name
+     ("Technical vocabulary") needs about 75px at this width: the name was cut
+     and the bar ran between its two lines (UX report, finding 3). On a phone the
+     label and its value now share the first row and the bar takes a full-width
+     row of its own, so the name is never squeezed. Same elements, same classes. */
   .pt-ladder li {
-    grid-template-columns: 52px 1fr 46px;
-    gap: 9px;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'label value'
+      'bar bar';
+    gap: 6px 10px;
+    align-items: baseline;
+  }
+
+  .pt-ladder-band {
+    grid-area: label;
+  }
+
+  .pt-ladder-value {
+    grid-area: value;
+  }
+
+  .pt-ladder-bar {
+    grid-area: bar;
   }
 
   .pt-certificate {

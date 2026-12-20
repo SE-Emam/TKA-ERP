@@ -34,6 +34,13 @@ export function CertificateLookupPage() {
    * route to the academy (owner directive 2026-12-16).
    */
   const [degraded, setDegraded] = useState(false);
+  /**
+   * The search field was submitted empty. Before this the lookup returned
+   * silently: no message, no field state, so the button looked broken (UX
+   * report, finding 4). The message belongs to the field, in the language the
+   * page is open in.
+   */
+  const [emptyField, setEmptyField] = useState(false);
   const lastQuery = useRef<string>('');
 
   useEffect(() => {
@@ -46,7 +53,11 @@ export function CertificateLookupPage() {
 
   async function performLookup(query: string, lookupMode: LookupMode) {
     const trimmed = query.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      setEmptyField(true);
+      return;
+    }
+    setEmptyField(false);
     lastQuery.current = trimmed;
     setPrefilledFromLink(false);
     setError(null);
@@ -149,6 +160,7 @@ export function CertificateLookupPage() {
     setError(null);
     setSearched(false);
     setMaskedId('');
+    setEmptyField(false);
   }
 
   const notFoundMessage = isAr ? 'لا توجد شهادة صادرة لهذا الرقم' : 'No certificate has been issued for this number';
@@ -196,7 +208,11 @@ export function CertificateLookupPage() {
               </p>
             </div>
           ) : (
-          <form className="panel-form" onSubmit={onSubmit}>
+          /* noValidate: the browser used to block the submit on the empty
+             required field and say nothing this page could show, which is what
+             made the button look dead (finding 4). The page now answers with its
+             own field message, in the language it is open in. */
+          <form className="panel-form" onSubmit={onSubmit} noValidate>
             <fieldset>
               <legend>{isAr ? 'البحث باستخدام' : 'Search using'}</legend>
               <label className="radio-row">
@@ -226,7 +242,10 @@ export function CertificateLookupPage() {
               <input
                 type="text"
                 value={value}
-                onChange={(event) => setValue(event.target.value)}
+                onChange={(event) => {
+                  setValue(event.target.value);
+                  if (emptyField) setEmptyField(false);
+                }}
                 // A serial is at most 16 characters and a national ID is exactly
                 // 14 digits; the edge function rejects anything else. The limit
                 // here keeps an over-long paste from being sent at all.
@@ -236,7 +255,20 @@ export function CertificateLookupPage() {
                 required
                 autoComplete="off"
                 spellCheck={false}
+                aria-invalid={emptyField || undefined}
+                aria-describedby={emptyField ? 'cert-lookup-empty' : undefined}
               />
+              {emptyField && (
+                <p className="form-message is-error" id="cert-lookup-empty" role="alert">
+                  {mode === 'number'
+                    ? isAr
+                      ? 'اكتب رقم الشهادة أولًا.'
+                      : 'Enter the certificate number first.'
+                    : isAr
+                      ? 'اكتب الرقم القومي أولًا.'
+                      : 'Enter the national ID first.'}
+                </p>
+              )}
             </label>
 
             {error && (
@@ -260,7 +292,10 @@ export function CertificateLookupPage() {
                   : 'The number was filled in from the link. Press "Verify now" to show the certificate.'}
               </p>
             )}
-            <button className="certificate-verify-btn" type="submit" disabled={busy || value.trim() === ''}>
+            {/* Enabled even with an empty field: a disabled button with no
+                explanation is what made the page look broken (finding 4). The
+                submit now answers with the field message instead. */}
+            <button className="certificate-verify-btn" type="submit" disabled={busy}>
               {busy ? (isAr ? 'جارٍ التحقق…' : 'Verifying…') : isAr ? 'تحقق الآن' : 'Verify now'}
             </button>
           </form>

@@ -19,15 +19,13 @@ import {
   MIN_AGE,
   PASS_MARK_PERCENT,
   SECTION_NAMES,
-  ageIsAllowed,
-  emailLooksValid,
-  nameIsTriple,
-  phoneLooksValid,
   startTest,
   submitAnswer,
   type Question,
   type TestResult,
 } from './placementTestApi';
+import { checkPlacementForm, type PlacementFormProblem } from './placementForm';
+import { humanMessage } from '../../lib/humanMessage';
 import './placement-test.css';
 
 type Phase = 'intro' | 'running' | 'result';
@@ -56,7 +54,7 @@ export function PlacementTestPage() {
   const [phase, setPhase] = useState<Phase>('intro');
   const [form, setForm] = useState({ name: '', phone: '', email: '', age: '' });
   const [consent, setConsent] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formProblem, setFormProblem] = useState<PlacementFormProblem | null>(null);
   const [readyOpen, setReadyOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -132,43 +130,24 @@ export function PlacementTestPage() {
     void submit(timedOut);
   };
 
-  function checkForm(): string | null {
-    if (!nameIsTriple(form.name)) {
-      return isAr
-        ? 'اكتب الاسم ثلاثيًا: الاسم واسم الأب واسم الجد.'
-        : 'Write the full name, all three parts.';
-    }
-    if (!phoneLooksValid(form.phone)) {
-      return isAr ? 'رقم الهاتف أو واتساب غير صحيح.' : 'That phone or WhatsApp number does not look right.';
-    }
-    if (!emailLooksValid(form.email)) {
-      return isAr ? 'البريد الإلكتروني غير صحيح.' : 'That email address does not look right.';
-    }
-    const age = Number(form.age);
-    if (!ageIsAllowed(age)) {
-      return isAr
-        ? `الاختبار من ${MIN_AGE} إلى ${MAX_AGE} سنة.`
-        : `The test is for ages ${MIN_AGE} to ${MAX_AGE}.`;
-    }
-    if (!consent) {
-      return isAr
-        ? 'لازم موافقة ولي الأمر على استخدام البيانات للتواصل بشأن النتيجة.'
-        : 'Guardian consent is needed to use the details for contact about the result.';
-    }
-    return null;
-  }
-
   function onFormSubmit(event: FormEvent) {
     event.preventDefault();
-    const problem = checkForm();
-    setFormError(problem);
+    const problem = checkPlacementForm(form, consent, locale, humanMessage);
+    setFormProblem(problem);
     if (!problem) setReadyOpen(true);
   }
 
+  // A message stays under its field until that field is edited, so the person
+  // sees it clear the moment they act on it.
+  function setField(field: 'name' | 'phone' | 'email' | 'age', value: string) {
+    setForm({ ...form, [field]: value });
+    if (formProblem?.field === field) setFormProblem(null);
+  }
+
   async function begin() {
-    const problem = checkForm();
+    const problem = checkPlacementForm(form, consent, locale, humanMessage);
     if (problem) {
-      setFormError(problem);
+      setFormProblem(problem);
       setReadyOpen(false);
       return;
     }
@@ -258,11 +237,18 @@ export function PlacementTestPage() {
                 type="text"
                 name="name"
                 value={form.name}
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                onChange={(event) => setField('name', event.target.value)}
                 autoComplete="name"
                 required
                 maxLength={80}
+                aria-invalid={formProblem?.field === 'name' || undefined}
+                aria-describedby={formProblem?.field === 'name' ? 'pt-name-error' : undefined}
               />
+              {formProblem?.field === 'name' && (
+                <p className="form-message is-error" id="pt-name-error" role="alert">
+                  {formProblem.message}
+                </p>
+              )}
             </label>
 
             <label>
@@ -271,13 +257,20 @@ export function PlacementTestPage() {
                 type="tel"
                 name="phone"
                 value={form.phone}
-                onChange={(event) => setForm({ ...form, phone: event.target.value })}
+                onChange={(event) => setField('phone', event.target.value)}
                 autoComplete="tel"
                 inputMode="tel"
                 placeholder="+20 10 0000 0000"
                 required
                 dir="ltr"
+                aria-invalid={formProblem?.field === 'phone' || undefined}
+                aria-describedby={formProblem?.field === 'phone' ? 'pt-phone-error' : undefined}
               />
+              {formProblem?.field === 'phone' && (
+                <p className="form-message is-error" id="pt-phone-error" role="alert">
+                  {formProblem.message}
+                </p>
+              )}
             </label>
 
             <label>
@@ -286,11 +279,18 @@ export function PlacementTestPage() {
                 type="email"
                 name="email"
                 value={form.email}
-                onChange={(event) => setForm({ ...form, email: event.target.value })}
+                onChange={(event) => setField('email', event.target.value)}
                 autoComplete="email"
                 required
                 dir="ltr"
+                aria-invalid={formProblem?.field === 'email' || undefined}
+                aria-describedby={formProblem?.field === 'email' ? 'pt-email-error' : undefined}
               />
+              {formProblem?.field === 'email' && (
+                <p className="form-message is-error" id="pt-email-error" role="alert">
+                  {formProblem.message}
+                </p>
+              )}
             </label>
 
             <label>
@@ -298,8 +298,10 @@ export function PlacementTestPage() {
               <select
                 name="age"
                 value={form.age}
-                onChange={(event) => setForm({ ...form, age: event.target.value })}
+                onChange={(event) => setField('age', event.target.value)}
                 required
+                aria-invalid={formProblem?.field === 'age' || undefined}
+                aria-describedby={formProblem?.field === 'age' ? 'pt-age-error' : undefined}
               >
                 <option value="">{isAr ? 'اختر العمر' : 'Choose an age'}</option>
                 {Array.from({ length: MAX_AGE - MIN_AGE + 1 }, (_, index) => MIN_AGE + index).map((age) => (
@@ -308,13 +310,23 @@ export function PlacementTestPage() {
                   </option>
                 ))}
               </select>
+              {formProblem?.field === 'age' && (
+                <p className="form-message is-error" id="pt-age-error" role="alert">
+                  {formProblem.message}
+                </p>
+              )}
             </label>
 
             <label className="pt-consent">
               <input
                 type="checkbox"
                 checked={consent}
-                onChange={(event) => setConsent(event.target.checked)}
+                onChange={(event) => {
+                  setConsent(event.target.checked);
+                  if (formProblem?.field === 'consent') setFormProblem(null);
+                }}
+                aria-invalid={formProblem?.field === 'consent' || undefined}
+                aria-describedby={formProblem?.field === 'consent' ? 'pt-consent-error' : undefined}
               />
               <span>
                 {isAr
@@ -323,7 +335,11 @@ export function PlacementTestPage() {
               </span>
             </label>
 
-            {formError && <StatusPanel kind="error" message={formError} />}
+            {formProblem?.field === 'consent' && (
+              <p className="form-message is-error" id="pt-consent-error" role="alert">
+                {formProblem.message}
+              </p>
+            )}
             {notice && <StatusPanel kind="error" message={notice} />}
 
             <button className="button button-blue" type="submit" disabled={busy}>

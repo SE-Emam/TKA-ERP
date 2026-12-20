@@ -4,13 +4,18 @@
  * Every answer below is drawn from copy the site already publishes on that
  * programme's own page: the level structure, the weekly hours, the assessment
  * and progression rule, the tools per level, the final outcomes. Nothing is
- * added: no prices, no promises, no age band that the owner has not confirmed
- * (Tech English therefore has no age question at all).
+ * added: no prices, no promises, no age band that the owner has not confirmed.
+ * Tech English carries the 7 to 18 band the owner confirmed on 2026-12-19, read
+ * from the same two numbers the registration form and the database use.
  *
  * Built only from existing site classes — the section eyebrow, the heading and
  * the .about-values grid the programme pages already use for grouped points —
  * so no new component enters the design system.
  */
+
+// One home for the band: the registration form checks it and the database
+// carries it, so the answer here cannot drift from what the form accepts.
+import { MAX_AGE, MIN_AGE } from '../placement-test/placementForm';
 
 export type FaqEntry = { question: string; answer: string };
 
@@ -142,6 +147,10 @@ const FAQ: Record<string, Record<'ar' | 'en', FaqEntry[]>> = {
   'tech-english': {
     ar: [
       {
+        question: 'البرنامج من كام سنة؟',
+        answer: `من ${MIN_AGE} إلى ${MAX_AGE} سنة.`,
+      },
+      {
         question: 'البرنامج ده لمين؟',
         answer:
           'للطلاب والشباب المهتمين بالتكنولوجيا اللي عايزين يطوّروا إنجليزي تقنية تأهلهم للدراسة والمشروعات وسوق العمل.',
@@ -172,6 +181,10 @@ const FAQ: Record<string, Record<'ar' | 'en', FaqEntry[]>> = {
       },
     ],
     en: [
+      {
+        question: 'What ages does the programme take?',
+        answer: `Ages ${MIN_AGE} to ${MAX_AGE}.`,
+      },
       {
         question: 'Who is the programme for?',
         answer:
