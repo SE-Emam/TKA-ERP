@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import {
+  ALREADY_MESSAGE,
   CLOSED_MESSAGE,
+  OFFLINE_MESSAGE,
+  THROTTLED_MESSAGE,
   UNAVAILABLE_MESSAGE,
+  ageFromIso,
   createAdmissionsSubmitHandler,
   validateApplicant,
 } from '../../supabase/functions/admissions-submit/handler.ts';
@@ -36,11 +40,20 @@ const ok = (label: string) => { pass += 1; console.log('PASS', label); };
 
 function harness(overrides: Partial<Parameters<typeof createAdmissionsSubmitHandler>[0]> = {}) {
   const logged: string[] = [];
-  const submitted: { applicantUserId: string; data: ApplicantData }[] = [];
+  const submitted: {
+    applicantUserId: string | null;
+    data: ApplicantData;
+    choices: { studyMode: string; studyPrivacy: string };
+    duplicateKey: Uint8Array;
+  }[] = [];
   const handle = createAdmissionsSubmitHandler({
     configured: true,
     readGate: async () => 'open' as const,
+    readOfflineOpen: async () => false,
+    readCourseBand: async () => ({ minAge: 8, maxAge: 18 }),
     authenticate: async () => ({ id: 'user-1' }),
+    throttle: async () => 'ok' as const,
+    duplicateKey: async () => new Uint8Array(32).fill(7),
     submit: async (args) => { submitted.push(args); return { admissionId: 'adm-1' }; },
     logCode: (code) => logged.push(code),
     ...overrides,
@@ -75,13 +88,23 @@ const post = (body: unknown, url = 'https://fn.test/admissions-submit') =>
   ok('missing key refuses with the WhatsApp message and writes nothing');
 }
 
-// 3. unauthenticated
+// 3. no account: the form is public (owner decision 2026-12-20)
 {
   const { handle, submitted } = harness({ authenticate: async () => null });
   const res = await handle(post(GOOD));
-  assert.equal(res.status, 401);
-  assert.equal(submitted.length, 0);
-  ok('an anonymous caller cannot submit');
+  assert.equal(res.status, 201);
+  assert.equal(submitted.length, 1);
+  assert.equal(submitted[0].applicantUserId, null, 'a public application carries no account');
+  ok('an anonymous visitor submits without an account and the row carries none');
+}
+
+// 3b. a signed-in visitor is still recorded under their account
+{
+  const { handle, submitted } = harness();
+  const res = await handle(post(GOOD));
+  assert.equal(res.status, 201);
+  assert.equal(submitted[0].applicantUserId, 'user-1');
+  ok('a signed-in visitor is recorded under their own account');
 }
 
 // 4. every field is required
@@ -213,6 +236,129 @@ const post = (body: unknown, url = 'https://fn.test/admissions-submit') =>
   assert.equal(body.message, CLOSED_MESSAGE.en);
   assert.ok(/واتساب|WhatsApp/.test(CLOSED_MESSAGE.ar + CLOSED_MESSAGE.en));
   ok('the closed message points at WhatsApp in both locales');
+}
+
+// 14. offline study is refused while the owner has it closed
+{
+  const { handle, submitted, logged } = harness({ readOfflineOpen: async () => false });
+  const res = await handle(post({ ...GOOD, studyMode: 'offline' }));
+  assert.equal(res.status, 409);
+  const body = await res.json();
+  assert.equal(body.error, 'offline_unavailable');
+  assert.equal(body.message, OFFLINE_MESSAGE.ar);
+  assert.equal(submitted.length, 0);
+  assert.deepEqual(logged, ['offline_closed']);
+  ok('offline is refused server-side while it is closed, whatever the form showed');
+}
+
+// 15. offline goes through once the owner opens it
+{
+  const { handle, submitted } = harness({ readOfflineOpen: async () => true });
+  const res = await handle(post({ ...GOOD, studyMode: 'offline', studyPrivacy: 'private' }));
+  assert.equal(res.status, 201);
+  assert.equal(submitted[0].choices.studyMode, 'offline');
+  assert.equal(submitted[0].choices.studyPrivacy, 'private');
+  ok('offline and private are carried on the application once offline is open');
+}
+
+// 16. an unreadable offline flag counts as closed
+{
+  const { handle, submitted } = harness({ readOfflineOpen: async () => { throw new Error('rpc down'); } });
+  const res = await handle(post({ ...GOOD, studyMode: 'offline' }));
+  assert.equal(res.status, 409);
+  assert.equal(submitted.length, 0);
+  ok('an offline flag that cannot be read refuses the offline application');
+}
+
+// 17. the age band is enforced server-side, not only in the browser
+{
+  const { handle, submitted, logged } = harness({ readCourseBand: async () => ({ minAge: 8, maxAge: 10 }) });
+  const res = await handle(post(GOOD));
+  assert.equal(res.status, 422);
+  const body = await res.json();
+  assert.equal(body.error, 'outside_band');
+  assert.equal(submitted.length, 0);
+  assert.deepEqual(logged, ['outside_band']);
+  ok('an application outside the programme band is refused at the function');
+}
+
+// 18. an unknown course is a refusal, not an unchecked write
+{
+  const { handle, submitted } = harness({ readCourseBand: async () => null });
+  const res = await handle(post(GOOD));
+  assert.equal(res.status, 422);
+  const body = await res.json();
+  assert.ok(body.fields.includes('courseId.unknown'));
+  assert.equal(submitted.length, 0);
+  ok('a course that cannot be read is refused');
+}
+
+// 19. the per-source limit refuses a script and says what to do
+{
+  const { handle, submitted, logged } = harness({ throttle: async () => 'limited' as const });
+  const res = await handle(post(GOOD));
+  assert.equal(res.status, 429);
+  const body = await res.json();
+  assert.equal(body.message, THROTTLED_MESSAGE.ar);
+  assert.equal(submitted.length, 0);
+  assert.deepEqual(logged, ['throttled']);
+  ok('the per-source limit refuses with the WhatsApp sentence and writes nothing');
+}
+
+// 20. an unreadable counter is a refusal, not permission
+{
+  const { handle, submitted, logged } = harness({ throttle: async () => 'unavailable' as const });
+  const res = await handle(post(GOOD));
+  assert.equal(res.status, 429);
+  assert.equal(submitted.length, 0);
+  assert.deepEqual(logged, ['throttle_unavailable']);
+  ok('a counter that cannot be read refuses the submission');
+}
+
+// 21. a second open application from the same family is caught, without naming anyone
+{
+  const { handle, submitted, logged } = harness({
+    submit: async () => {
+      const e = new Error('duplicate key value violates unique constraint "one_open_application_per_duplicate_key"');
+      e.name = 'DuplicateApplication';
+      throw e;
+    },
+  });
+  const res = await handle(post(GOOD));
+  assert.equal(res.status, 409);
+  const body = await res.json();
+  assert.equal(body.error, 'already_received');
+  assert.equal(body.message, ALREADY_MESSAGE.ar);
+  assert.equal(containsPlaintextPii(JSON.stringify(body), expected), false);
+  assert.equal(submitted.length, 0);
+  assert.deepEqual(logged, ['duplicate_application']);
+  ok('a duplicate application is refused with a neutral sentence and no data');
+}
+
+// 22. the duplicate key itself: same family, same key; different family, different key
+{
+  const { computeDuplicateKey, decodeDuplicateKey } = await import(
+    '../../supabase/functions/_shared/applicantKey.ts'
+  );
+  const key = decodeDuplicateKey('a'.repeat(64));
+  const base = { guardianPhone: '+201091616307', dateOfBirth: '2012-05-04', studentName: 'Ahmed Mohamed Hassan' };
+  const one = await computeDuplicateKey(key, base);
+  const sameAgain = await computeDuplicateKey(key, { ...base, studentName: '  ahmed   MOHAMED hassan ' });
+  const otherChild = await computeDuplicateKey(key, { ...base, studentName: 'Mona Mohamed Hassan' });
+  const otherKey = await computeDuplicateKey(decodeDuplicateKey('b'.repeat(64)), base);
+  assert.equal(one.length, 32);
+  assert.deepEqual(Array.from(one), Array.from(sameAgain), 'the same family in another spelling is the same key');
+  assert.notDeepEqual(Array.from(one), Array.from(otherChild), 'a sibling is a different application');
+  assert.notDeepEqual(Array.from(one), Array.from(otherKey), 'the key depends on the secret');
+  ok('the duplicate key is stable for one family, different for a sibling, and useless without the secret');
+}
+
+// 23. the age helper measures whole years the way the form does
+{
+  assert.equal(ageFromIso('2012-05-04', new Date('2026-12-20T00:00:00Z')), 14);
+  assert.equal(ageFromIso('2012-12-31', new Date('2026-12-20T00:00:00Z')), 13);
+  assert.equal(ageFromIso('not-a-date'), null);
+  ok('the age is measured in whole years, and a malformed date is not an age');
 }
 
 console.log(`${pass} admissions-submit cases PASSED`);

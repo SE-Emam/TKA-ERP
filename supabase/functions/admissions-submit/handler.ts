@@ -1,9 +1,15 @@
 // Request handling for admissions-submit, kept free of Deno APIs so the unit
 // tests can drive the real validation and the real failure paths.
 //
-// Every response body is a code, never a value: no applicant field is echoed in
-// an error, a log line or a message. The one Arabic/English sentence a family
-// sees on failure points them at WhatsApp.
+// Since 2026-12-20 the form is public (owner decision D5): a family submits
+// without an account, so the function no longer requires a caller. What replaces
+// the account as a control is the source: one hashed address per request, a
+// per-source limit, and a duplicate key over the guardian phone, the date of
+// birth and the normalised name, so a double tap cannot become two
+// applications.
+//
+// Every response body is a code or a sentence a family can act on, never a
+// value: no applicant field is echoed in an error, a log line or a message.
 
 import {
   APPLICANT_FIELDS,
@@ -14,9 +20,18 @@ import {
 
 export type Locale = 'ar' | 'en';
 
+export type StudyModeValue = 'online' | 'offline';
+export type StudyPrivacyValue = 'group' | 'private';
+
+export interface SubmitChoices {
+  studyMode: StudyModeValue;
+  studyPrivacy: StudyPrivacyValue;
+}
+
 export interface ValidationResult {
   ok: boolean;
   data?: ApplicantData;
+  choices?: SubmitChoices;
   errors: string[];
 }
 
@@ -38,6 +53,19 @@ function text(value: unknown): string {
 
 function digits(value: string): string {
   return value.replace(/[^\d+]/g, '');
+}
+
+/** Whole years between a date of birth and today, measured as the form measures it. */
+export function ageFromIso(iso: string, today: Date = new Date()): number | null {
+  if (!ISO_DATE_PATTERN.test(iso)) return null;
+  const dob = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(dob.getTime())) return null;
+  let age = today.getUTCFullYear() - dob.getUTCFullYear();
+  const beforeBirthday =
+    today.getUTCMonth() < dob.getUTCMonth() ||
+    (today.getUTCMonth() === dob.getUTCMonth() && today.getUTCDate() < dob.getUTCDate());
+  if (beforeBirthday) age -= 1;
+  return age;
 }
 
 /**
@@ -71,9 +99,8 @@ export function validateApplicant(payload: Record<string, unknown>): ValidationR
   if (!dateOfBirth) errors.push('dateOfBirth.required');
   else if (!ISO_DATE_PATTERN.test(dateOfBirth)) errors.push('dateOfBirth.pattern');
   else {
-    const parsed = new Date(`${dateOfBirth}T00:00:00Z`);
-    const age = (Date.now() - parsed.getTime()) / (365.25 * 24 * 3600 * 1000);
-    if (Number.isNaN(parsed.getTime()) || age < 0 || age > 100) errors.push('dateOfBirth.range');
+    const age = ageFromIso(dateOfBirth);
+    if (age === null || age < 0 || age > 100) errors.push('dateOfBirth.range');
   }
 
   const country = read('country');
@@ -102,6 +129,13 @@ export function validateApplicant(payload: Record<string, unknown>): ValidationR
   if (!courseId) errors.push('courseId.required');
   else if (!/^[0-9a-fA-F-]{36}$/.test(courseId)) errors.push('courseId.pattern');
 
+  // The two enrollment choices. Absent means an older client: online and group,
+  // which is what the form's own defaults send.
+  const studyMode = text(payload.studyMode) || 'online';
+  if (studyMode !== 'online' && studyMode !== 'offline') errors.push('studyMode.allowed');
+  const studyPrivacy = text(payload.studyPrivacy) || 'group';
+  if (studyPrivacy !== 'group' && studyPrivacy !== 'private') errors.push('studyPrivacy.allowed');
+
   if (errors.length > 0) return { ok: false, errors };
 
   const data: ApplicantData = {
@@ -128,7 +162,15 @@ export function validateApplicant(payload: Record<string, unknown>): ValidationR
       return { ok: false, errors: [`${field}.required`] };
     }
   }
-  return { ok: true, data, errors: [] };
+  return {
+    ok: true,
+    data,
+    choices: {
+      studyMode: studyMode as StudyModeValue,
+      studyPrivacy: studyPrivacy as StudyPrivacyValue,
+    },
+    errors: [],
+  };
 }
 
 export const UNAVAILABLE_MESSAGE: Record<Locale, string> = {
@@ -141,14 +183,40 @@ export const CLOSED_MESSAGE: Record<Locale, string> = {
   en: 'Registration is closed right now, so no application was recorded. You can contact the academy on WhatsApp and we will tell you when it opens.',
 };
 
+export const OFFLINE_MESSAGE: Record<Locale, string> = {
+  ar: 'التسجيل الأوفلاين مش متاح دلوقتي. تقدر تكمل بنظام الأونلاين، أو تكلمنا على واتساب الأكاديمية ونساعدك.',
+  en: 'Offline registration is not available right now. You can continue with online study, or contact the academy on WhatsApp and we will help.',
+};
+
+export const THROTTLED_MESSAGE: Record<Locale, string> = {
+  ar: 'وصلتنا محاولات كتير من نفس الاتصال في وقت قصير، فمفيش طلب اتسجل. استنى شوية وجرّب تاني، أو كلّمنا على واتساب الأكاديمية ونساعدك.',
+  en: 'Too many attempts arrived from the same connection in a short time, so nothing was recorded. Please wait a little and try again, or contact the academy on WhatsApp and we will help.',
+};
+
+export const ALREADY_MESSAGE: Record<Locale, string> = {
+  ar: 'الطلب ده وصلنا بالفعل وبيتراجع، فمش محتاج ترسله تاني. لو محتاج تعدّل حاجة، كلّمنا على واتساب الأكاديمية.',
+  en: 'This application has already reached us and is being reviewed, so there is no need to send it again. If something needs correcting, message the academy on WhatsApp.',
+};
+
 export interface SubmitDeps {
   configured: boolean;
   /** Reads the database gate. 'unavailable' is treated as closed, never as open. */
   readGate: () => Promise<'open' | 'closed' | 'unavailable'>;
+  /** The second gate: offline study is refused while this is false. */
+  readOfflineOpen: () => Promise<boolean>;
+  /** The selected course's band, or null when the course is unknown. */
+  readCourseBand: (courseId: string) => Promise<{ minAge: number | null; maxAge: number | null } | null>;
+  /** Resolves the caller, or null for a visitor with no account. */
   authenticate: (req: Request) => Promise<{ id: string } | null>;
+  /** Per-source limit. 'unavailable' is treated as limited, never as open. */
+  throttle: (req: Request) => Promise<'ok' | 'limited' | 'unavailable'>;
+  /** HMAC over guardian phone, date of birth and normalised name. */
+  duplicateKey: (data: ApplicantData) => Promise<Uint8Array>;
   submit: (args: {
-    applicantUserId: string;
+    applicantUserId: string | null;
     data: ApplicantData;
+    choices: SubmitChoices;
+    duplicateKey: Uint8Array;
   }) => Promise<{ admissionId: string }>;
   logCode: (code: string) => void;
 }
@@ -176,8 +244,15 @@ export function createAdmissionsSubmitHandler(deps: SubmitDeps) {
       return json({ error: 'unavailable', message: UNAVAILABLE_MESSAGE[locale] }, 503);
     }
 
-    const caller = await deps.authenticate(req);
-    if (!caller) return json({ error: 'unauthorised' }, 401);
+    // The caller is optional since 2026-12-20: the form is public. When there is
+    // one, the application is recorded under their account; when there is not,
+    // the row carries no account and the source limit stands in its place.
+    let caller: { id: string } | null = null;
+    try {
+      caller = await deps.authenticate(req);
+    } catch {
+      caller = null;
+    }
 
     // The gate is its own guard, independent of the key: a closed intake refuses
     // even when everything else is configured, and an unreadable gate refuses
@@ -201,20 +276,75 @@ export function createAdmissionsSubmitHandler(deps: SubmitDeps) {
     }
 
     const validation = validateApplicant(payload);
-    if (!validation.ok || !validation.data) {
+    if (!validation.ok || !validation.data || !validation.choices) {
       return json({ error: 'invalid_fields', fields: validation.errors }, 422);
+    }
+    const { data, choices } = validation;
+
+    // The second gate: offline is refused server-side until the owner opens it,
+    // whatever the form showed. An unreadable flag counts as closed.
+    if (choices.studyMode === 'offline') {
+      let offlineOpen = false;
+      try {
+        offlineOpen = await deps.readOfflineOpen();
+      } catch {
+        offlineOpen = false;
+      }
+      if (!offlineOpen) {
+        deps.logCode('offline_closed');
+        return json({ error: 'offline_unavailable', message: OFFLINE_MESSAGE[locale] }, 409);
+      }
+    }
+
+    // The age band is data, and it is checked here as well as in the page: a
+    // direct call cannot write an application outside the programme's band.
+    let band: { minAge: number | null; maxAge: number | null } | null = null;
+    try {
+      band = await deps.readCourseBand(data.courseId);
+    } catch {
+      band = null;
+    }
+    if (!band) {
+      deps.logCode('course_unknown');
+      return json({ error: 'invalid_fields', fields: ['courseId.unknown'] }, 422);
+    }
+    const age = ageFromIso(data.dateOfBirth);
+    const belowMin = band.minAge !== null && age !== null && age < band.minAge;
+    const aboveMax = band.maxAge !== null && age !== null && age > band.maxAge;
+    if (age === null || belowMin || aboveMax) {
+      deps.logCode('outside_band');
+      return json({ error: 'outside_band', fields: ['dateOfBirth.band'] }, 422);
+    }
+
+    // The per-source limit. An unreadable counter is a refusal, not permission.
+    let throttle: 'ok' | 'limited' | 'unavailable';
+    try {
+      throttle = await deps.throttle(req);
+    } catch {
+      throttle = 'unavailable';
+    }
+    if (throttle !== 'ok') {
+      deps.logCode(throttle === 'limited' ? 'throttled' : 'throttle_unavailable');
+      return json({ error: 'throttled', message: THROTTLED_MESSAGE[locale] }, 429);
     }
 
     try {
+      const duplicateKey = await deps.duplicateKey(data);
       const { admissionId } = await deps.submit({
-        applicantUserId: caller.id,
-        data: validation.data,
+        applicantUserId: caller?.id ?? null,
+        data,
+        choices,
+        duplicateKey,
       });
       return json({ admissionId }, 201);
     } catch (error) {
       // Only the failure class is logged. The message may carry a database
       // detail, so it never reaches the response or the log.
       const name = error instanceof Error ? error.name : 'unknown';
+      if (name === 'DuplicateApplication') {
+        deps.logCode('duplicate_application');
+        return json({ error: 'already_received', message: ALREADY_MESSAGE[locale] }, 409);
+      }
       deps.logCode(`submit_failed:${name}`);
       return json({ error: 'unavailable', message: UNAVAILABLE_MESSAGE[locale] }, 503);
     }
