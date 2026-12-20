@@ -5,9 +5,10 @@
 // function's environment; the database receives ciphertext and an HMAC, never a
 // plaintext national ID and never the key.
 //
-// Authorisation: an administrator, checked server-side with the caller's own
-// token. Widening this to a specific staff grant is a decision recorded in the
-// patch note, not an assumption made here.
+// Authorisation, since 2026-12-20: an administrator, or the student themselves
+// for their own record once their application is approved (approved plan rev 7,
+// section 4.2). The student types fourteen digits only; the date of birth comes
+// from the sealed application, which this function can open.
 //
 // Key names, never values, are documented in .env.example:
 //   NATIONAL_ID_ENCRYPTION_KEY  base64 or hex, 32 bytes, AES-256-GCM
@@ -15,6 +16,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { computeLookupHmac, decodeKey, sealNationalId } from '../_shared/nationalId.ts';
+import { applicantAad, decodeApplicantKey, openApplicantData } from '../_shared/applicantData.ts';
 import { createStudentNationalIdHandler, type Caller } from './handler.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -22,6 +24,9 @@ const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const ENCRYPTION_SECRET = Deno.env.get('NATIONAL_ID_ENCRYPTION_KEY') ?? '';
 const LOOKUP_SECRET = Deno.env.get('NATIONAL_ID_LOOKUP_KEY') ?? '';
+// Only the student path needs this one: it opens the approved application to
+// read the date of birth, so the family is never asked for it twice.
+const ADMISSIONS_KEY_SECRET = Deno.env.get('ADMISSIONS_ENCRYPTION_KEY_V1') ?? '';
 
 let encryptionKey: Uint8Array | null = null;
 let lookupKey: Uint8Array | null = null;
@@ -31,6 +36,13 @@ try {
 } catch {
   encryptionKey = null;
   lookupKey = null;
+}
+
+let admissionsKey: Uint8Array | null = null;
+try {
+  admissionsKey = decodeApplicantKey(ADMISSIONS_KEY_SECRET);
+} catch {
+  admissionsKey = null;
 }
 
 const CONFIGURED = Boolean(SUPABASE_URL && ANON_KEY && SERVICE_KEY && encryptionKey && lookupKey);
@@ -62,12 +74,82 @@ const handle = createStudentNationalIdHandler({
     return { id: data.user.id, token } satisfies AuthedCaller;
   },
 
-  authorise: async (caller) => {
+  mayWrite: async (caller, studentId) => {
+    if (!admin) return null;
     const token = (caller as AuthedCaller).token;
-    if (!token) return false;
-    const { data, error } = await callerClient(token).rpc('is_admin');
+    if (token) {
+      const { data, error } = await callerClient(token).rpc('is_admin');
+      if (!error && data === true) return 'admin' as const;
+    }
+    // The student themselves, and only for their own record, and only once an
+    // approved application exists for them.
+    if (caller.id !== studentId) return null;
+    const { data, error } = await admin
+      .from('admissions')
+      .select('id')
+      .eq('applicant_user_id', studentId)
+      .eq('status', 'approved')
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return null;
+    return 'self' as const;
+  },
+
+  applicationDateOfBirth: async (studentId) => {
+    if (!admin || !admissionsKey) return null;
+    const { data, error } = await admin
+      .from('admissions')
+      .select('id, kind, course_id, applicant_user_id, applicant_data_ciphertext, applicant_data_key_version')
+      .eq('applicant_user_id', studentId)
+      .eq('status', 'approved')
+      .order('reviewed_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return null;
+    const row = data as {
+      id: string;
+      kind: string;
+      course_id: string | null;
+      applicant_user_id: string | null;
+      applicant_data_ciphertext: string | null;
+      applicant_data_key_version: number | null;
+    };
+    if (!row.applicant_data_ciphertext) return null;
+    const hex = row.applicant_data_ciphertext.startsWith('\\x')
+      ? row.applicant_data_ciphertext.slice(2)
+      : row.applicant_data_ciphertext;
+    const bytes = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    try {
+      const opened = await openApplicantData(
+        bytes,
+        admissionsKey,
+        applicantAad({
+          id: row.id,
+          applicantUserId: row.applicant_user_id ?? '',
+          kind: row.kind,
+          courseId: row.course_id ?? '',
+        }),
+      );
+      const value = typeof opened.dateOfBirth === 'string' ? opened.dateOfBirth.trim() : '';
+      return value || null;
+    } catch {
+      return null;
+    }
+  },
+
+  isBlocked: async (hmac) => {
+    if (!admin) return false;
+    const hex = '\\x' + Array.from(hmac, (b) => b.toString(16).padStart(2, '0')).join('');
+    const { data, error } = await admin
+      .from('student_blocks')
+      .select('id')
+      .eq('national_id_lookup_hmac', hex)
+      .is('lifted_at', null)
+      .limit(1)
+      .maybeSingle();
     if (error) return false;
-    return data === true;
+    return Boolean(data);
   },
 
   seal: async (digits) => ({

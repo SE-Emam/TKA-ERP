@@ -30,6 +30,7 @@ import {
   IconLogout,
 } from './icons';
 import { AvatarEditModal, SettingsModal, readLocalAvatar } from './UserProfileModals';
+import { AdmissionCompletionCard } from './AdmissionCompletionCard';
 import './student-profile.css';
 
 interface EnrolledCourse {
@@ -890,6 +891,11 @@ export function StudentProfileDashboard() {
               : 'This workspace is connected to the live platform database. All courses, attendance, assessments, and certificates are officially recorded.'}
           </span>
         </div>
+
+        {/* POST-APPROVAL STEP: the national ID and the photo, in one card.
+            Renders nothing unless an approved application exists for this
+            student, so it disappears once the two are in. */}
+        <AdmissionCompletionCard />
 
         {/* FINANCIAL HOLD BANNER (real financial_holds records) */}
         {financialHold.active && (

@@ -4,6 +4,7 @@
 // Run with: node --experimental-strip-types tests/unit/studentNationalIdHandler.test.ts
 import assert from 'node:assert/strict';
 import {
+  UNDER_REVIEW,
   createStudentNationalIdHandler,
   type WriteDeps,
   type Stage,
@@ -39,7 +40,9 @@ function harness(overrides: Partial<WriteDeps> = {}): Harness {
   const deps: WriteDeps = {
     configured: true,
     authenticate: async () => ({ id: 'user-admin' }),
-    authorise: async () => true,
+    mayWrite: async () => 'admin' as const,
+    applicationDateOfBirth: async () => '1999-01-01',
+    isBlocked: async () => false,
     seal: async (digits) => {
       sealed.push(digits);
       return { ciphertext: CIPHER, hmac: HMAC };
@@ -82,8 +85,8 @@ await test('refuses a caller with no session', async () => {
   assert.deepEqual(h.logs, ['authenticate:failed']);
 });
 
-await test('refuses a caller who is not an administrator', async () => {
-  const h = harness({ authorise: async () => false });
+await test('refuses a caller who may not write this record', async () => {
+  const h = harness({ mayWrite: async () => null });
   assert.equal((await h.handle(post(VALID))).status, 403);
   assert.equal(h.saved.length, 0);
   assert.deepEqual(h.logs, ['authorise:denied']);
@@ -91,7 +94,7 @@ await test('refuses a caller who is not an administrator', async () => {
 
 await test('a failing authorisation check is a refusal', async () => {
   const h = harness({
-    authorise: async () => {
+    mayWrite: async () => {
       throw new Error('rpc down');
     },
   });
@@ -112,7 +115,7 @@ await test('seals the value and saves only ciphertext, index and date of birth',
   const h = harness();
   const res = await h.handle(post(VALID));
   assert.equal(res.status, 200);
-  assert.deepEqual(JSON.parse(await res.text()), { ok: true });
+  assert.deepEqual(JSON.parse(await res.text()), { status: 'saved' });
   assert.deepEqual(h.sealed, [ID]);
   assert.equal(h.saved.length, 1);
   assert.equal(h.saved[0].student_id, STUDENT);
@@ -142,7 +145,7 @@ await test('reports a sealing failure and a refused write without echoing the va
     },
   });
   const res = await saveFails.handle(post(VALID));
-  assert.equal(res.status, 502);
+  assert.equal(res.status, 500);
   assert.equal((await res.text()).includes(ID), false);
   assert.deepEqual(saveFails.logs, ['save:failed']);
 });
@@ -154,6 +157,63 @@ await test('no log line ever contains the national ID or the student id', async 
   assert.equal(joined.includes(ID), false);
   assert.equal(joined.includes(STUDENT), false);
   assert.deepEqual(h.logs, ['save:ok']);
+});
+
+await test('a student writes their own national ID once approved, and never types the date', async () => {
+  const h = harness({
+    authenticate: async () => ({ id: STUDENT }),
+    mayWrite: async () => 'self' as const,
+    applicationDateOfBirth: async () => '2012-05-04',
+  });
+  const res = await h.handle(post({ student_id: STUDENT, national_id: ID }));
+  assert.equal(res.status, 200);
+  assert.equal(h.saved.length, 1);
+  assert.equal(h.saved[0].date_of_birth, '2012-05-04', 'the date comes from the approved application');
+});
+
+await test('a student with no approved application is refused', async () => {
+  const h = harness({
+    authenticate: async () => ({ id: STUDENT }),
+    mayWrite: async () => null,
+  });
+  assert.equal((await h.handle(post({ student_id: STUDENT, national_id: ID }))).status, 403);
+  assert.equal(h.saved.length, 0);
+});
+
+await test('a student path with no date on the application is refused, not guessed', async () => {
+  const h = harness({
+    authenticate: async () => ({ id: STUDENT }),
+    mayWrite: async () => 'self' as const,
+    applicationDateOfBirth: async () => null,
+  });
+  assert.equal((await h.handle(post({ student_id: STUDENT, national_id: ID }))).status, 400);
+  assert.equal(h.saved.length, 0);
+});
+
+await test('a blocked number gets the neutral under-review answer and is not saved', async () => {
+  const h = harness({ isBlocked: async () => true });
+  const res = await h.handle(post(VALID));
+  assert.equal(res.status, 409);
+  const body = await res.json();
+  assert.equal(body.error, 'under_review');
+  assert.equal(body.message, UNDER_REVIEW.ar);
+  assert.equal(JSON.stringify(body).includes(ID), false);
+  assert.equal(h.saved.length, 0);
+  assert.deepEqual(h.logs, ['blocked']);
+});
+
+await test('a number already on another record gets the same neutral answer', async () => {
+  const h = harness({
+    save: async () => {
+      throw new Error('duplicate key value violates unique constraint "student_private_data_national_id_lookup_hmac_key"');
+    },
+  });
+  const res = await h.handle(post(VALID));
+  assert.equal(res.status, 409);
+  const body = await res.json();
+  assert.equal(body.message, UNDER_REVIEW.ar);
+  assert.equal(JSON.stringify(body).includes('duplicate'), false);
+  assert.deepEqual(h.logs, ['duplicate']);
 });
 
 console.log(results.join('\n'));

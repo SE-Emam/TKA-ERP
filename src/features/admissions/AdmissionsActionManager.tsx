@@ -115,15 +115,47 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
     setActionNotice(null);
 
     try {
-      const { error: rpcErr } = await supabase.rpc('approve_and_enroll_admission', {
-        p_admission_id: enrollModalAdm.id,
-        p_group_id: selectedGroupId,
-      });
+      if (enrollModalAdm.applicant_user_id) {
+        // An application that already has an account: the database function
+        // approves, grants the student role and enrols in one transaction.
+        const { error: rpcErr } = await supabase.rpc('approve_and_enroll_admission', {
+          p_admission_id: enrollModalAdm.id,
+          p_group_id: selectedGroupId,
+        });
 
-      if (rpcErr) {
-        // Do not silently downgrade to a placement-less approval: surface the
-        // real error so the operator can fix the group/course mismatch.
-        throw rpcErr;
+        if (rpcErr) {
+          // Do not silently downgrade to a placement-less approval: surface the
+          // real error so the operator can fix the group/course mismatch.
+          throw rpcErr;
+        }
+      } else {
+        // A public application has no account. The function invites the email on
+        // the application, binds the account, grants the student role and enrols,
+        // and it is the only place that can read the email: it is sealed.
+        const { data, error: fnErr } = await supabase.functions.invoke('admission-approve', {
+          body: { admissionId: enrollModalAdm.id, groupId: selectedGroupId },
+          headers: { 'x-locale': locale },
+        });
+        if (fnErr) {
+          let serverMessage: string | null = null;
+          try {
+            const context = (fnErr as { context?: { json?: () => Promise<unknown> } }).context;
+            if (context && typeof context.json === 'function') {
+              const parsed = (await context.json()) as { message?: unknown };
+              if (typeof parsed?.message === 'string') serverMessage = parsed.message;
+            }
+          } catch {
+            serverMessage = null;
+          }
+          throw new Error(serverMessage ?? fnErr.message);
+        }
+        if (!(data as { enrollmentId?: string } | null)?.enrollmentId) {
+          throw new Error(
+            locale === 'ar'
+              ? 'تعذّر اعتماد الطلب. راجع المجموعة المختارة وحاول مرة أخرى.'
+              : 'The application could not be approved. Check the selected group and try again.',
+          );
+        }
       }
 
       setActionNotice({
