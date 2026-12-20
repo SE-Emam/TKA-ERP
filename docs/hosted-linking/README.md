@@ -6,7 +6,7 @@ was made, and no secret was written anywhere.
 
 Read from the repository at commit `708e27b` (main, 2026-12-15), not from a plan document.
 
-## The four deliverables
+## The deliverables
 
 | # | File | What it is |
 |---|---|---|
@@ -14,6 +14,7 @@ Read from the repository at commit `708e27b` (main, 2026-12-15), not from a plan
 | 2 | `02-environment-variables.md` | Every variable for both hosts: what it is for, where it must be set, whether it is a secret. Names and purpose only, no values. |
 | 3 | `03-verification-checklist.md`, `scripts/verify-hosted-link.mjs`, `scripts/verify-hosted-catalogue.sql` | A read-only check of a deployed site and project: headers and redirects as served, the honest not-enabled certificate state, the anonymous function set, both gates closed, no prices in the served output. |
 | 4 | `04-emam-steps.md` | What Emam has to do personally, in order, each step with what it needs from him. |
+| 5 | `05-registration-activation.md` | Turning registration on: the five migrations in order, the five functions, every secret that must exist, the bucket check, the synthetic-student verification, the nightly-scheduler decision, and the one line that opens the gate. |
 
 ## Ground rules these documents keep
 

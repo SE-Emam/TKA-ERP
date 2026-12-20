@@ -20,13 +20,15 @@ export interface PhotoViewerFacts {
 }
 
 /**
- * D8 interim safe default: admin only. The student still uploads their own
- * photo; viewing is admin-only until the owner decides. Change these three
- * flags when the owner answers, and nothing else.
+ * D8, decided by the owner on 2026-12-20 (relayed through Rodaina at 14:53):
+ * the student sees their own photo in the profile, the administrator sees it
+ * too, and the trainer stays out.
+ *
+ * This table is the whole answer. Change a flag here and nothing else.
  */
 export const PHOTO_VIEWERS = {
   admin: true,
-  self: false,
+  self: true,
   trainerOfGroup: false,
 } as const;
 
