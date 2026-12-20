@@ -97,12 +97,15 @@ for (const problem of ['empty', 'type', 'size', 'dimensions', 'unreadable'] as c
 ok('every refusal has one Arabic sentence with no Latin in it, and one English sentence');
 
 // --- 4. the one visibility decision point (D8) -----------------------------
-assert.equal(mayViewPhoto({ isAdmin: true, isSelf: false, isTrainerOfGroup: false }), true);
-assert.equal(mayViewPhoto({ isAdmin: false, isSelf: true, isTrainerOfGroup: false }), false, 'interim D8 default is admin-only viewing');
-assert.equal(mayViewPhoto({ isAdmin: false, isSelf: false, isTrainerOfGroup: true }), false, 'trainer viewing waits for owner decision');
+assert.equal(mayViewPhoto({ isAdmin: true, isSelf: false, isTrainerOfGroup: false }), true,
+  'the administrator may view any student');
+assert.equal(mayViewPhoto({ isAdmin: false, isSelf: true, isTrainerOfGroup: false }), true,
+  'the student may view their own photo (D8, 2026-12-20)');
+assert.equal(mayViewPhoto({ isAdmin: false, isSelf: false, isTrainerOfGroup: true }), false,
+  'the trainer stays out (D8, 2026-12-20)');
 assert.equal(mayViewPhoto({ isAdmin: false, isSelf: false, isTrainerOfGroup: false }), false,
-  'a supervisor or another student is refused by default');
-assert.equal(PHOTO_VIEWERS.admin && !PHOTO_VIEWERS.self && !PHOTO_VIEWERS.trainerOfGroup, true);
+  'a supervisor, a stranger or another student is refused');
+assert.equal(PHOTO_VIEWERS.admin && PHOTO_VIEWERS.self && !PHOTO_VIEWERS.trainerOfGroup, true);
 ok('visibility answers in one place: admin only until owner decides');
 
 assert.equal(mayUploadPhoto({ isSelf: true }), true);
@@ -222,22 +225,31 @@ const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');
   ok('a signed-in visitor cannot upload a photo for another student');
 }
 
-// 5f. viewing: interim D8 default is admin-only
+// 5f. viewing, as decided on 2026-12-20: the student and the administrator, not the trainer
 {
   const media = { readMedia: async () => ({ objectKey: `students/${STUDENT}/a.jpg` }) };
+
   const own = harness(media);
-  assert.equal((await own.handle(post({ action: 'view', studentId: STUDENT }))).status, 403);
-  const stranger = harness({ ...media, readFacts: async () => ({ isAdmin: false, isTrainerOfGroup: false }) });
-  assert.equal((await stranger.handle(post({ action: 'view', studentId: OTHER }))).status, 403);
+  const r1 = await own.handle(post({ action: 'view', studentId: STUDENT }));
+  assert.equal(r1.status, 200, 'the student may view their own photo');
+  const b1 = await r1.json();
+  assert.equal(b1.expiresInSeconds, 60);
+  assert.equal(JSON.stringify(b1).includes('students/'), false, 'the response never carries the object key');
+
+  // A student looking at another student's photo is the case this decision must
+  // not open: isSelf is false for that call, and the answer is no.
+  const otherStudent = harness({ ...media, readFacts: async () => ({ isAdmin: false, isTrainerOfGroup: false }) });
+  assert.equal((await otherStudent.handle(post({ action: 'view', studentId: OTHER }))).status, 403,
+    'a student may not view another student’s photo');
+
   const trainer = harness({ ...media, readFacts: async () => ({ isAdmin: false, isTrainerOfGroup: true }) });
-  assert.equal((await trainer.handle(post({ action: 'view', studentId: OTHER }))).status, 403);
+  assert.equal((await trainer.handle(post({ action: 'view', studentId: OTHER }))).status, 403,
+    'the trainer stays out, even for a student in their group');
+
   const admin = harness({ ...media, readFacts: async () => ({ isAdmin: true, isTrainerOfGroup: false }) });
   const r4 = await admin.handle(post({ action: 'view', studentId: OTHER }));
-  assert.equal(r4.status, 200, 'an administrator may view');
-  const b4 = await r4.json();
-  assert.equal(b4.expiresInSeconds, 60);
-  assert.equal(JSON.stringify(b4).includes('students/'), false, 'the response never carries the object key');
-  ok('an administrator views; nobody else does until owner decides');
+  assert.equal(r4.status, 200, 'an administrator may view any student');
+  ok('the student and the administrator view; the trainer and other students do not');
 }
 
 // 5g. no photo, no account, no action
