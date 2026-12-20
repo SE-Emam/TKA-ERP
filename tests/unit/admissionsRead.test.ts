@@ -18,6 +18,7 @@ const OTHER_KEY = decodeApplicantKey('d'.repeat(64));
 
 const applicant: ApplicantData = {
   studentName: 'Ahmed Mohamed Hassan',
+  studentNameAr: 'أحمد محمد حسن',
   dateOfBirth: '2012-05-04',
   country: 'EG',
   guardianPhone: '+201091616307',

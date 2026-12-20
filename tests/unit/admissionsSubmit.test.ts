@@ -9,25 +9,25 @@ import { containsPlaintextPii, type ApplicantData } from '../../supabase/functio
 
 const GOOD = {
   studentName: 'Ahmed Mohamed Hassan',
+  studentNameAr: 'أحمد محمد حسن',
   dateOfBirth: '2012-05-04',
   country: 'EG',
   guardianPhone: '+20 109 161 6307',
   whatsapp: '01091616307',
   address: '10 El Gaish Street, Zagazig',
   email: 'Guardian@Example.com',
-  nationalId: '29901011234567',
   courseId: '11111111-1111-4111-8111-111111111111',
 };
 
 const expected: ApplicantData = {
   studentName: 'Ahmed Mohamed Hassan',
+  studentNameAr: 'أحمد محمد حسن',
   dateOfBirth: '2012-05-04',
   country: 'EG',
   guardianPhone: '+201091616307',
   whatsapp: '01091616307',
   address: '10 El Gaish Street, Zagazig',
   email: 'guardian@example.com',
-  nationalId: '29901011234567',
   courseId: '11111111-1111-4111-8111-111111111111',
 };
 
@@ -91,7 +91,7 @@ const post = (body: unknown, url = 'https://fn.test/admissions-submit') =>
   assert.equal(res.status, 422);
   const body = await res.json();
   assert.equal(body.error, 'invalid_fields');
-  for (const field of ['studentName', 'dateOfBirth', 'country', 'guardianPhone', 'whatsapp', 'address', 'email', 'nationalId', 'courseId']) {
+  for (const field of ['studentName', 'studentNameAr', 'dateOfBirth', 'country', 'guardianPhone', 'whatsapp', 'address', 'email', 'courseId']) {
     assert.ok(body.fields.includes(`${field}.required`), `${field} must be required`);
   }
   assert.equal(submitted.length, 0);
@@ -152,8 +152,14 @@ const post = (body: unknown, url = 'https://fn.test/admissions-submit') =>
   assert.equal(validateApplicant({ ...GOOD, studentName: 'أحمد محمد حسن' }).errors.includes('studentName.pattern'), true);
   assert.equal(validateApplicant({ ...GOOD, guardianPhone: '123' }).errors.includes('guardianPhone.pattern'), true);
   assert.equal(validateApplicant({ ...GOOD, nationalId: '2990101123456' }).errors.includes('nationalId.pattern'), true);
+  assert.equal(validateApplicant({ ...GOOD, studentNameAr: 'أحمد' }).errors.includes('studentNameAr.parts'), true);
+  assert.equal(validateApplicant({ ...GOOD, studentNameAr: 'Ahmed Mohamed' }).errors.includes('studentNameAr.pattern'), true);
+  assert.equal(validateApplicant({ ...GOOD, studentNameAr: '' }).errors.includes('studentNameAr.required'), true);
+  // The national ID left the public form on 2026-12-20: absent is complete.
+  assert.equal(validateApplicant(GOOD).ok, true);
+  assert.equal(validateApplicant({ ...GOOD, nationalId: '' }).ok, true);
   assert.equal(validateApplicant({ ...GOOD, dateOfBirth: '2035-01-01' }).errors.includes('dateOfBirth.range'), true);
-  ok('the server re-applies the owner field rules');
+  ok('the server re-applies the owner field rules, and accepts an application with no national ID');
 }
 
 // 10. the gate is its own guard: closed refuses even when fully configured

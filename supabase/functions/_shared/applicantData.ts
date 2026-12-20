@@ -20,21 +20,38 @@ export const IV_BYTES = 12;
 export const TAG_BYTES = 16;
 export const MIN_SEALED_BYTES = 2 + IV_BYTES + TAG_BYTES;
 
-/** The nine fields the admissions form asks for. */
+/**
+ * The fields the admissions form asks for, all required.
+ *
+ * `studentNameAr` joined on 2026-12-20 (owner decision D7, 05:56): the student
+ * name is two fields, one Arabic and one English, both required.
+ */
 export const APPLICANT_FIELDS = [
   'studentName',
+  'studentNameAr',
   'dateOfBirth',
   'country',
   'guardianPhone',
   'whatsapp',
   'address',
   'email',
-  'nationalId',
   'courseId',
 ] as const;
 
+/**
+ * Fields an older application may still carry.
+ *
+ * The national ID left the public form on 2026-12-20: the family enters it
+ * after approval, from the student page, and the national-ID writer seals it
+ * separately. A sealed blob that still holds it opens exactly as before,
+ * because the payload is JSON and the reader tolerates a missing key.
+ */
+export const OPTIONAL_APPLICANT_FIELDS = ['nationalId'] as const;
+
 export type ApplicantField = (typeof APPLICANT_FIELDS)[number];
-export type ApplicantData = Record<ApplicantField, string>;
+export type OptionalApplicantField = (typeof OPTIONAL_APPLICANT_FIELDS)[number];
+export type ApplicantData = Record<ApplicantField, string> &
+  Partial<Record<OptionalApplicantField, string>>;
 
 export class KeyNotConfiguredError extends Error {
   constructor(message = 'applicant data key is not configured') {

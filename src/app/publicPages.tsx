@@ -22,6 +22,13 @@ import '../styles/tech-english.css';
 import { humanizeErrorMessage } from '../lib/errors';
 import { readContactRequestGate } from '../lib/contactRequestGate';
 import { resolveRegistrationCourseSlug } from '../lib/registrationSelection';
+import {
+  ageBandMessage,
+  arabicNameError,
+  isStudyMode,
+  isStudyPrivacy,
+  programmeLabel,
+} from '../lib/registrationFields';
 import { CONTACT_LABELS, FACEBOOK_URL, whatsappUrlFor } from '../lib/contactChannels';
 import { IconFacebook, IconWhatsApp } from '../features/student/icons';
 import { ProgramFaq } from '../features/programs/ProgramFaq';
@@ -1766,7 +1773,6 @@ const COUNTRIES: { value: string; ar: string; en: string }[] = [
 const NAME_PATTERN = /^[A-Za-z\s'-]+$/;
 // Egyptian mobile (010/011/012/015) or landline, optional +20 / 0020 / 0 prefix.
 const PHONE_PATTERN = /^(?:\+?20|0020|0)?(?:1[0125][0-9]{8}|[2-9][0-9]{7,8})$/;
-const NATIONAL_ID_PATTERN = /^[0-9]{14}$/;
 
 function computeAgeFromIso(iso: string): number | null {
   if (!iso) return null;
@@ -1813,7 +1819,7 @@ export function AdmissionsPage() {
 
   const [step, setStep] = useState<number>(0);
   const [stepError, setStepError] = useState<string | null>(null);
-  const stepPanelRefs = useRef<(HTMLDivElement | null)[]>([null, null, null, null, null]);
+  const stepPanelRefs = useRef<(HTMLDivElement | null)[]>([null, null, null, null]);
 
   // Live course catalog (the admissions row must reference a real course id).
   const [courses, setCourses] = useState<LiveCourseOption[]>([]);
@@ -1941,12 +1947,13 @@ export function AdmissionsPage() {
 
   // Owner directive (Nov 05, 2026): the programme comes first, because the age
   // window is now defined by the selected programme, not by a global 8–30 rule.
+  // Four steps: the national ID left the public form on 2026-12-20 and is now
+  // entered after approval, from the student page, beside the student photo.
   const STEPS = [
     { id: 'program', ar: 'بيانات البرنامج والتسجيل', en: 'Program & enrollment' },
     { id: 'personal', ar: 'البيانات الشخصية', en: 'Personal details' },
     { id: 'contact', ar: 'بيانات التواصل', en: 'Contact details' },
     { id: 'address', ar: 'العنوان والبريد الإلكتروني', en: 'Address & Email' },
-    { id: 'id', ar: 'المعرف الشخصي — رقم الهوية القومية', en: 'Student National ID' },
   ];
 
   function focusFirstInvalid(panel: HTMLDivElement | null) {
@@ -1974,13 +1981,15 @@ export function AdmissionsPage() {
   function fieldErrorMessage(field: HTMLInputElement | HTMLSelectElement): string {
     const ar = locale === 'ar';
     const value = field.value.trim();
-    const customRules = ['student-name', 'dob', 'guardian-phone', 'whatsapp', 'national-id'];
+    const customRules = ['student-name-ar', 'student-name', 'dob', 'guardian-phone', 'whatsapp'];
 
     // Fields without owner-specific rules (email, address, country, program) rely on
     // the native constraint check alone — otherwise a valid value would report an error.
     if (!customRules.includes(field.name) && field.checkValidity()) return '';
 
     switch (field.name) {
+      case 'student-name-ar':
+        return arabicNameError(value, locale);
       case 'student-name': {
         if (!value) return ar ? 'الاسم الثلاثي مطلوب.' : 'Full name is required.';
         if (!NAME_PATTERN.test(value)) {
@@ -2009,15 +2018,9 @@ export function AdmissionsPage() {
         const aboveMax = maxAge !== null && age > maxAge;
 
         if (belowMin || aboveMax) {
-          const range =
-            minAge !== null && maxAge !== null
-              ? ar ? `من ${minAge} إلى ${maxAge} سنة` : `${minAge}–${maxAge} years`
-              : minAge !== null
-                ? ar ? `من ${minAge} سنة فأكثر` : `${minAge} years and above`
-                : ar ? `حتى ${maxAge} سنة` : `up to ${maxAge} years`;
-          return ar
-            ? `عمر الطالب ${age} سنة، والبرنامج المختار (${course.title}) يقبل ${range}.`
-            : `Student age is ${age}, while ${course.title} accepts ${range}.`;
+          // Owner-directed copy (2026-12-20): the age and the band in the
+          // family's language, then what to do about it.
+          return ageBandMessage({ age, minAge, maxAge, course, locale });
         }
         return '';
       }
@@ -2033,13 +2036,6 @@ export function AdmissionsPage() {
       }
       case 'email':
         return ar ? 'البريد الإلكتروني غير صحيح.' : 'Email address is not valid.';
-      case 'national-id': {
-        if (!value) return ar ? 'الرقم القومي مطلوب.' : 'National ID is required.';
-        if (!NATIONAL_ID_PATTERN.test(value)) {
-          return ar ? 'الرقم القومي يجب أن يكون 14 رقمًا.' : 'National ID must be exactly 14 digits.';
-        }
-        return '';
-      }
       case 'address':
         return ar ? 'يرجى إدخال العنوان التفصيلي.' : 'Please enter the detailed address.';
       case 'country':
@@ -2146,16 +2142,22 @@ export function AdmissionsPage() {
       // Every field the family typed goes to the admissions-submit function,
       // which validates it again, seals it server-side and writes the row. The
       // browser never holds the key and never writes the register directly.
+      // The national ID is no longer collected here (owner decision
+      // 2026-12-20): it is entered after approval, beside the photo. The two
+      // enrollment choices travel with the application; the function records
+      // them when the public intake lands (patch 1b).
       const payload = {
         studentName: String(formData.get('student-name') || ''),
+        studentNameAr: String(formData.get('student-name-ar') || ''),
         dateOfBirth: String(formData.get('dob') || ''),
         country: String(formData.get('country') || ''),
         guardianPhone: String(formData.get('guardian-phone') || ''),
         whatsapp: String(formData.get('whatsapp') || ''),
         address: String(formData.get('address') || ''),
         email: String(formData.get('email') || ''),
-        nationalId: String(formData.get('national-id') || ''),
         courseId,
+        studyMode: String(formData.get('study-mode') || 'online'),
+        studyPrivacy: String(formData.get('study-privacy') || 'group'),
       };
       const { data, error } = await supabase.functions.invoke('admissions-submit', {
         body: payload,
@@ -2189,8 +2191,8 @@ export function AdmissionsPage() {
         kind: 'success',
         message:
           locale === 'ar'
-            ? `تم استلام طلب التحاق بنجاح وحُفظ في سجل القبول رقم ${admissionId.slice(0, 8)}… — حالته الآن: بانتظار مراجعة لجنة القبول. سيتواصل المسؤول عبر قناة الاتصال المسجلة.`
-            : `Application received and recorded in the admissions register (${admissionId.slice(0, 8)}…) — status: pending review. The admissions committee will contact you through the registered channel.`,
+            ? `تم استلام طلب التحاق بنجاح وحُفظ في سجل القبول رقم ${admissionId.slice(0, 8)}… — حالته الآن: بانتظار مراجعة لجنة القبول. سيتواصل المسؤول عبر قناة الاتصال المسجلة. بعد الموافقة هنطلب الرقم القومي وصورة الطالب من صفحة الطالب.`
+            : `Application received and recorded in the admissions register (${admissionId.slice(0, 8)}…) — status: pending review. The admissions committee will contact you through the registered channel. After approval, the national ID and the student photo are requested from the student page.`,
       });
     } catch (err: unknown) {
       const humanized = humanizeAdmissionError(
@@ -2352,7 +2354,7 @@ export function AdmissionsPage() {
             {selectedCourse && (
               <p className="notice" role="status">
                 {locale === 'ar' ? 'اخترت: ' : 'You chose: '}
-                {selectedCourse.title}
+                {programmeLabel(selectedCourse, locale)}
                 {selectedCourse.min_age !== null && selectedCourse.max_age !== null
                   ? locale === 'ar'
                     ? ` (من ${selectedCourse.min_age} إلى ${selectedCourse.max_age} سنوات)`
@@ -2377,7 +2379,7 @@ export function AdmissionsPage() {
                 </option>
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.title}
+                    {programmeLabel(c, locale)}
                     {c.min_age !== null && c.max_age !== null
                       ? ` (${locale === 'ar' ? `من ${c.min_age} إلى ${c.max_age} سنوات` : `ages ${c.min_age}–${c.max_age}`})`
                       : ''}
@@ -2385,6 +2387,8 @@ export function AdmissionsPage() {
                 ))}
               </select>
             </label>
+
+
 
             <p className="form-footnote" style={{ marginTop: -6 }}>
               {selectedCourse
@@ -2399,13 +2403,66 @@ export function AdmissionsPage() {
                   ? 'اختر البرنامج الأول لتكمل التسجيل.'
                   : 'Choose a programme first to continue.'}
             </p>
+
+            {/* Owner decision 2026-12-20 (D2): offline appears and is marked
+                not available; the database refuses it independently until the
+                owner opens it. */}
+            <label>
+              {locale === 'ar' ? 'نظام الدراسة' : 'Study mode'}
+              <select name="study-mode" required defaultValue="online">
+                <option value="online">{locale === 'ar' ? 'أونلاين' : 'Online'}</option>
+                <option value="offline" disabled>
+                  {locale === 'ar' ? 'أوفلاين — غير متاح دلوقتي' : 'Offline — not available yet'}
+                </option>
+              </select>
+            </label>
+            <p className="form-footnote" style={{ marginTop: -6 }}>
+              {locale === 'ar'
+                ? 'التسجيل الأوفلاين هيتفتح لما الأكاديمية تعلن عنه، وبنعرضه هنا عشان تعرف إنه موجود.'
+                : 'Offline registration opens when the academy announces it. It is shown here so you know it exists.'}
+            </p>
+
+            {/* Group or private study: the schema already carries the flag on
+                the group, so the choice travels with the application. */}
+            <fieldset>
+              <legend>{locale === 'ar' ? 'طريقة الدراسة' : 'Study arrangement'}</legend>
+              <label className="radio-row">
+                <input type="radio" name="study-privacy" value="group" defaultChecked />
+                {locale === 'ar' ? 'مجموعة' : 'Group'}
+              </label>
+              <label className="radio-row">
+                <input type="radio" name="study-privacy" value="private" />
+                {locale === 'ar' ? 'خاصة' : 'Private'}
+              </label>
+            </fieldset>
           </div>
 
           {/* STEP 2 — Personal details (English name, DOB, country) */}
           <div ref={(el) => { stepPanelRefs.current[1] = el; }} className="step-panel" hidden={step !== 1}>
             <h3 className="step-title">{locale === 'ar' ? 'البيانات الشخصية' : 'Personal details'}</h3>
 
+            {/* Owner decision 2026-12-20 (D7): two fields, one Arabic and one
+                English, both required. Neither is a translation of the other. */}
+            <label>
+              {locale === 'ar' ? 'اسم الطالب بالعربي' : 'Student name in Arabic'}
+              <input
+                type="text"
+                name="student-name-ar"
+                required
+                dir="rtl"
+                autoComplete="off"
+                title={
+                  locale === 'ar'
+                    ? 'الاسم بالحروف العربية، الاسم الأول واسم العائلة على الأقل'
+                    : 'Arabic letters, at least a first name and a family name'
+                }
+                placeholder={locale === 'ar' ? 'مثال: أحمد محمد حسن' : 'e.g., أحمد محمد حسن'}
+              />
+            </label>
+
             <div className="form-grid-2">
+              {/* English letters only, so the field types left to right even on
+                  the Arabic page (owner decision 2026-12-20). */}
               <label>
                 {locale === 'ar' ? 'الاسم الثلاثي للطالب (بالإنجليزية)' : 'Student full name (English)'}
                 <input
@@ -2414,6 +2471,7 @@ export function AdmissionsPage() {
                   required
                   minLength={12}
                   autoComplete="name"
+                  dir="ltr"
                   pattern="[A-Za-z\x20\x27\x2D]+"
                   title={locale === 'ar' ? 'الاسم بالإنجليزية، 12 حرفًا على الأقل' : 'English letters only, at least 12 characters'}
                   placeholder={locale === 'ar' ? 'مثال: Ahmed Mohamed Hassan' : 'e.g., Ahmed Mohamed Hassan'}
@@ -2457,8 +2515,8 @@ export function AdmissionsPage() {
               {selectedCourse
                 ? ageBandPhrase(selectedCourse, locale)
                   ? locale === 'ar'
-                    ? `يُقبل العمر ${ageBandPhrase(selectedCourse, locale)} حسب البرنامج المختار (${selectedCourse.title}).`
-                    : `Accepted age: ${ageBandPhrase(selectedCourse, locale)} for the selected programme (${selectedCourse.title}).`
+                    ? `يُقبل العمر ${ageBandPhrase(selectedCourse, locale)} حسب البرنامج المختار (${programmeLabel(selectedCourse, locale)}).`
+                    : `Accepted age: ${ageBandPhrase(selectedCourse, locale)} for the selected programme (${programmeLabel(selectedCourse, locale)}).`
                   : null
                 : locale === 'ar'
                   ? 'لم يُحدد برنامج بعد — ارجع للخطوة السابقة واختر البرنامج.'
@@ -2511,27 +2569,6 @@ export function AdmissionsPage() {
             <label>
               {locale === 'ar' ? 'البريد الإلكتروني للطالب أو ولي الأمر' : 'Student or guardian email'}
               <input type="email" name="email" required autoComplete="email" />
-            </label>
-          </div>
-
-          {/* STEP 5 — Student national ID */}
-          <div ref={(el) => { stepPanelRefs.current[4] = el; }} className="step-panel" hidden={step !== 4}>
-            <h3 className="step-title">{locale === 'ar' ? 'المعرف الشخصي — رقم الهوية القومية' : 'Student national ID'}</h3>
-
-            <label>
-              {locale === 'ar' ? 'الرقم القومي للطالب (14 رقماً)' : 'Student national ID (14 digits)'}
-              <input
-                type="text"
-                name="national-id"
-                required
-                inputMode="numeric"
-                pattern="[0-9]{14}"
-                minLength={14}
-                maxLength={14}
-                placeholder="29901011234567"
-                title={locale === 'ar' ? '14 رقماً' : '14 digits'}
-                autoComplete="off"
-              />
             </label>
           </div>
 
