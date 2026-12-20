@@ -32,6 +32,10 @@ import {
 import { CONTACT_LABELS, FACEBOOK_URL, whatsappUrlFor } from '../lib/contactChannels';
 import { IconFacebook, IconWhatsApp } from '../features/student/icons';
 import { ProgramFaq } from '../features/programs/ProgramFaq';
+// The age band the programme actually accepts: the same two numbers the
+// registration form checks and the database carries, read from one place so the
+// page cannot drift from the form (UX report, finding 2).
+import { MAX_AGE, MIN_AGE } from '../features/placement-test/placementForm';
 
 export interface ProgramItem {
   id: string;
@@ -952,7 +956,7 @@ function techEnglishLevels(locale: 'ar' | 'en'): TechEnglishLevel[] {
   const ar = locale === 'ar';
   return [
     {
-      title: 'Level 1 — Tech English Starter',
+      title: ar ? 'المستوى الأول — البداية في الإنجليزية التقنية' : 'Level 1 — Tech English Starter',
       goal: ar
         ? 'الهدف العام: بناء أساس لغوي بسيط يمكّن الطالب من الفهم والتحدث في مواقف يومية وتقنية بسيطة.'
         : 'General goal: build a simple linguistic foundation enabling the student to understand and speak in simple daily and technical situations.',
@@ -978,7 +982,7 @@ function techEnglishLevels(locale: 'ar' | 'en'): TechEnglishLevel[] {
         : ['Introduces himself with confidence', 'Understands short conversations', 'Uses basic technical vocabulary', 'Handles software interfaces in English', 'Builds simple sentences for communication'],
     },
     {
-      title: 'Level 2 — Tech Explorer',
+      title: ar ? 'المستوى الثاني — المستكشف التقني' : 'Level 2 — Tech Explorer',
       goal: ar
         ? 'الهدف العام: نقل الطالب من فهم الكلمات إلى التواصل الحقيقي في مواقف يومية وتقنية.'
         : 'General goal: move the student from understanding words to real communication in daily and technical situations.',
@@ -1004,7 +1008,7 @@ function techEnglishLevels(locale: 'ar' | 'en'): TechEnglishLevel[] {
         : ['Speaks in daily situations with more confidence', 'Explains a simple technical idea', 'Understands simplified technical content', 'Builds confidence while speaking'],
     },
     {
-      title: 'Level 3 — Future Tech Communicator',
+      title: ar ? 'المستوى الثالث — المتواصل التقني' : 'Level 3 — Future Tech Communicator',
       goal: ar
         ? 'الهدف العام: استخدام الإنجليزية للتعلم والتعاون داخل بيئة تقنية.'
         : 'General goal: use English to learn and collaborate within a technical environment.',
@@ -1030,7 +1034,7 @@ function techEnglishLevels(locale: 'ar' | 'en'): TechEnglishLevel[] {
         : ['Speaks with better fluency', 'Explains technical projects', 'Understands English educational content', 'Joins simple discussions'],
     },
     {
-      title: 'Level 4 — Tech Professional',
+      title: ar ? 'المستوى الرابع — المحترف التقني' : 'Level 4 — Tech Professional',
       goal: ar
         ? 'الهدف العام: تجهيز الطالب لاستخدام الإنجليزية في الدراسة والمستقبل التقني والمهني.'
         : 'General goal: prepare the student to use English in study and the technical/professional future.',
@@ -1236,8 +1240,8 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
         </p>
         <p className="intro-copy">
           {isAr
-            ? 'الفئة المستهدفة: الطلاب والشباب المهتمون بالتكنولوجيا والراغبون في تطوير إنجليزية تقنية تؤهلهم للدراسة والمشروعات وسوق العمل المستقبلي. المتطلب المسبق: يخضع المتقدم لتقييم مبدئي لتحديد مستواه اللغوي، ويُحدد المستوى المناسب للالتحاق بناءً على نتيجة التقييم.'
-            : 'Target audience: students and youth interested in technology who wish to develop technical English qualifying them for study, projects, and the future job market. Prerequisite: the applicant undergoes an initial assessment to determine their linguistic level, and the appropriate level is set based on the result.'}
+            ? `الفئة المستهدفة: الطلاب والشباب المهتمون بالتكنولوجيا والراغبون في تطوير إنجليزية تقنية تؤهلهم للدراسة والمشروعات وسوق العمل المستقبلي. الفئة العمرية: من ${MIN_AGE} إلى ${MAX_AGE} سنة. المتطلب المسبق: يخضع المتقدم لتقييم مبدئي لتحديد مستواه اللغوي، ويُحدد المستوى المناسب للالتحاق بناءً على نتيجة التقييم.`
+            : `Target audience: students and youth interested in technology who wish to develop technical English qualifying them for study, projects, and the future job market. Age band: ${MIN_AGE} to ${MAX_AGE}. Prerequisite: the applicant undergoes an initial assessment to determine their linguistic level, and the appropriate level is set based on the result.`}
         </p>
         <div className="te-facts">
           {facts.map(([value, label]) => (
@@ -2228,6 +2232,31 @@ export function AdmissionsPage() {
             {locale === 'ar'
               ? 'راجع معلومات التسجيل واعرف حالة التسجيل الحالية.'
               : 'Review the registration information and the current registration state.'}
+          </p>
+          {/* Owner decision 2026-12-20 (UX report, finding 7): say plainly that
+              registration happens online and there is no in-person registration
+              at the academy. Nothing offline is opened; the WhatsApp route is
+              where anyone who cannot use the form is helped. */}
+          <p>
+            {locale === 'ar'
+              ? 'التسجيل بيتم أونلاين من الموقع فقط، ومفيش تسجيل حضوري في المقر.'
+              : 'Registration happens online, from this site only, and there is no in-person registration at the academy.'}
+          </p>
+          {/* The number is the academy's own, taken from the one place the site
+              keeps its contact channels (contactChannels.ts), so this button dials
+              the same number as the header, the footer and the certificate page. */}
+          <p>
+            <a
+              className="button button-light"
+              href={whatsappUrlFor('registration', locale)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {locale === 'ar'
+                ? 'مش قادر تكمل الاستمارة؟ كلّمنا على واتساب'
+                : 'Cannot complete the form? Message us on WhatsApp'}{' '}
+              <span aria-hidden="true">→</span>
+            </a>
           </p>
         </div>
       </section>

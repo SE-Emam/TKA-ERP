@@ -6,27 +6,17 @@
  * provider publishes it, and an explicit argument still wins.
  */
 import { getActiveLocale } from '../i18n/activeLocale';
-
-/**
- * Messages this function has already produced. A message that was humanized
- * once must survive a second pass unchanged: components often hand over a
- * friendly message that a presentation layer then passes through here again,
- * and without this the second pass would replace it with a generic fallback.
- */
-const humanized = new Set<string>();
+import { humanMessage, isHumanMessage } from './humanMessage';
 
 export function humanizeErrorMessage(error: unknown, locale: string = getActiveLocale()): string {
   if (!error) return '';
   const rawMsg = typeof error === 'string' ? error : (error as any)?.message || String(error);
-  if (humanized.has(rawMsg)) return rawMsg;
+  if (isHumanMessage(rawMsg)) return rawMsg;
   const isAr = locale !== 'en';
   const lower = rawMsg.toLowerCase();
 
   // 1. RLS policies and Permission Denied
-  const register = (message: string) => {
-    humanized.add(message);
-    return message;
-  };
+  const register = (message: string) => humanMessage(message);
 
   if (
     lower.includes('violates row-level security policy') ||
@@ -140,8 +130,7 @@ export function humanizeErrorMessage(error: unknown, locale: string = getActiveL
   // 8. If message already contains Arabic characters, return as is
   const arabicRegex = /[\u0600-\u06FF]/;
   if (arabicRegex.test(rawMsg)) {
-    humanized.add(rawMsg);
-    return rawMsg;
+    return humanMessage(rawMsg);
   }
 
   // 9. Default friendly fallback
