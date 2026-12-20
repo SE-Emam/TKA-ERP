@@ -50,6 +50,7 @@ rather than renumbering the table:
 | `20261239000000_admissions_registration_model.sql` | Registration model (approved plan rev 7, 2026-12-20): `admissions.study_mode`/`study_privacy`/`school_grade`/`duplicate_key_hmac`, `profiles.display_name_ar`, `groups.mode`, the `admissions_config.offline_open` gate, `student_media`, the private `student-photos` bucket, and `students_sheet_outbox`. Creates no client write path and opens no gate. |
 | `20261240000000_tech_english_age_band.sql` | Data only: Tech English carries ages 7-18 (owner decision 2026-12-19), superseding the null-band migration. |
 | `20261241000000_admissions_public_intake.sql` | Per-source counter for the public admissions intake (`admissions_source_hit`), the control a row policy cannot express. Opens no gate and grants nothing to a client role. |
+| `20261242000000_admission_approval_transaction.sql` | Approval is one transaction (owner decision D6): bind the invited account, grant the student role, enrol. Replaces the two-argument `approve_and_enroll_admission`; adds the service-role-only `user_id_by_email`. |
 
 Migrations `20261232` to `20261238` also landed after the table was read; the rows
 above are the ones this preparation added to.
