@@ -19,6 +19,7 @@ const row = { id: '11111111-1111-4111-8111-111111111111', applicantUserId: 'user
 
 const sample: ApplicantData = {
   studentName: 'Ahmed Mohamed Hassan',
+  studentNameAr: 'أحمد محمد حسن',
   dateOfBirth: '2012-05-04',
   country: 'EG',
   guardianPhone: '+201091616307',
@@ -39,9 +40,18 @@ assert.deepEqual(opened, sample);
 ok('round-trips every field exactly');
 
 // every field is actually inside the sealed payload
-assert.equal(Object.keys(opened).length, APPLICANT_FIELDS.length);
+assert.equal(Object.keys(opened).length, APPLICANT_FIELDS.length + 1);
 for (const field of APPLICANT_FIELDS) assert.equal(opened[field], sample[field]);
-ok('carries all nine form fields');
+ok('carries every form field, plus the national ID an older application holds');
+
+// a new application carries no national ID and opens exactly as before
+const { nationalId: _retired, ...withoutId } = sample;
+const newBlob = await sealApplicantData(withoutId, KEY, 1, applicantAad(row));
+const openedNew = await openApplicantData(newBlob, KEY, applicantAad(row));
+assert.equal(Object.keys(openedNew).length, APPLICANT_FIELDS.length);
+assert.equal('nationalId' in openedNew, false);
+assert.equal(openedNew.studentNameAr, sample.studentNameAr);
+ok('a new application seals without a national ID and keeps the Arabic name');
 
 // no plaintext anywhere in the stored bytes
 const bytes = new TextDecoder('utf-8', { fatal: false }).decode(blob);

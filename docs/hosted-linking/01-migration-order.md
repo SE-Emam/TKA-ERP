@@ -37,8 +37,8 @@ in their headers.
 
 ### Added after the table below was read
 
-The table was read at `708e27b`. Five migrations landed after it; they are listed
-here rather than renumbering the table:
+The table was read at `708e27b`. Migrations that landed after it are listed here
+rather than renumbering the table:
 
 | File | What it does |
 |---|---|
@@ -47,6 +47,11 @@ here rather than renumbering the table:
 | `20261229000000_program_age_correction.sql` | Program age correction (main, Emam's commit 01874a8). |
 | `20261230000000_hide_unready_programs.sql` | Hides programs that are not ready to show (main). |
 | `20261231000000_pgcrypto_schema.sql` | pgcrypto resolution: `search_path = public, extensions` and unqualified `digest()` on every hashing function. |
+| `20261239000000_admissions_registration_model.sql` | Registration model (approved plan rev 7, 2026-12-20): `admissions.study_mode`/`study_privacy`/`school_grade`/`duplicate_key_hmac`, `profiles.display_name_ar`, `groups.mode`, the `admissions_config.offline_open` gate, `student_media`, the private `student-photos` bucket, and `students_sheet_outbox`. Creates no client write path and opens no gate. |
+| `20261240000000_tech_english_age_band.sql` | Data only: Tech English carries ages 7-18 (owner decision 2026-12-19), superseding the null-band migration. |
+
+Migrations `20261232` to `20261238` also landed after the table was read; the rows
+above are the ones this preparation added to.
 
 ## The real order (35 files)
 

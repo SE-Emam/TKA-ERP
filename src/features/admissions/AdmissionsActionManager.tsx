@@ -709,6 +709,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
                 <tbody>
                   {([
                     ['studentName', locale === 'ar' ? 'اسم الطالب' : 'Student name'],
+                    ['studentNameAr', locale === 'ar' ? 'اسم الطالب بالعربية' : 'Student name (Arabic)'],
                     ['dateOfBirth', locale === 'ar' ? 'تاريخ الميلاد' : 'Date of birth'],
                     ['country', locale === 'ar' ? 'الدولة' : 'Country'],
                     ['guardianPhone', locale === 'ar' ? 'هاتف ولي الأمر' : 'Guardian phone'],

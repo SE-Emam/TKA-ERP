@@ -7,6 +7,7 @@
 
 import {
   APPLICANT_FIELDS,
+  OPTIONAL_APPLICANT_FIELDS,
   type ApplicantData,
   type ApplicantField,
 } from '../_shared/applicantData.ts';
@@ -20,6 +21,12 @@ export interface ValidationResult {
 }
 
 const NAME_PATTERN = /^[A-Za-z][A-Za-z\s'.-]*$/;
+// The Arabic name (owner decision 2026-12-20): Arabic letters, the space and the
+// hyphen; at least two parts and at least five letters, so a single short word
+// is refused. The page applies the same rule; this is the second gate.
+const ARABIC_NAME_PATTERN = /^[\u0621-\u064A\s-]+$/;
+const ARABIC_NAME_MIN_PARTS = 2;
+const ARABIC_NAME_MIN_LENGTH = 5;
 const PHONE_PATTERN = /^\+?\d{8,15}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const NATIONAL_ID_PATTERN = /^\d{14}$/;
@@ -34,8 +41,13 @@ function digits(value: string): string {
 }
 
 /**
- * The same nine fields the form asks for, validated again on the server.
+ * The same fields the form asks for, validated again on the server.
  * A field the browser forgot to send is a refusal, not an empty string.
+ *
+ * The national ID is the one exception: it left the public form on 2026-12-20
+ * and is entered after approval, so a payload without it is complete. A payload
+ * that still carries one is validated as before, because older clients and
+ * older applications exist.
  */
 export function validateApplicant(payload: Record<string, unknown>): ValidationResult {
   const errors: string[] = [];
@@ -45,6 +57,15 @@ export function validateApplicant(payload: Record<string, unknown>): ValidationR
   if (!studentName) errors.push('studentName.required');
   else if (!NAME_PATTERN.test(studentName)) errors.push('studentName.pattern');
   else if (studentName.length < 12) errors.push('studentName.length');
+
+  const studentNameAr = read('studentNameAr');
+  if (!studentNameAr) errors.push('studentNameAr.required');
+  else if (!ARABIC_NAME_PATTERN.test(studentNameAr)) errors.push('studentNameAr.pattern');
+  else if (studentNameAr.split(/[\s-]+/).filter(Boolean).length < ARABIC_NAME_MIN_PARTS) {
+    errors.push('studentNameAr.parts');
+  } else if (studentNameAr.replace(/\s/g, '').length < ARABIC_NAME_MIN_LENGTH) {
+    errors.push('studentNameAr.length');
+  }
 
   const dateOfBirth = read('dateOfBirth');
   if (!dateOfBirth) errors.push('dateOfBirth.required');
@@ -73,9 +94,9 @@ export function validateApplicant(payload: Record<string, unknown>): ValidationR
   if (!email) errors.push('email.required');
   else if (!EMAIL_PATTERN.test(email)) errors.push('email.pattern');
 
+  // Optional since 2026-12-20: absent is complete, present must still be valid.
   const nationalId = read('nationalId').replace(/\D/g, '');
-  if (!nationalId) errors.push('nationalId.required');
-  else if (!NATIONAL_ID_PATTERN.test(nationalId)) errors.push('nationalId.pattern');
+  if (nationalId && !NATIONAL_ID_PATTERN.test(nationalId)) errors.push('nationalId.pattern');
 
   const courseId = read('courseId');
   if (!courseId) errors.push('courseId.required');
@@ -83,21 +104,29 @@ export function validateApplicant(payload: Record<string, unknown>): ValidationR
 
   if (errors.length > 0) return { ok: false, errors };
 
-  const data = {
+  const data: ApplicantData = {
     studentName,
+    studentNameAr,
     dateOfBirth,
     country: country.toUpperCase(),
     guardianPhone: digits(read('guardianPhone')),
     whatsapp: digits(read('whatsapp')),
     address,
     email: email.toLowerCase(),
-    nationalId,
     courseId,
-  } as ApplicantData;
+  };
+
+  // An older client may still send one; it is sealed only when it is there.
+  if (nationalId) data.nationalId = nationalId;
 
   // Belt and braces: nothing may be missing from the sealed payload.
   for (const field of APPLICANT_FIELDS) {
     if (!data[field]) return { ok: false, errors: [`${field}.required`] };
+  }
+  for (const field of OPTIONAL_APPLICANT_FIELDS) {
+    if (data[field] !== undefined && !data[field]) {
+      return { ok: false, errors: [`${field}.required`] };
+    }
   }
   return { ok: true, data, errors: [] };
 }
