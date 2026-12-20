@@ -1815,7 +1815,6 @@ function ageBandPhrase(course: LiveCourseOption | null, locale: 'ar' | 'en'): st
 
 export function AdmissionsPage() {
   const { locale, href } = useLocale();
-  const { user } = useAuth();
 
   const [step, setStep] = useState<number>(0);
   const [stepError, setStepError] = useState<string | null>(null);
@@ -2112,17 +2111,6 @@ export function AdmissionsPage() {
       return;
     }
 
-    if (!user) {
-      setNotice({
-        kind: 'error',
-        message:
-          locale === 'ar'
-            ? 'تقديم طلب الالتحاق يتطلب تسجيل الدخول أولاً ليُسجل باسمك في سجل القبول. بيانات النموذج محفوظة ولم تُرسل لنظام التجريبي.'
-            : 'Submitting an admission requires signing in first so the application is recorded under your identity. Your form data is kept and was not sent anywhere.',
-      });
-      return;
-    }
-
     if (!courseId) {
       setNotice({
         kind: 'error',
@@ -2169,18 +2157,39 @@ export function AdmissionsPage() {
         // closed or unavailable in their language, and it never carries a
         // database detail.
         let serverMessage: string | null = null;
+        let serverCode: string | null = null;
         try {
           const context = (error as { context?: { json?: () => Promise<unknown> } }).context;
           if (context && typeof context.json === 'function') {
-            const parsed = (await context.json()) as { message?: unknown };
+            const parsed = (await context.json()) as { message?: unknown; error?: unknown };
             if (typeof parsed?.message === 'string') serverMessage = parsed.message;
+            if (typeof parsed?.error === 'string') serverCode = parsed.error;
           }
         } catch {
           serverMessage = null;
+          serverCode = null;
         }
         if (serverMessage) {
           setNotice({ kind: 'error', message: serverMessage });
           return;
+        }
+        // The server refused the age against the programme's band: the sentence
+        // is the same one the browser shows, built here from the same rule.
+        if (serverCode === 'outside_band' && selectedCourse) {
+          const age = computeAgeFromIso(birthDate);
+          if (age !== null) {
+            setNotice({
+              kind: 'error',
+              message: ageBandMessage({
+                age,
+                minAge: selectedCourse.min_age,
+                maxAge: selectedCourse.max_age,
+                course: selectedCourse,
+                locale,
+              }),
+            });
+            return;
+          }
         }
         throw error;
       }
