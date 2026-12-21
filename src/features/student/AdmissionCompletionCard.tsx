@@ -120,10 +120,6 @@ export function AdmissionCompletionCard() {
     };
   }, [user?.id]);
 
-  if (visibility !== 'open' || !supabase || !user?.id) return null;
-
-  const studentId = user.id;
-
   // The card used to offer the field to a student who had already saved a number,
   // and a second save answered 409, which the card could only read as "under
   // review". The function answers one boolean for this and never the number, so
@@ -150,6 +146,10 @@ export function AdmissionCompletionCard() {
       cancelled = true;
     };
   }, [visibility, user?.id]);
+
+  if (visibility !== 'open' || !supabase || !user?.id) return null;
+
+  const studentId = user.id;
 
   async function saveNationalId(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
