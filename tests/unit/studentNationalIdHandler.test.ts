@@ -180,14 +180,67 @@ await test('a student with no approved application is refused', async () => {
   assert.equal(h.saved.length, 0);
 });
 
-await test('a student path with no date on the application is refused, not guessed', async () => {
+await test('a student with no date on the application gets the date the number carries', async () => {
+  // The number is 29901011234567: born 1999-01-01. This is the walk-in case.
   const h = harness({
     authenticate: async () => ({ id: STUDENT }),
     mayWrite: async () => 'self' as const,
     applicationDateOfBirth: async () => null,
   });
-  assert.equal((await h.handle(post({ student_id: STUDENT, national_id: ID }))).status, 400);
+  const res = await h.handle(post({ student_id: STUDENT, national_id: ID }));
+  assert.equal(res.status, 200);
+  assert.equal(h.saved.length, 1);
+  assert.equal(h.saved[0].date_of_birth, '1999-01-01', 'the date comes from the number itself');
+});
+
+await test('the sealed application wins when the two dates disagree, and the save says so', async () => {
+  // The application says 2012-05-04; the number says 1999-01-01.
+  const h = harness({
+    authenticate: async () => ({ id: STUDENT }),
+    mayWrite: async () => 'self' as const,
+    applicationDateOfBirth: async () => '2012-05-04',
+  });
+  const res = await h.handle(post({ student_id: STUDENT, national_id: ID }));
+  assert.equal(res.status, 200);
+  assert.equal(h.saved[0].date_of_birth, '2012-05-04', 'the sealed date is what is stored');
+  const body = await res.json() as { review?: boolean; message?: string };
+  assert.equal(body.review, true, 'the family is told the academy will look at it');
+  assert.ok(body.message && body.message.length > 0, 'and it is said in words');
+});
+
+await test('a number whose date is outside the course band is refused, and not saved', async () => {
+  const h = harness({
+    authenticate: async () => ({ id: STUDENT }),
+    mayWrite: async () => 'self' as const,
+    enrolledAgeBands: async () => [{ minAge: 8, maxAge: 16 }],
+  });
+  const res = await h.handle(post({ student_id: STUDENT, national_id: ID }));
+  assert.equal(res.status, 422);
   assert.equal(h.saved.length, 0);
+  const body = await res.json() as { error?: string; message?: string };
+  assert.equal(body.error, 'age_out_of_band');
+  assert.ok(body.message && body.message.length > 0);
+});
+
+await test('a number whose date fits the course band is saved', async () => {
+  const h = harness({
+    authenticate: async () => ({ id: STUDENT }),
+    mayWrite: async () => 'self' as const,
+    enrolledAgeBands: async () => [{ minAge: 24, maxAge: null }],
+  });
+  const res = await h.handle(post({ student_id: STUDENT, national_id: ID }));
+  assert.equal(res.status, 200);
+  assert.equal(h.saved.length, 1);
+});
+
+await test('a number whose digits cannot be read is refused with words, not values', async () => {
+  const h = harness();
+  const res = await h.handle(post({ ...VALID, national_id: '29902301234567' }));
+  assert.equal(res.status, 400);
+  const body = await res.json() as { error?: string; message?: string };
+  assert.equal(body.error, 'impossible_date');
+  assert.ok(body.message && body.message.length > 0);
+  assert.equal(JSON.stringify(body).includes('29902301234567'), false, 'no number in the answer');
 });
 
 await test('a blocked number gets the neutral under-review answer and is not saved', async () => {

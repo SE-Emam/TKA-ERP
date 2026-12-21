@@ -485,6 +485,14 @@
 
   .sp-hero-meta-val {
     font-size: 12px;
+    /* A programme name is a phrase, not a code: on a narrow screen it is
+       longer than the row, so it wraps inside its own item instead of running
+       past the card's edge. The label keeps its single line. */
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    white-space: normal;
+    text-align: end;
   }
 
   .sp-hero-enrollment-grid {

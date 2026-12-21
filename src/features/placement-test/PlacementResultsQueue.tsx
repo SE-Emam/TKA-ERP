@@ -9,6 +9,11 @@ import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useLocale } from '../../i18n/locale';
 import { supabase } from '../../lib/supabase/client';
 import { LEVEL_NAMES, type AchievedBand } from './placementTestApi';
+// The queue's own rules (.pt-queue-*) live in this stylesheet, and only the public
+// placement pages imported it, so on the admin route none of them applied: the
+// sub-line was not a block and the cells had no spacing or wrapping (D6a, and the
+// real cause behind D4).
+import './placement-test.css';
 
 type LeadStatus = 'new' | 'contacted' | 'closed';
 
@@ -178,8 +183,12 @@ export function PlacementResultsQueue() {
                           ? t('تأسيس')
                           : `${row.achieved} · ${LEVEL_NAMES[row.achieved][isAr ? 'ar' : 'en']}`
                         : '—'}
+                      {/* A block, not an inline span: rendered inline the phrase ran
+                          straight into the level name ("تأسيسstarts at level 1"), in
+                          both languages, because the sub-line had no separator and no
+                          line break of its own (D4). */}
                       {row.startLevel ? (
-                        <span className="pt-queue-sub">{isAr ? `يبدأ من المستوى ${row.startLevel}` : `starts at level ${row.startLevel}`}</span>
+                        <div className="pt-queue-sub">{isAr ? `يبدأ من المستوى ${row.startLevel}` : `starts at level ${row.startLevel}`}</div>
                       ) : null}
                     </td>
                     <td dir="ltr">{row.certificateCode ?? '—'}</td>

@@ -48,6 +48,61 @@ try {
 const CONFIGURED = Boolean(SUPABASE_URL && ANON_KEY && SERVICE_KEY && encryptionKey && lookupKey);
 const admin = CONFIGURED ? createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } }) : null;
 
+// The same block student-photo carries, so the two functions do not diverge.
+// Without it a browser on the public site cannot read any answer from this
+// function: the preflight is refused and every real call fails as a CORS error.
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, content-type, apikey, x-client-info, x-locale',
+  'access-control-allow-methods': 'POST, OPTIONS',
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function jsonResponse(body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...CORS },
+  });
+}
+
+/**
+ * The read branch: has this student a national ID saved already?
+ *
+ * It answers one boolean and never the number. The table it reads denies
+ * everyone but the service role, so the answer is computed here and only the
+ * boolean leaves. The same two callers the write path allows may ask: the
+ * student for their own record, and an administrator.
+ */
+async function nationalIdState(req: Request, body: Record<string, unknown>): Promise<Response> {
+  const authHeader = req.headers.get('Authorization') ?? '';
+  if (!authHeader.startsWith('Bearer ')) return jsonResponse({ error: 'missing or invalid session' }, 401);
+  const token = authHeader.slice('Bearer '.length).trim();
+  if (!token) return jsonResponse({ error: 'missing or invalid session' }, 401);
+  const { data, error } = await callerClient(token).auth.getUser();
+  if (error || !data?.user) return jsonResponse({ error: 'missing or invalid session' }, 401);
+
+  const studentId = typeof body.student_id === 'string' ? body.student_id.trim() : '';
+  if (!UUID.test(studentId)) return jsonResponse({ error: 'invalid request' }, 400);
+
+  let allowed = data.user.id === studentId;
+  if (!allowed) {
+    const { data: isAdmin, error: adminError } = await callerClient(token).rpc('is_admin');
+    allowed = !adminError && isAdmin === true;
+  }
+  if (!allowed) return jsonResponse({ error: 'not authorized to read a national id' }, 403);
+  if (!admin) return jsonResponse({ error: 'could not be read' }, 503);
+
+  const { data: row, error: readError } = await admin
+    .from('student_private_data')
+    .select('student_id, national_id_ciphertext')
+    .eq('student_id', studentId)
+    .maybeSingle();
+  if (readError) return jsonResponse({ error: 'could not be read' }, 500);
+  const ciphertext = (row as { national_id_ciphertext?: string | null } | null)?.national_id_ciphertext;
+  return jsonResponse({ saved: Boolean(ciphertext) }, 200);
+}
+
 type AuthedCaller = Caller & { token: string };
 
 function callerClient(token: string) {
@@ -138,6 +193,23 @@ const handle = createStudentNationalIdHandler({
     }
   },
 
+  // The age bands of the courses this student is registered in. The national ID
+  // carries a date of birth, and a date that does not fit the programme the
+  // student is actually in is worth stopping on: it usually means the number
+  // belongs to somebody else.
+  enrolledAgeBands: async (studentId) => {
+    if (!admin) return [];
+    const { data, error } = await admin
+      .from('enrollments')
+      .select('course:courses(min_age, max_age)')
+      .eq('student_id', studentId);
+    if (error || !data) return [];
+    return (data as Array<{ course: { min_age: number | null; max_age: number | null } | Array<{ min_age: number | null; max_age: number | null }> | null }>)
+      .map((row) => (Array.isArray(row.course) ? row.course[0] : row.course))
+      .filter((course): course is { min_age: number | null; max_age: number | null } => Boolean(course))
+      .map((course) => ({ minAge: course.min_age ?? null, maxAge: course.max_age ?? null }));
+  },
+
   isBlocked: async (hmac) => {
     if (!admin) return false;
     const hex = '\\x' + Array.from(hmac, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -174,12 +246,28 @@ const handle = createStudentNationalIdHandler({
 });
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   try {
-    return await handle(req);
+    // One read verb, taken before the write handler: it answers whether a
+    // national ID is saved for this student, and nothing else.
+    if (req.method === 'POST') {
+      let peek: unknown = null;
+      try {
+        peek = await req.clone().json();
+      } catch {
+        peek = null;
+      }
+      if (peek && typeof peek === 'object' && (peek as Record<string, unknown>).action === 'state') {
+        return await nationalIdState(req, peek as Record<string, unknown>);
+      }
+    }
+    const res = await handle(req);
+    for (const [key, value] of Object.entries(CORS)) res.headers.set(key, value);
+    return res;
   } catch {
     return new Response(JSON.stringify({ error: 'request failed' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...CORS },
     });
   }
 });

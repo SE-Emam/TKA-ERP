@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
@@ -45,6 +45,55 @@ const pages: { id: AdminPage; path: string; label: string; title: string; descri
   { id: 'settings', path: '/admin/settings', label: 'الإعدادات', title: 'إعدادات المنصة', description: 'حالة إعدادات المنصة والتكاملات الخدمية.' },
 ];
 
+/**
+ * A student's photo, on the student screen, one row at a time.
+ *
+ * The photo function decides who may see it — the administrator and the student
+ * themselves, and nobody else — and answers a link that expires after a minute.
+ * Nothing here knows or shows where the photo is stored: the link is whatever the
+ * function hands back, and every other answer is a plain sentence in the page's
+ * language.
+ */
+function StudentPhotoCell({ studentId }: { studentId: string }) {
+  const { t } = useLocale();
+  const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'refused' | 'error'>('idle');
+  const [url, setUrl] = useState<string | null>(null);
+
+  async function show() {
+    if (!supabase) {
+      setState('error');
+      return;
+    }
+    setState('loading');
+    const { data, error } = await supabase.functions.invoke('student-photo', {
+      body: { action: 'view', studentId },
+    });
+    const link = (data as { url?: string } | null)?.url;
+    if (!error && link) {
+      setUrl(link);
+      setState('ready');
+      return;
+    }
+    const status = (error as { context?: { status?: number } } | null)?.context?.status ?? 0;
+    setState(status === 404 ? 'empty' : status === 403 ? 'refused' : 'error');
+  }
+
+  if (state === 'ready' && url) {
+    return <img src={url} alt={t('صورة الطالب')} style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover' }} />;
+  }
+  if (state === 'idle') {
+    return (
+      <button type="button" className="button" onClick={() => void show()}>
+        {t('عرض الصورة')}
+      </button>
+    );
+  }
+  if (state === 'loading') return <span>{t('جارٍ تحميل الصورة…')}</span>;
+  if (state === 'empty') return <span>{t('مفيش صورة محفوظة.')}</span>;
+  if (state === 'refused') return <span>{t('مش مسموح تعرض الصورة دي.')}</span>;
+  return <span>{t('مش قادرين نحمّل الصورة دلوقتي.')}</span>;
+}
+
 function LiveAdminTable({
   caption,
   columns,
@@ -55,7 +104,7 @@ function LiveAdminTable({
 }: {
   caption: string;
   columns: string[];
-  rows: (string | number)[][] ;
+  rows: ReactNode[][];
   loading?: boolean;
   error?: string | null;
   emptyMessage?: string;
@@ -1064,6 +1113,7 @@ function StudentsPage() {
           e.course?.title || t('كورس عام'),
           e.status || '—',
           e.started_at ? new Date(e.started_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—',
+          <StudentPhotoCell key={e.student_id} studentId={e.student_id} />,
         ]);
 
         setRows(formatted);
@@ -1084,7 +1134,7 @@ function StudentsPage() {
     <>
       <LiveAdminTable
         caption={t('سجل الطلاب والتسجيلات')}
-        columns={[t('الطالب'), t('المقرر'), t('حالة التسجيل'), t('تاريخ البدء')]}
+        columns={[t('الطالب'), t('المقرر'), t('حالة التسجيل'), t('تاريخ البدء'), t('صورة الطالب')]}
         rows={rows}
         loading={loading}
         error={error}

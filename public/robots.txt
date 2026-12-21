@@ -4,4 +4,8 @@
 
 User-agent: *
 Allow: /
+# The registration preview is an administrator-only review route. It answers
+# "page not found" to everyone else and carries noindex, nofollow; this line keeps
+# crawlers from asking at all.
+Disallow: /preview/
 Sitemap: https://tka-egypt.com/sitemap.xml

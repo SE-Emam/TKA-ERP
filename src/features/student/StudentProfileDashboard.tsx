@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { supabase } from '../../lib/supabase/client';
 import { devPreviewRole } from '../../lib/devPreview';
+import { programmeLabel } from '../../lib/registrationFields';
 import {
   translateEnrollmentStatus,
   translateAttendanceStatus,
@@ -36,6 +37,8 @@ import './student-profile.css';
 interface EnrolledCourse {
   id: string;
   title: string;
+  /** The published course slug: it is what names the programme, in both languages. */
+  slug: string | null;
   programTitle: string | null;
   mode: string;
   rawStatus: string;
@@ -131,6 +134,34 @@ export function StudentProfileDashboard() {
   const { locale, dir, href, t } = useLocale();
   const isAr = locale === 'ar';
 
+  useEffect(() => {
+    let cancelled = false;
+    if (!supabase || !user?.id) {
+      setPhotoView('empty');
+      return;
+    }
+    setPhotoView('loading');
+    supabase.functions
+      .invoke('student-photo', { body: { action: 'view', studentId: user.id } })
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        const url = (data as { url?: string } | null)?.url;
+        if (!error && url) {
+          setServerPhoto(url);
+          setPhotoView('ready');
+          return;
+        }
+        const status = (error as { context?: { status?: number } } | null)?.context?.status ?? 0;
+        setPhotoView(status === 404 ? 'empty' : 'error');
+      })
+      .catch(() => {
+        if (!cancelled) setPhotoView('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
   const [activeTab, setActiveTab] = useState<'lectures' | 'courses' | 'assignments' | 'achievements' | 'certificates'>('lectures');
 
   // Enrollment masthead data (real columns only)
@@ -143,6 +174,17 @@ export function StudentProfileDashboard() {
 
   // Real academic ledger records
   const [courses, setCourses] = useState<EnrolledCourse[]>([]);
+  // The programme the student is actually enrolled in, named the way the site
+  // publishes it: the English page its English name, the Arabic page its Arabic
+  // one. It used to be the word "Tech Makers" for every student in every
+  // programme. With no enrolment there is nothing true to print, so the line
+  // shows a dash like the other empty cells.
+  const enrolmentProgramme = courses[0]
+    ? programmeLabel(
+        { slug: courses[0].slug ?? '', title: courses[0].title },
+        locale,
+      )
+    : '';
   const [lectures, setLectures] = useState<ScheduledLecture[]>([]);
   const [notifications, setNotifications] = useState<StudentNotification[]>([]);
   const [dataLoading, setDataLoading] = useState<boolean>(true);
@@ -178,6 +220,13 @@ export function StudentProfileDashboard() {
   // (tablet & phone). Default closed — the card data is not always open.
   const [heroDetailsOpen, setHeroDetailsOpen] = useState<boolean>(false);
   const [avatarSrc, setAvatarSrc] = useState<string | null>(() => readLocalAvatar(user?.id));
+  // The photo the academy holds, not just the one this browser remembers.
+  // The function answers a short-lived signed link to the student for their own
+  // record, and to nobody else. The answer carries no bucket or object key as a
+  // field and this page never prints one, but the signed link's own path does
+  // contain them, and the link stops working within a minute.
+  const [serverPhoto, setServerPhoto] = useState<string | null>(null);
+  const [photoView, setPhotoView] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const notifPanelRef = useRef<HTMLDivElement | null>(null);
   const notifButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -209,6 +258,7 @@ export function StudentProfileDashboard() {
       {
         id: 'dev-course-1',
         title: isAr ? 'مقرر تجريبي: أساسيات البرمجة' : 'Synthetic course: programming basics',
+        slug: 'techno-math',
         programTitle: isAr ? 'تكنو ماث (تجريبي)' : 'Techno Math (Synthetic)',
         mode: 'onsite',
         rawStatus: 'active',
@@ -217,6 +267,7 @@ export function StudentProfileDashboard() {
       {
         id: 'dev-course-2',
         title: isAr ? 'مقرر تجريبي: الروبوت التربوي' : 'Synthetic course: educational robotics',
+        slug: 'techno-math',
         programTitle: isAr ? 'تكنو ماث (تجريبي)' : 'Techno Math (Synthetic)',
         mode: 'onsite',
         rawStatus: 'active',
@@ -336,7 +387,7 @@ export function StudentProfileDashboard() {
         const { data: enrollData } = await supabase
           .from('enrollments')
           .select(
-            'id, status, started_at, course:courses(id, title, mode, program:programs(title))',
+            'id, status, started_at, course:courses(id, title, slug, mode, program:programs(title))',
           )
           .eq('student_id', user.id);
 
@@ -350,6 +401,7 @@ export function StudentProfileDashboard() {
               return {
                 id: e.id,
                 title: course?.title ?? (isAr ? 'مقرر غير مسمى' : 'Unnamed Course'),
+                slug: course?.slug ?? null,
                 programTitle: program?.title ?? null,
                 mode: course?.mode ?? '—',
                 rawStatus: e.status ?? '—',
@@ -693,16 +745,16 @@ export function StudentProfileDashboard() {
             {/* Avatar + Identity info */}
             <div className="sp-hero-identity">
               <div className="sp-hero-avatar">
-                {avatarSrc ? (
+                {serverPhoto || avatarSrc ? (
                   <img
                     className="sp-hero-avatar-img"
-                    src={avatarSrc}
+                    src={serverPhoto ?? avatarSrc ?? ''}
                     alt={profileName || (isAr ? 'الصورة الشخصية' : 'Profile photo')}
                   />
                 ) : (
                   <span className="sp-hero-avatar-fill" aria-hidden="true" />
                 )}
-                <span className="sp-hero-avatar-initials" style={avatarSrc ? { display: 'none' } : undefined}>
+                <span className="sp-hero-avatar-initials" style={serverPhoto || avatarSrc ? { display: 'none' } : undefined}>
                   {avatarInitials || (isAr ? 'ط' : 'S')}
                 </span>
                 <span className="sp-hero-avatar-state" title={isAr ? 'حساب منتظم مفعّل' : 'Regular active account'} />
@@ -719,6 +771,18 @@ export function StudentProfileDashboard() {
               </div>
 
               <div className="sp-hero-identity-info">
+                {/* The photo the academy holds, and what the card says when there is
+                    none or it cannot be read. The link it uses is short-lived and
+                    only ever handed to the student for their own record. */}
+                {photoView !== 'ready' && (
+                  <p className="sp-hero-desc" role="status">
+                    {photoView === 'loading'
+                      ? isAr ? 'جارٍ تحميل الصورة…' : 'Loading the photo…'
+                      : photoView === 'empty'
+                        ? isAr ? 'مفيش صورة محفوظة لسه.' : 'No photo is saved yet.'
+                        : isAr ? 'مش قادرين نحمّل الصورة دلوقتي.' : 'The photo could not be loaded right now.'}
+                  </p>
+                )}
                 <div className="sp-hero-name-row">
                   <h1 id="role-page-title" className="sp-hero-student-name">
                     {profileName || (isAr ? 'طالب: TKA مصر' : 'TKA Student')}
@@ -768,7 +832,10 @@ export function StudentProfileDashboard() {
                   <div className="sp-hero-meta-item">
                     <span className="sp-hero-meta-label">{isAr ? 'المجموعة:' : 'Group:'}</span>
                     <span className="sp-hero-meta-val">
-                      <span dir="ltr">{groupCode ? `Tech Makers (${groupCode})` : 'Tech Makers'}</span>
+                      <span>{enrolmentProgramme || '—'}</span>
+                      {groupCode && (
+                        <span dir="ltr">{` (${groupCode})`}</span>
+                      )}
                       {levelName && (
                         <span className="sp-hero-level-chip">
                           {isAr ? `المستوى ${levelName}` : `Level ${levelName}`}

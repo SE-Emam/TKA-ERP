@@ -1,3 +1,4 @@
+import re
 """Deployment-output verification for the published React site.
 
 Checks the built site in dist/ so a missing page, a missing redirect rule or a
@@ -65,7 +66,13 @@ for route in HIDDEN_ROUTES:
 # 4. robots.txt must point at the sitemap and must not block the public pages.
 robots = (DIST / "robots.txt").read_text(encoding="utf-8") if (DIST / "robots.txt").is_file() else ""
 require("Sitemap: https://tka-egypt.com/sitemap.xml" in robots, "robots.txt does not point at the sitemap")
-require("Disallow: /" not in robots, "robots.txt blocks the whole site")
+# Precise, not a substring: "Disallow: /" alone blocks the whole site, while
+# "Disallow: /preview/" is a single private path and is wanted.
+require(
+    not re.search(r"(?m)^\s*Disallow:\s*/\s*$", robots),
+    "robots.txt blocks the whole site",
+)
+require("Disallow: /preview/" in robots, "robots.txt does not exclude the preview route")
 
 # 5. Routing and headers are declared in vercel.json, and only there. Vercel is
 #    the host; it never read public/_headers or public/_redirects, and both files
