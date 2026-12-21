@@ -478,9 +478,25 @@ function ResultView({
         </h2>
         <p className="pt-score">
           <strong dir="ltr">{result.scorePercent}%</strong>{' '}
+          {isAr ? 'في الاختبار كله' : 'across the whole test'}
+        </p>
+        {/* The score above is a weighted total and nothing is decided by it.
+            What decides the level is the ladder: a level counts when enough of
+            its own questions were right. Saying only "pass mark 60%" beside the
+            total told a family they had failed, and then the page handed them a
+            certificate. */}
+        <p className="pt-note">
           {isAr
-            ? `من الدرجة الكلية · نسبة التخطي ${PASS_MARK_PERCENT}%`
-            : `of the total score · pass mark ${PASS_MARK_PERCENT}%`}
+            ? `كل مستوى بيتقيّم لوحده: المستوى بيتحسب لما ${PASS_MARK_PERCENT}% من أسئلته على الأقل تكون صح.`
+            : `Each level is passed on its own questions: a level counts when at least ${PASS_MARK_PERCENT}% of its own questions were answered correctly.`}
+          {result.achieved !== 'pre-a1' && (
+            <>
+              {' '}
+              {isAr
+                ? 'المستوى اللي عدّيته هو السطر الملوّن في سلم المستويات تحت.'
+                : 'The highlighted row in the level ladder below is the level you passed.'}
+            </>
+          )}
         </p>
       </div>
 

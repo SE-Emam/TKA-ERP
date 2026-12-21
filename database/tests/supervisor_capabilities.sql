@@ -47,6 +47,7 @@ declare
   v_placed uuid;
   v_list_count integer;
   v_visible_course1 integer;
+  v_group_grant uuid;
 begin
   -- -----------------------------------------------------------------------
   -- 0. Supervisor status alone grants no read access.
@@ -418,20 +419,46 @@ begin
   insert into public.profiles (id, display_name) values (v_student2, 'Supervisor Test Student');
   insert into public.user_roles (user_id, role) values (v_student2, 'student');
 
-  -- A key only supports the scopes it can enforce. A group-scoped enrollment
-  -- grant would silently match nothing, so the server rejects it up front.
+  -- A key only supports the scopes it can enforce. The group scope is resolved
+  -- through the enrollment's active membership, so the server accepts it on a
+  -- real group, and still refuses a scope the key cannot enforce at all, or a
+  -- grant that would point at nothing.
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   begin
     perform public.admin_grant_supervisor_permission(
-      v_supervisor, 'enrollments.manage', 'group', 'dddddddd-0000-0000-0000-000000000002'
+      v_supervisor, 'enrollments.manage', 'trainer', v_trainer
     );
-    raise exception 'FAIL: enrollments.manage accepted a group scope';
+    raise exception 'FAIL: enrollments.manage accepted a trainer scope';
   exception
     when others then
       if position('invalid_scope_for_key' in sqlerrm) = 0 then
         raise exception 'FAIL: invalid enrollment scope error was: %', sqlerrm;
       end if;
   end;
+
+  begin
+    perform public.admin_grant_supervisor_permission(
+      v_supervisor, 'enrollments.manage', 'group', 'dddddddd-0000-0000-0000-0000000000ff'
+    );
+    raise exception 'FAIL: a group-scoped grant on a missing group was accepted';
+  exception
+    when others then
+      if position('scope_not_found' in sqlerrm) = 0 then
+        raise exception 'FAIL: missing group scope error was: %', sqlerrm;
+      end if;
+  end;
+
+  v_group_grant := public.admin_grant_supervisor_permission(
+    v_supervisor, 'students.view', 'group', 'dddddddd-0000-0000-0000-000000000002'
+  );
+  perform set_config('request.jwt.claim.sub', v_supervisor::text, true);
+  if v_group_grant is null
+     or not public.has_grant(v_supervisor, 'students.view', 'group', 'dddddddd-0000-0000-0000-000000000002') then
+    raise exception 'FAIL: a group-scoped students.view grant did not answer its own group check';
+  end if;
+  raise notice 'PASS: group-scoped students/enrollments grants are accepted on a real group only';
+
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
 
   perform public.admin_grant_supervisor_permission(
     v_supervisor, 'enrollments.manage', 'course', v_course2

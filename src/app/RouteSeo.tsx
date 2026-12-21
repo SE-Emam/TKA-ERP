@@ -24,8 +24,9 @@ export function RouteSeo() {
         ? {
             title: program.title[locale],
             summary: (program.metaDescription ?? program.summary)[locale],
-            // Owner decision 2026-12-17: a programme marked not visible stays
-            // reachable by direct URL but is kept out of the search index.
+            // Owner decision 2026-12-21: a programme marked not visible has no
+            // route at all, so this rule cannot match one today. It stays for a
+            // page that must remain live while staying out of the index.
             hidden: program.visible === false,
           }
         : undefined,

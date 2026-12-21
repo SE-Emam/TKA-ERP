@@ -18,6 +18,7 @@ import {
 } from '../student/icons';
 import { translateGroupStatus, translateLessonStatus } from '../../i18n/status';
 import { useSupervisorGrants } from './useSupervisorGrants';
+import { grantAllowsEnrollmentManage, isGroupOnlyManageScope } from './enrollmentScope';
 import './supervisor-operations.css';
 
 interface AuditLesson {
@@ -98,6 +99,9 @@ export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab 
   const [groupTrainers, setGroupTrainers] = useState<Record<string, GroupTrainer[]>>({});
   const [enrollments, setEnrollments] = useState<SupervisorEnrollment[]>([]);
   const [enrollmentsLoading, setEnrollmentsLoading] = useState(false);
+  // A failed load is not an empty scope: keep the two apart so the tab never
+  // shows a restricted notice next to "no enrollments" at the same time.
+  const [enrollmentsError, setEnrollmentsError] = useState<string | null>(null);
   const [enrollStudentId, setEnrollStudentId] = useState('');
   const [enrollCourseId, setEnrollCourseId] = useState('');
   const [enrollingStudent, setEnrollingStudent] = useState(false);
@@ -180,7 +184,24 @@ export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab 
   const canUseGroupsTab = canViewGroups || canManageCourses || canManageTrainers;
   const canViewStudents =
     has('students.view') || has('enrollments.view') || has('enrollments.manage');
-  const canManageEnrollments = has('enrollments.manage');
+  // A supervisor whose student scope is one group sees a student only once that
+  // student is placed in the group; say so instead of implying an empty scope.
+  const studentScopeTypes = [
+    ...scopeTypesFor('students.view'),
+    ...scopeTypesFor('enrollments.view'),
+    ...scopeTypesFor('enrollments.manage'),
+  ];
+  const groupOnlyStudentScope =
+    !isAdmin &&
+    studentScopeTypes.length > 0 &&
+    !studentScopeTypes.includes('all') &&
+    !studentScopeTypes.includes('course');
+  // The write RPCs check course scope, so a group-scoped manage grant can only
+  // read. Render the controls when the grant can actually carry them out, and
+  // say why when it cannot.
+  const enrollmentManageScopes = scopeTypesFor('enrollments.manage');
+  const canManageEnrollments = grantAllowsEnrollmentManage(enrollmentManageScopes, isAdmin);
+  const manageGroupScopeOnly = isGroupOnlyManageScope(enrollmentManageScopes, isAdmin);
   const canPlaceStudents = has('groups.manage');
   const canViewFinance =
     has('finance.view') || has('finance.manage') || has('finance.dues') || has('finance.payments');
@@ -394,12 +415,14 @@ export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab 
       return;
     }
     setEnrollmentsLoading(true);
+    setEnrollmentsError(null);
     try {
       const { data, error: rpcError } = await supabase.rpc('list_supervisor_enrollments');
       if (rpcError) throw rpcError;
       setEnrollments((data ?? []) as SupervisorEnrollment[]);
     } catch (err: any) {
-      setStudentActionNotice({ kind: 'error', message: err?.message || String(err) });
+      setEnrollments([]);
+      setEnrollmentsError(err?.message || String(err));
     } finally {
       setEnrollmentsLoading(false);
     }
@@ -1323,6 +1346,20 @@ export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab 
                           ? 'عرض الطلاب وتسجيلاتهم ضمن النطاق الممنوح (صلاحية عرض فقط).'
                           : 'Read-only view of students and enrollments in the granted scope.'}
                     </p>
+                    {groupOnlyStudentScope && (
+                      <p className="supervisor-tab-desc">
+                        {locale === 'ar'
+                          ? 'نطاقك مجموعة واحدة: يظهر الطالب هنا بعد تسكينه في مجموعتك، والطلاب غير المسكَّنين لا يظهرون.'
+                          : 'Your scope is one group: a student appears here once they are placed in your group. Unplaced students are not shown.'}
+                      </p>
+                    )}
+                    {manageGroupScopeOnly && (
+                      <p className="supervisor-tab-desc">
+                        {locale === 'ar'
+                          ? 'إدارة التسجيلات تحتاج نطاق كورس، وصلاحيتك على إدارة التسجيلات محدودة بمجموعة. الصفحة تعرض طلاب مجموعتك للعرض فقط.'
+                          : 'Managing enrollments needs course scope. Your enrollments.manage grant covers one group, so this page shows your group read-only.'}
+                      </p>
+                    )}
                   </div>
 
                   {studentActionNotice && (
@@ -1394,6 +1431,8 @@ export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab 
 
                   {enrollmentsLoading ? (
                     <StatusPanel kind="loading" message={locale === 'ar' ? 'جارٍ جلب التسجيلات…' : 'Loading enrollments…'} />
+                  ) : enrollmentsError ? (
+                    <StatusPanel kind="error" message={enrollmentsError} />
                   ) : enrollments.length === 0 ? (
                     <StatusPanel
                       kind="empty"

@@ -21,10 +21,9 @@ ROBOTS="$ROOT/public/robots.txt"
 
 TODAY=$(date +%Y-%m-%d)
 
-# Visible public routes only. The hidden programme pages (/digitalization and
-# /free-courses) are live and reachable by direct URL but stay out of the
-# sitemap, and they carry a noindex directive at runtime
-# (src/lib/robots.ts). Owner decision 2026-12-17.
+# Visible public routes only. The two hidden programme pages (/digitalization
+# and /free-courses) had their addresses closed on 2026-12-21 (owner decision,
+# superseding 2026-12-17), so they must never appear here.
 PATHS="/ /about /programs /tech-makers /techno-math /tech-english /placement-test /admissions /certificate /privacy"
 
 {

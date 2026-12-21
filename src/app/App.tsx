@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useCallback, useRef, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import logo from '../assets/logo-blue-header.webp';
 import footerLogo from '../assets/logo-white-header.webp';
@@ -44,6 +44,17 @@ import '../styles/tech-makers.css';
 import '../styles/motion.css';
 import { IconFacebook, IconGlobe, IconLogout, IconWhatsApp } from '../features/student/icons';
 import { CONTACT_LABELS, FACEBOOK_URL, whatsappUrlFor } from '../lib/contactChannels';
+
+/**
+ * The not-found marker (decision memo D-02.4, 2026-12-21).
+ *
+ * The header's language switcher builds the same path in the other language. On
+ * an address that does not exist, that path is another address that does not
+ * exist, so the switcher sends the visitor to that language's home instead. The
+ * screen marks itself, so the rule also covers the preview route's refusal,
+ * which deliberately shows the same screen.
+ */
+const NotFoundContext = createContext<() => void>(() => {});
 
 /**
  * WP-5 §4 — Canonical /dashboard routing decision (19-visual-system-contract.md):
@@ -94,6 +105,10 @@ function DashboardRedirect() {
 
 function NotFound() {
   const { tr, href } = useLocale();
+  const noteNotFound = useContext(NotFoundContext);
+  useEffect(() => {
+    noteNotFound();
+  }, [noteNotFound]);
   return (
     <section className="page-banner">
       <div className="wrap">
@@ -135,6 +150,10 @@ function AppShell() {
   const { user, userRole, signOut } = useAuth();
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [programsOpen, setProgramsOpen] = useState(false);
+  // The address that showed the not-found screen; it is compared with the live
+  // pathname, so leaving the screen needs no reset.
+  const [notFoundPath, setNotFoundPath] = useState<string | null>(null);
+  const noteNotFound = useCallback(() => setNotFoundPath(window.location.pathname), []);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const programsButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -184,6 +203,10 @@ function AppShell() {
   }
 
   const languageTarget = (next: (typeof LOCALES)[number]) => {
+    // On the not-found screen the same path in the other language is another
+    // not-found screen, so the switcher offers that language's home instead of
+    // a dead address (decision memo D-02.4).
+    if (notFoundPath === location.pathname) return `/${next}`;
     if (appPath === '/') return `/${next}`;
     return `/${next}${appPath}`;
   };
@@ -331,6 +354,7 @@ function AppShell() {
     </div>
 
       <main id="main-content" tabIndex={-1}>
+        <NotFoundContext.Provider value={noteNotFound}>
         <Suspense
           fallback={
             <div className="wrap" role="status" aria-live="polite">
@@ -413,6 +437,7 @@ function AppShell() {
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
+        </NotFoundContext.Provider>
       </main>
 
       <div className="home-footer-frame home-footer-frame--compact">

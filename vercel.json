@@ -63,6 +63,16 @@
   ],
   "redirects": [
     {
+      "source": "/en/placement-test/certificate",
+      "destination": "/en/placement-test",
+      "permanent": false
+    },
+    {
+      "source": "/ar/placement-test/certificate",
+      "destination": "/ar/placement-test",
+      "permanent": false
+    },
+    {
       "source": "/web/",
       "destination": "/en",
       "permanent": true
@@ -195,7 +205,215 @@
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/about",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/about",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/programs",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/programs",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/tech-makers",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/tech-makers",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/techno-math",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/techno-math",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/tech-english",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/tech-english",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/admissions",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/admissions",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/contact-request",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/contact-request",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/gallery",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/gallery",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/preview/registration",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/preview/registration",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/certificate",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/certificate",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/placement-test",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/placement-test",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/placement-test/certificate/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/placement-test/certificate/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/admin/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/admin/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/student",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/student/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/student",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/student/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/trainer",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/trainer/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/trainer",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/trainer/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/guardian",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/guardian/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/guardian",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/guardian/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/supervisor",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/supervisor/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/supervisor",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/supervisor/(.*)",
       "destination": "/index.html"
     }
   ]

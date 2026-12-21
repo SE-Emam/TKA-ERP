@@ -23,9 +23,9 @@ REACT_ROUTES = [
     "/", "/about", "/programs", "/tech-makers", "/techno-math", "/tech-english",
     "/admissions", "/certificate", "/privacy",
 ]
-# Hidden programme pages: live and reachable by direct URL, kept out of the
-# sitemap and marked noindex at runtime (owner decision 2026-12-17). They must
-# not come back into the sitemap.
+# Hidden programme pages: their addresses were closed on 2026-12-21 (owner
+# decision, superseding 2026-12-17), so they must never come back into the
+# sitemap even though their content stays in the repository.
 HIDDEN_ROUTES = ["/digitalization", "/free-courses"]
 
 failures: list[str] = []
@@ -91,9 +91,35 @@ if vercel_file.is_file():
                    "/web/ar/privacy.html", "/web/admissions.html"):
         require(legacy in vercel_redirects, f"vercel.json does not redirect {legacy}")
 
-    require(any(rule.get("source") in ("/*", "/(.*)") and rule.get("destination") == "/index.html"
-                for rule in vercel.get("rewrites", [])),
-            "vercel.json has no React application fallback rewrite")
+    # D-01 (2026-12-21): the catch-all rewrite this check used to require sent
+    # every path to the shell, so an unknown address answered 200 — a soft 404 by
+    # Vercel's own description. The application's addresses are listed instead,
+    # and the host answers everything else from dist/404.html with a real 404.
+    rewrites = vercel.get("rewrites", [])
+    require(
+        not any(rule.get("source") in ("/*", "/(.*)") for rule in rewrites),
+        "vercel.json has a catch-all rewrite: an unknown path would answer 200 again",
+    )
+    require(rewrites, "vercel.json lists no rewrite for the application addresses")
+    require(
+        all(rule.get("destination") == "/index.html" for rule in rewrites),
+        "a rewrite in vercel.json does not point at /index.html",
+    )
+    sources = {rule.get("source") for rule in rewrites}
+    for route in REACT_ROUTES + ["/login", "/contact-request", "/gallery", "/placement-test"]:
+        for lang in ("en", "ar"):
+            wanted = f"/{lang}{'' if route == '/' else route}"
+            require(wanted in sources, f"vercel.json does not serve {wanted}")
+    not_found = DIST / "404.html"
+    require(not_found.is_file(), "missing dist/404.html: an unknown path would get the host's default 404 page")
+    if not_found.is_file() and (DIST / "index.html").is_file():
+        shell = (DIST / "index.html").read_text(encoding="utf-8")
+        entry_script = next(iter(re.findall(r'<script[^>]+src="(/assets/[^"]+\.js)"', shell)), "")
+        require(entry_script != "", "the built shell carries no entry script")
+        require(
+            entry_script in not_found.read_text(encoding="utf-8"),
+            "dist/404.html is not the application shell: the not-found screen would not render",
+        )
 
     catch_all = next((rule for rule in vercel.get("headers", [])
                       if rule.get("source") in ("/*", "/(.*)")), None)
