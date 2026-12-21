@@ -271,7 +271,7 @@ const SUPERVISOR_GRANTS_CATALOG = [
   {
     key: 'students.view',
     title: 'استعراض بيانات الطلاب',
-    description: 'الاطلاع على حسابات الطلاب وتسجيلاتهم وأعضاء مجموعاتهم ضمن النطاق الممنوح.',
+    description: 'الاطلاع على حسابات الطلاب وتسجيلاتهم وأعضاء مجموعاتهم ضمن النطاق الممنوح. النطاق على مجموعة يعرض الطلاب المسكَّنين فيها فقط.',
     defaultScope: 'all',
   },
   {
@@ -363,9 +363,9 @@ const SUPERVISOR_GRANT_SCOPES: Record<string, string[]> = {
   'admissions.review': ['admissions'],
   'groups.view': ['all', 'course', 'group'],
   'groups.manage': ['all', 'course', 'group'],
-  'students.view': ['all', 'course'],
-  'enrollments.view': ['all', 'course'],
-  'enrollments.manage': ['all', 'course'],
+  'students.view': ['all', 'course', 'group'],
+  'enrollments.view': ['all', 'course', 'group'],
+  'enrollments.manage': ['all', 'course', 'group'],
   'trainers.view': ['all', 'trainer'],
   'trainers.manage': ['all'],
   'attendance.approve': ['all', 'course', 'group'],

@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // The published product is the React application (owner decision, Nov 2026).
@@ -20,6 +20,41 @@ const LEGACY_STATIC_INPUTS = [
   'design-preview/about.html',
   'design-preview/index.html',
 ];
+
+/**
+ * Publishes the built shell as dist/404.html.
+ *
+ * Vercel answers a request that matches no file and no rewrite with `404.html`
+ * and a 404 status (vercel.com/docs/routing/custom-404-pages). The site's
+ * not-found screen lives in the application, so the shell is published under
+ * that name too: a visitor sees the site's own screen in their language, and a
+ * crawler gets a real 404 instead of a 200 that carries a not-found view.
+ * vercel.json lists the addresses the site does serve
+ * (src/app/publicRoutePaths.ts); everything else lands here.
+ *
+ * closeBundle, not writeBundle: the font preload links above are written into
+ * index.html by another plugin's writeBundle, and the 404 page must carry them
+ * too. closeBundle runs after every writeBundle hook.
+ */
+function emitNotFoundPage(): Plugin {
+  let outDir = '';
+  return {
+    name: 'emit-404-page',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    async closeBundle() {
+      if (!outDir) return;
+      try {
+        const html = await readFile(resolve(outDir, 'index.html'), 'utf8');
+        await writeFile(resolve(outDir, '404.html'), html, 'utf8');
+      } catch {
+        // index.html is written by every build; when it is missing the build has
+        // already failed for its own reason.
+      }
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
@@ -89,6 +124,7 @@ export default defineConfig({
         await writeFile(htmlPath, html.replace('  </head>', `${links}\n  </head>`), 'utf8');
       },
     },
+    emitNotFoundPage(),
   ],
   build: {
     // Never publish source maps: a map hands a reader the original modules and

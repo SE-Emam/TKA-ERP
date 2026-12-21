@@ -16,12 +16,24 @@ export interface AppRoute {
   element: ReactNode;
 }
 
-export const programRoutes: AppRoute[] = programs.map((p) => ({
-  path: `/${p.id}`,
-  label: p.title.en,
-  title: p.title.en,
-  element: <ProgramDetailPage programId={p.id} />,
-}));
+/**
+ * One route per programme the owner has made visible.
+ *
+ * A programme marked `visible: false` keeps its content and its copy in the
+ * repository, but it has no address: the direct URL answers the site's
+ * not-found screen in both languages, no list links to it, and the sitemap
+ * never lists it. Owner decision 2026-12-21, which supersedes the 2026-12-17
+ * decision to keep the two pages live and out of the index only. Re-showing a
+ * programme is one flip of its `visible` flag.
+ */
+export const programRoutes: AppRoute[] = programs
+  .filter((p) => p.visible !== false)
+  .map((p) => ({
+    path: `/${p.id}`,
+    label: p.title.en,
+    title: p.title.en,
+    element: <ProgramDetailPage programId={p.id} />,
+  }));
 
 export const publicRoutes: AppRoute[] = [
   { path: '/programs', label: 'Programs', title: 'Programs', element: <ProgramsPage /> },

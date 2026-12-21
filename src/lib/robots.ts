@@ -5,10 +5,11 @@
  * index/noindex rule lives here, in one place, and is covered by
  * tests/unit/robots.test.ts.
  *
- * Owner decision 2026-12-17: a programme page can be live for direct visitors
- * while staying out of the search index. Those pages keep their links
- * followable, so the directive is "noindex, follow" rather than "noindex,
- * nofollow".
+ * Owner decision 2026-12-21 closed the addresses of the two hidden programmes,
+ * so no page uses the `hidden` branch today: a programme the owner has not made
+ * visible has no route at all. The branch stays because it is the site's index
+ * policy for any future page that must be live and out of the index, and
+ * tests/unit/robots.test.ts still holds it.
  */
 
 export interface RobotsInput {

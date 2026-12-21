@@ -10,6 +10,10 @@ import {
   sortNewestFirst,
   type CertificateRow,
 } from '../../src/features/certificates/certificateLookupApi.ts';
+import {
+  PLACEMENT_CODE_ALPHABET,
+  isPlacementCertificateCode,
+} from '../../src/lib/placementCertificateCode.ts';
 
 const results: string[] = [];
 function test(name: string, fn: () => void | Promise<void>) {
@@ -226,6 +230,35 @@ await test('a genuine backend failure still reads as unavailable', async () => {
   // No status at all: the request never reached the function.
   const network = fakeFunctions(() => ({ data: null, error: { message: 'Failed to send a request to the Edge Function' } }));
   assert.deepEqual(await lookupCertificates(network.client, 'national-id', '29001011234567'), { kind: 'unavailable' });
+});
+
+await test('a placement certificate code is recognised, a serial is not', () => {
+  // The placement test mints ten characters from an alphabet without I, L, O, 0
+  // or 1; the academic serial is four to ten digits with an optional MK suffix.
+  assert.equal(isPlacementCertificateCode('TGSN5JSC9S'), true);
+  assert.equal(isPlacementCertificateCode('tgsn5jsc9s'), true, 'case is not the visitor’s problem');
+  assert.equal(isPlacementCertificateCode('  TGSN5JSC9S  '), true);
+  assert.equal(isPlacementCertificateCode('400213'), false);
+  assert.equal(isPlacementCertificateCode('400213BT'), false);
+  assert.equal(isPlacementCertificateCode('29001011234567'), false, 'a national ID is not a placement code');
+  assert.equal(isPlacementCertificateCode('TGSN5JSC9'), false, 'nine characters is not a code');
+  assert.equal(isPlacementCertificateCode('TGSN5JSC9SI'), false, 'I is not in the alphabet');
+  assert.equal(isPlacementCertificateCode('TGSN5JSC9SL'), false, 'L is not in the alphabet');
+  assert.equal(isPlacementCertificateCode('TGSN5JSC9SO'), false, 'O is not in the alphabet');
+  assert.equal(isPlacementCertificateCode('TGSN5JSC9S0'), false, 'zero is not in the alphabet');
+  assert.equal(isPlacementCertificateCode('TGSN5JSC9S1'), false, 'one is not in the alphabet');
+});
+
+await test('the recogniser accepts exactly the alphabet the placement test mints from', () => {
+  // Not the comment's word for it: the alphabet is the string in the placement
+  // function, and every character of it is tried here in both directions.
+  const MINTING_ALPHABET = PLACEMENT_CODE_ALPHABET;
+  const all = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  for (const ch of all) {
+    const accepted = isPlacementCertificateCode(ch.repeat(10));
+    assert.equal(accepted, MINTING_ALPHABET.includes(ch), `character ${ch} disagrees with the minting alphabet`);
+  }
+  assert.equal(MINTING_ALPHABET.length, 31, 'the alphabet is 23 letters and 8 digits');
 });
 
 console.log(results.join('\n'));

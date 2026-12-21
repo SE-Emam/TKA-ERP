@@ -4,6 +4,8 @@ import { useAuth } from '../auth/AuthProvider';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
+import { GuardianStudentList, type LinkedStudent } from './GuardianStudentList';
+import { resolveGuardianPhase, shouldRetryEmptyRead } from './guardianLoadState';
 import {
   IconAcademicBadge,
   IconAlertTriangle,
@@ -11,22 +13,17 @@ import {
   IconCourse,
   IconCreditCard,
   IconFileText,
-  IconHourglass,
-  IconPlus,
   IconShieldCheck,
   IconUser,
   IconX,
 } from '../student/icons';
-import {
-  translateAttendanceStatus,
-  translateEnrollmentStatus,
-} from '../../i18n/status';
+import { translateEnrollmentStatus } from '../../i18n/status';
+import { GuardianAttendanceTab, type GuardianAttendanceRow } from './GuardianAttendanceTab';
 import '../supervisor/supervisor-operations.css';
 
-interface LinkedStudent {
-  link_id: string;
+interface GuardianLinkRow {
+  id: string;
   student_id: string;
-  display_name: string;
   verified_at: string | null;
 }
 
@@ -52,6 +49,14 @@ interface StudentAssessment {
   course_title: string;
 }
 
+/**
+ * No attendance source is connected to the guardian desk yet (QA defect D-T5):
+ * there is no guardian read policy on attendance_records, so the desk cannot
+ * read the linked student's sessions. The tab renders an explicit empty state
+ * from this empty list and never falls back to demo rows.
+ */
+const GUARDIAN_ATTENDANCE_ROWS: GuardianAttendanceRow[] = [];
+
 export function GuardianWorkspaceView() {
   const { user, signOut } = useAuth();
   const { t, locale } = useLocale();
@@ -61,7 +66,11 @@ export function GuardianWorkspaceView() {
   const [enrollments, setEnrollments] = useState<StudentEnrollment[]>([]);
   const [assessments, setAssessments] = useState<StudentAssessment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Two separate failures on purpose: a failed link read is a failed load, a
+  // failed detail read is not a statement about whether a student is linked.
+  const [listError, setListError] = useState<string | null>(null);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
 
   // Active tab
   const [activeTab, setActiveTab] = useState<'overview' | 'finance' | 'attendance' | 'progress'>('overview');
@@ -73,26 +82,44 @@ export function GuardianWorkspaceView() {
   const [excuseSubmissionError, setExcuseSubmissionError] = useState<string | null>(null);
   const excuseModal = useModalTrap(showExcuseModal, () => setShowExcuseModal(false));
 
+  /**
+   * One read of the guardian's active links. Errors are returned, not thrown,
+   * so the caller can tell "the read failed" from "there are no links".
+   */
+  async function readLinkedStudents() {
+    if (!supabase || !user) return { links: [] as GuardianLinkRow[], error: null as { message: string } | null };
+    const { data, error: readErr } = await supabase
+      .from('guardian_links')
+      .select('id, student_id, verified_at')
+      .eq('guardian_id', user.id)
+      .is('revoked_at', null);
+    return { links: (data ?? []) as GuardianLinkRow[], error: readErr };
+  }
+
   async function loadGuardianData() {
     if (!supabase || !user) return;
     setLoading(true);
-    setError(null);
+    setListError(null);
 
     try {
-      // 1. Fetch guardian links
-      const { data: links, error: lErr } = await supabase
-        .from('guardian_links')
-        .select('id, student_id, verified_at')
-        .eq('guardian_id', user.id)
-        .is('revoked_at', null);
+      let { links, error: readErr } = await readLinkedStudents();
+      if (readErr) throw readErr;
 
-      if (lErr) throw lErr;
+      // QA defect D-T11: an empty first read is the shape the false empty took.
+      // Ask the auth client for its session (a request sent before the access
+      // token is attached comes back empty under RLS, not as an error) and read
+      // once more before the desk is allowed to say no student is linked.
+      if (shouldRetryEmptyRead({ studentCount: links.length, alreadyRetried: false })) {
+        await supabase.auth.getSession();
+        ({ links, error: readErr } = await readLinkedStudents());
+        if (readErr) throw readErr;
+      }
 
-      const studentIds = (links ?? []).map((l) => l.student_id);
-
-      // Attempt to load profile names (fallback to formatted code if restricted by RLS)
       let nameMap = new Map<string, string>();
+      const studentIds = links.map((l) => l.student_id);
       if (studentIds.length > 0) {
+        // Names are cosmetic: a restricted or failed profile read falls back to
+        // the student code rather than failing the page.
         const { data: profs } = await supabase
           .from('profiles')
           .select('id, display_name')
@@ -102,12 +129,14 @@ export function GuardianWorkspaceView() {
         }
       }
 
-      const formattedStudents: LinkedStudent[] = (links ?? []).map((l) => ({
+      const formattedStudents: LinkedStudent[] = links.map((l) => ({
         link_id: l.id,
         student_id: l.student_id,
         display_name:
           nameMap.get(l.student_id) ||
-          (locale === 'ar' ? `طالب معتمد (TKA-${l.student_id.slice(0, 8).toUpperCase()})` : `Verified Student (${l.student_id.slice(0, 8)})`),
+          (locale === 'ar'
+            ? `طالب معتمد (TKA-${l.student_id.slice(0, 8).toUpperCase()})`
+            : `Verified Student (${l.student_id.slice(0, 8)})`),
         verified_at: l.verified_at,
       }));
 
@@ -118,16 +147,29 @@ export function GuardianWorkspaceView() {
 
       if (targetStudentId) {
         await loadStudentDetails(targetStudentId);
+      } else {
+        setEnrollments([]);
+        setAssessments([]);
+        setDetailsError(null);
       }
     } catch (err: any) {
-      setError(err?.message || String(err));
+      setListError(err?.message || String(err));
     } finally {
       setLoading(false);
     }
   }
 
-  async function loadStudentDetails(studentId: string) {
+  async function loadStudentDetails(studentId: string, options: { keepPrevious?: boolean } = {}) {
     if (!supabase) return;
+    // A different student must never inherit the previous student's records; a
+    // refetch of the same student keeps the last good data on screen instead of
+    // flashing zeros (QA defect D-T11).
+    if (!options.keepPrevious) {
+      setEnrollments([]);
+      setAssessments([]);
+    }
+    setDetailsLoading(true);
+    setDetailsError(null);
     try {
       // 2. Fetch student enrollments
       const { data: enrollData, error: eErr } = await supabase
@@ -165,7 +207,9 @@ export function GuardianWorkspaceView() {
       }));
       setAssessments(formattedAssess);
     } catch (err: any) {
-      setError(err?.message || String(err));
+      setDetailsError(err?.message || String(err));
+    } finally {
+      setDetailsLoading(false);
     }
   }
 
@@ -174,8 +218,9 @@ export function GuardianWorkspaceView() {
   }, [user]);
 
   function handleSelectStudent(studentId: string) {
+    const keepPrevious = studentId === selectedStudentId;
     setSelectedStudentId(studentId);
-    loadStudentDetails(studentId);
+    loadStudentDetails(studentId, { keepPrevious });
   }
 
   function handleSubmitExcuse(e: React.FormEvent) {
@@ -190,6 +235,7 @@ export function GuardianWorkspaceView() {
   }
 
   const selectedStudent = students.find((s) => s.student_id === selectedStudentId);
+  const phase = resolveGuardianPhase({ loading, error: listError, studentCount: students.length });
   const activeEnrollmentsCount = enrollments.filter((e) => e.status === 'active').length;
   const completedEnrollmentsCount = enrollments.filter((e) => e.status === 'completed').length;
   const passedAssessments = assessments.filter((a) => a.score >= 75 && a.is_final);
@@ -200,69 +246,23 @@ export function GuardianWorkspaceView() {
 
   return (
     <div className="guardian-workspace-view">
-      {/* 1. Multi-Student Switcher (clean bar, no white card) */}
-      {students.length > 0 ? (
-        <div className="guardian-student-switcher" style={{ background: 'var(--paper)', border: '1px solid var(--line)', borderRadius: 8, padding: '14px 16px', marginBottom: 20 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
-              {locale === 'ar' ? 'الطلاب المرتبطون بحسابك (اختر للمتابعة):' : 'Linked Students (Select to view):'}
-            </span>
-            <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-              {locale === 'ar' ? `${students.length} طالب موثق رسمياً` : `${students.length} verified student(s)`}
-            </span>
-          </div>
+      {/* 1. Linked students: one state at a time - loading, error with retry,
+             a genuine empty, or the switcher (QA defect D-T11). */}
+      <GuardianStudentList
+        phase={phase}
+        students={students}
+        selectedStudentId={selectedStudentId}
+        errorMessage={listError}
+        locale={locale}
+        onSelect={handleSelectStudent}
+        onRetry={() => {
+          void loadGuardianData();
+        }}
+      />
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            {students.map((student) => {
-              const isSelected = student.student_id === selectedStudentId;
-              return (
-                <button
-                  key={student.student_id}
-                  type="button"
-                  onClick={() => handleSelectStudent(student.student_id)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '10px 16px',
-                    borderRadius: 8,
-                    border: isSelected ? '2px solid var(--blue)' : '1px solid var(--line)',
-                    background: isSelected ? 'var(--paper)' : '#ffffff',
-                    color: isSelected ? 'var(--blue)' : 'var(--ink)',
-                    fontWeight: isSelected ? 800 : 600,
-                    cursor: 'pointer',
-                    textAlign: 'start',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <IconUser width={18} height={18} style={{ color: isSelected ? 'var(--blue)' : 'var(--muted)' }} />
-                  <div>
-                    <div style={{ fontSize: 14 }}>{student.display_name}</div>
-                    <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                      <code>TKA-STU-{student.student_id.slice(0, 8).toUpperCase()}</code>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <div style={{ marginBottom: 20 }}>
-          <StatusPanel
-            kind="empty"
-            message={
-              locale === 'ar'
-                ? 'لا يوجد طلاب مرتبطون بحسابك حالياً. يتم ربط الطلاب عبر إدارة القبول والتحقق الأكاديمي.'
-                : 'No linked students found. Students are linked via admissions verification.'
-            }
-          />
-        </div>
-      )}
-
-      {error && (
+      {detailsError && (
         <div style={{ marginTop: 20 }}>
-          <StatusPanel kind="error" message={error} />
+          <StatusPanel kind="error" message={detailsError} />
         </div>
       )}
 
@@ -342,7 +342,7 @@ export function GuardianWorkspaceView() {
                     </p>
                   </div>
 
-                  {loading ? (
+                  {loading || detailsLoading ? (
                     <StatusPanel kind="loading" message={locale === 'ar' ? 'جارٍ تحميل السجلات الأكاديمية…' : 'Loading records…'} />
                   ) : enrollments.length === 0 ? (
                     <StatusPanel kind="empty" message={locale === 'ar' ? 'لا توجد تسجيلات دراسية مسجلة حالياً.' : 'No enrollments found.'} />
@@ -448,78 +448,11 @@ export function GuardianWorkspaceView() {
 
               {/* Tab 3: Weekly Attendance & Excuses */}
               {activeTab === 'attendance' && (
-                <div>
-                  <div className="supervisor-tab-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-                    <div>
-                      <h3 className="supervisor-tab-title">{locale === 'ar' ? 'سجل الحضور الأسبوعي والانضباط' : 'Weekly Attendance & Discipline'}</h3>
-                      <p className="supervisor-tab-desc">
-                        {locale === 'ar'
-                          ? 'متابعة تفصيلية لحضور المحاضرات الأسبوعية وجلسات المعمل العملي وفق توثيق المدرب.'
-                          : 'Detailed monitoring of weekly classroom and lab attendance verified by the trainer.'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() => setShowExcuseModal(true)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
-                    >
-                      <IconPlus width={16} height={16} />
-                      <span>{locale === 'ar' ? 'تقديم عذر غياب رسمي' : 'Submit Official Excuse'}</span>
-                    </button>
-                  </div>
-
-                  <div className="supervisor-notice-honest" style={{ marginBottom: 20 }}>
-                    <IconHourglass width={20} height={20} style={{ color: 'var(--blue)' }} />
-                    <div>
-                      <strong>{locale === 'ar' ? 'ضوابط الغياب والأعذار (لائحة D-36)' : 'Attendance Policy (D-36)'}:</strong>{' '}
-                      {locale === 'ar'
-                        ? 'يُسمح بحد أقصى 3 أعذار مقبولة رسمياً خلال المستوى الدراسي الواحد. يتم فحص كل عذر واعتماده من المشرف الأكاديمي المختص.'
-                        : 'A maximum of 3 formal excuses are permitted per course level, audited and approved by the academic supervisor.'}
-                    </div>
-                  </div>
-
-                  <div className="supervisor-data-table-wrap">
-                    <table className="supervisor-data-table">
-                      <thead>
-                        <tr>
-                          <th>{locale === 'ar' ? 'الأسبوع / الجلسة' : 'Week / Session'}</th>
-                          <th>{locale === 'ar' ? 'المقرر والمجموعة' : 'Course & Group'}</th>
-                          <th>{locale === 'ar' ? 'تاريخ المحاضرة' : 'Date'}</th>
-                          <th>{locale === 'ar' ? 'حالة الحضور' : 'Status'}</th>
-                          <th>{locale === 'ar' ? 'بيان العذر والاعتماد' : 'Excuse / Notes'}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td><strong>{locale === 'ar' ? 'المحاضرة 01: هندسة الخوارزميات' : 'Lesson 01: Algorithms'}</strong></td>
-                          <td>Demo Course 001 (DEMO-G1)</td>
-                          <td>2026-11-01</td>
-                          <td><span className="supervisor-chip-approved">{locale === 'ar' ? 'حاضر (Present)' : 'Present'}</span></td>
-                          <td>{locale === 'ar' ? 'حضور كامل ومشاركة معملية' : 'Full attendance & participation'}</td>
-                        </tr>
-                        <tr>
-                          <td><strong>{locale === 'ar' ? 'المحاضرة 02: برمجة الحساسات الذكية' : 'Lesson 02: Sensors'}</strong></td>
-                          <td>Demo Course 001 (DEMO-G1)</td>
-                          <td>2026-11-03</td>
-                          <td><span className="supervisor-chip-approved">{locale === 'ar' ? 'حاضر (Present)' : 'Present'}</span></td>
-                          <td>{locale === 'ar' ? 'حضور كامل وإنجاز تمرين المعمل' : 'Full attendance & lab completion'}</td>
-                        </tr>
-                        <tr>
-                          <td><strong>{locale === 'ar' ? 'المحاضرة 03: التحكم بالمحركات' : 'Lesson 03: Motor Control'}</strong></td>
-                          <td>Demo Course 001 (DEMO-G1)</td>
-                          <td>2026-11-05</td>
-                          <td><span className="supervisor-chip-approved" style={{ background: 'var(--mark-bg)', color: '#0846ed', borderColor: 'rgba(8,70,237,0.2)' }}>{locale === 'ar' ? 'مجدولة قادمة' : 'Scheduled'}</span></td>
-                          <td>{locale === 'ar' ? 'الموعد القادم للجلسة' : 'Upcoming session'}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div style={{ marginTop: 18, fontSize: 12, color: 'var(--muted)', textAlign: 'end' }}>
-                    {locale === 'ar' ? 'الأعذار المستخدمة حتى الآن: 0 من أصل 3 أعذار مسموحة' : 'Excuses used so far: 0 of 3 allowed'}
-                  </div>
-                </div>
+                <GuardianAttendanceTab
+                  rows={GUARDIAN_ATTENDANCE_ROWS}
+                  locale={locale}
+                  onSubmitExcuse={() => setShowExcuseModal(true)}
+                />
               )}
 
               {/* Tab 4: Trainer Notes & Progress */}
@@ -534,7 +467,9 @@ export function GuardianWorkspaceView() {
                     </p>
                   </div>
 
-                  {assessments.length === 0 ? (
+                  {detailsLoading ? (
+                    <StatusPanel kind="loading" message={locale === 'ar' ? 'جارٍ تحميل التقييمات…' : 'Loading assessments…'} />
+                  ) : assessments.length === 0 ? (
                     <StatusPanel kind="empty" message={locale === 'ar' ? 'لا توجد تقييمات معتمدة مسجلة للطالب حتى الآن.' : 'No assessments found.'} />
                   ) : (
                     <div style={{ display: 'grid', gap: 16 }}>

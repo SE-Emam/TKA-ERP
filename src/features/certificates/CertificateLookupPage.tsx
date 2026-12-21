@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase/client';
 import { useLocale } from '../../i18n/locale';
 import { IconAlertTriangle, IconAcademicBadge } from '../student/icons';
@@ -12,10 +13,11 @@ import {
   type CertificateRow,
   type LookupMode,
 } from './certificateLookupApi';
+import { isPlacementCertificateCode } from '../../lib/placementCertificateCode';
 import './certificate-lookup.css';
 
 export function CertificateLookupPage() {
-  const { locale } = useLocale();
+  const { locale, href } = useLocale();
   const isAr = locale === 'ar';
 
   const [mode, setMode] = useState<LookupMode>('number');
@@ -41,6 +43,16 @@ export function CertificateLookupPage() {
    * page is open in.
    */
   const [emptyField, setEmptyField] = useState(false);
+  /**
+   * A placement certificate's code, when the visitor typed one here.
+   *
+   * The academy issues two kinds of certificate with two code spaces: academic
+   * certificates carry a serial of digits, and placement certificates carry ten
+   * letters-and-digits minted by the placement test. This page verifies the
+   * academic ones. A placement code is not a mistake by the visitor, so it is
+   * answered with where its own page is rather than "not a valid number".
+   */
+  const [placementCode, setPlacementCode] = useState<string | null>(null);
   const lastQuery = useRef<string>('');
 
   useEffect(() => {
@@ -58,9 +70,26 @@ export function CertificateLookupPage() {
       return;
     }
     setEmptyField(false);
+
+    // A placement code is a different kind of certificate, not a wrong number.
+    // Recognising it costs nothing and the visitor gets the page that can
+    // actually verify it. Same alphabet the placement test mints from, and the
+    // same shape its own certificate page accepts.
+    if (lookupMode === 'number' && isPlacementCertificateCode(trimmed)) {
+      const asPlacementCode = trimmed.trim().toUpperCase();
+      setPlacementCode(asPlacementCode);
+      setSearched(false);
+      setResults([]);
+      setNotFound(false);
+      setError(null);
+      setDegraded(false);
+      return;
+    }
+
     lastQuery.current = trimmed;
     setPrefilledFromLink(false);
     setError(null);
+    setPlacementCode(null);
     setResults([]);
     setMaskedId('');
     setNotFound(false);
@@ -275,6 +304,19 @@ export function CertificateLookupPage() {
               <div className="certificate-alert" role="alert">
                 <IconAlertTriangle width={16} height={16} />
                 <span>{error}</span>
+              </div>
+            )}
+
+            {placementCode && (
+              <div className="certificate-notfound" role="status">
+                <span>
+                  {isAr
+                    ? 'الرقم ده شهادة تحديد مستوى، والتحقق منها على صفحتها.'
+                    : 'This is a placement certificate, and it is verified on its own page.'}
+                </span>{' '}
+                <Link to={href(`/placement-test/certificate/${placementCode}`)}>
+                  {isAr ? 'افتح شهادة تحديد المستوى' : 'Open the placement certificate'}
+                </Link>
               </div>
             )}
 

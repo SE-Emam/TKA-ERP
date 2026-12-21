@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useLayoutEffect, type ReactNode } from 'react';
+import { useEffect, useState, useRef, useLayoutEffect, lazy, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import heroTka from '../assets/hero-tka.webp';
 import aboutHero from '../assets/about-hero.webp';
@@ -15,13 +15,18 @@ import { useAuth } from '../features/auth/AuthProvider';
 import { supabase, isSupabaseConfigured } from '../lib/supabase/client';
 import { StatusPanel } from '../components/shared/StatusPanel';
 import { TechnoMathContent } from '../features/programs/TechnoMathContent';
-import { DigitalizationContent } from '../features/programs/DigitalizationContent';
+// The digitalization page is closed (owner decision 2026-12-21), so its copy is
+// loaded only if the owner re-shows the programme: a closed page must not ship
+// its content to every visitor.
+const DigitalizationContent = lazy(() =>
+  import('../features/programs/DigitalizationContent').then((m) => ({ default: m.DigitalizationContent })),
+);
 import '../pages/admissions-form.css';
 import '../pages/contact-request.css';
 import '../styles/tech-english.css';
 import { humanizeErrorMessage } from '../lib/errors';
 import { readContactRequestGate } from '../lib/contactRequestGate';
-import { resolveRegistrationCourseSlug } from '../lib/registrationSelection';
+import { isClosedProgrammeSlug, resolveRegistrationCourseSlug } from '../lib/registrationSelection';
 import {
   ageBandMessage,
   arabicNameError,
@@ -47,9 +52,11 @@ export interface ProgramItem {
   metaDescription?: { ar: string; en: string };
   mark: string;
   /**
-   * Owner directive 2026-12-16: programs not yet fully prepared stay in the
-   * catalogue (data/code untouched) but are hidden from every public list
-   * until the owner says to show them. Flip back to true/absent to re-show.
+   * Owner directive 2026-12-16, extended 2026-12-21: a programme the owner has
+   * not made visible stays in the catalogue with its content and copy intact,
+   * but it is hidden from every public list and has no route at all — its direct
+   * address answers the site's not-found screen in both languages. Flip back to
+   * true/absent to show it, and to give it its address again.
    */
   visible?: boolean;
 }
@@ -1098,8 +1105,16 @@ function TechEnglishTimeline({ locale, levels }: { locale: 'ar' | 'en'; levels: 
             <article key={level.title} className={`te-tl-panel${i === index ? ' is-active' : ''}`}>
               <h3>{level.title}</h3>
               <p>{level.goal}</p>
+              {/* The panel used to print the duration and the first outcomes in one
+                  run of text, so it read "3 شهور يقدم نفسه بثقة" with nothing
+                  between the two facts (QA finding D-04, 2026-12-21). The label is
+                  the wording the Tech Makers level cards already use for the same
+                  fact, and the separator is the one the outcomes already use. No
+                  duration and no outcome text changes here. */}
               <p className="te-tl-meta">
-                <strong>{isAr ? '3 شهور' : '3 months'}</strong> {level.outcomes.slice(0, 2).join(' · ')}
+                <span>{isAr ? 'مدة المستوى:' : 'Level duration:'}</span>{' '}
+                <strong>{isAr ? '3 شهور' : '3 months'}</strong>{' · '}
+                {level.outcomes.slice(0, 2).join(' · ')}
               </p>
             </article>
           ))}
@@ -1979,9 +1994,12 @@ export function AdmissionsPage({ preview = false }: { preview?: boolean } = {}) 
     // A track choice (e.g. Tech Makers Builders) resolves to its own course;
     // an unknown or hidden choice resolves to '' and the form asks normally.
     const wantedSlug = resolveRegistrationCourseSlug(fromQuery, params.get('track'));
-    const match = courses.find(
-      (course) => course.id === fromQuery || course.slug === wantedSlug,
-    );
+    // A closed programme's address is closed, so a saved link that still names
+    // it preselects nothing — including when the live catalogue holds a course
+    // row with that id (decision memo D-02.5, 2026-12-21).
+    const match = isClosedProgrammeSlug(fromQuery)
+      ? undefined
+      : courses.find((course) => course.id === fromQuery || course.slug === wantedSlug);
     if (match) setSelectedCourseId(match.id);
   }, [courses, selectedCourseId]);
 

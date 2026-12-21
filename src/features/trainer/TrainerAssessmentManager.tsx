@@ -5,6 +5,16 @@ import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
 import { IconAcademicBadge } from '../student/icons';
+import {
+  CERTIFICATE_THRESHOLD,
+  COMPONENT_MAXIMA,
+  EMPTY_ASSESSMENT_DRAFT,
+  componentScoresFromDraft,
+  readComponentScore,
+  renderThresholdCopy,
+  summarizeAssessmentDraft,
+  type AssessmentDraft,
+} from './assessmentEntry';
 
 interface EnrolledStudentItem {
   enrollment_id: string;
@@ -49,15 +59,19 @@ export function TrainerAssessmentManager() {
   // WP-5 modal accessibility (Escape close, focus trap, focus return)
   const confirmModal = useModalTrap(showConfirmModal, () => setShowConfirmModal(false));
 
-  // Form score states
-  const [attendanceScore, setAttendanceScore] = useState<number>(18);
-  const [practicalScore, setPracticalScore] = useState<number>(36);
-  const [examScore, setExamScore] = useState<number>(32);
-  const [isFinal, setIsFinal] = useState<boolean>(true);
+  // Form score states. The card opens empty on purpose (QA defect D-T1): a
+  // prefilled 18/36/32 summed to 86/100 and a passing verdict before any
+  // student was chosen and before anything was saved. A total exists only once
+  // every component carries a score the trainer typed.
+  const [draft, setDraft] = useState<AssessmentDraft>(EMPTY_ASSESSMENT_DRAFT);
+  const [isFinal, setIsFinal] = useState<boolean>(false);
   const [notes, setNotes] = useState<string>('');
 
-  const totalScore = Math.min(100, Math.max(0, attendanceScore + practicalScore + examScore));
-  const qualifiesForCert = totalScore >= 75;
+  const summary = summarizeAssessmentDraft(draft);
+  const canSubmit = Boolean(selectedEnrollmentId) && summary.complete;
+  // Threshold sentences keep their dictionary key and take their number from
+  // CERTIFICATE_THRESHOLD, so the copy and the rule cannot drift apart.
+  const thresholdCopy = (sentence: string) => renderThresholdCopy(sentence);
 
   async function loadData() {
     if (!supabase || !user) return;
@@ -133,15 +147,12 @@ export function TrainerAssessmentManager() {
   }, [user]);
 
   async function handleSaveAssessment(approve: boolean) {
-    if (!supabase || !selectedEnrollmentId) return;
+    if (!supabase || !selectedEnrollmentId || summary.total === null) return;
     setSubmitting(true);
     setToastNotice(null);
 
-    const componentScores = {
-      attendance: attendanceScore,
-      practical: practicalScore,
-      exam: examScore,
-    };
+    const totalScore = summary.total;
+    const componentScores = componentScoresFromDraft(draft);
 
     try {
       const { data, error: rpcErr } = await supabase.rpc('record_assessment', {
@@ -216,11 +227,21 @@ export function TrainerAssessmentManager() {
         <p className="eyebrow eyebrow-blue">{t('رصد واعتماد التقييمات الأكاديمية')}</p>
         <h3 style={{ margin: '0 0 10px' }}>{t('رصد نتائج مكونات التقييم والاعتماد الرسمي')}</h3>
         <p style={{ margin: '0 0 20px', color: 'var(--muted)', fontSize: 13 }}>
-          {t(
-            'يقوم المدرب برصد درجات المكونات الأكاديمية الثلاثة (الحضور 20%، المهام 40%، الاختبار 40%). الاعتماد النهائي يغلق إمكانية التعديل، وعتبة 75% تؤهل الطالب لطلب الشهادة.',
+          {thresholdCopy(
+            t(
+              'يقوم المدرب برصد درجات المكونات الأكاديمية الثلاثة (الحضور 20%، المهام 40%، الاختبار 40%). الاعتماد النهائي يغلق إمكانية التعديل، وعتبة 75% تؤهل الطالب لطلب الشهادة.',
+            ),
           )}
         </p>
 
+        {!loading && students.length === 0 ? (
+          /* A trainer with no assigned students has nothing to record; the card
+             states that instead of showing a score form that cannot be used. */
+          <StatusPanel
+            kind="empty"
+            message={t('لا يوجد طلاب مسندون إلى مجموعاتك حالياً، لذلك لا توجد درجات لرصدها.')}
+          />
+        ) : (
         <div style={{ display: 'grid', gap: 16, maxWidth: 640 }}>
           {/* Student selection */}
           <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 700 }}>
@@ -251,8 +272,13 @@ export function TrainerAssessmentManager() {
                 type="number"
                 min={0}
                 max={20}
-                value={attendanceScore}
-                onChange={(e) => setAttendanceScore(Math.min(20, Math.max(0, Number(e.target.value) || 0)))}
+                value={draft.attendance}
+                onChange={(e) =>
+                  setDraft((current) => ({
+                    ...current,
+                    attendance: readComponentScore(e.target.value, COMPONENT_MAXIMA.attendance),
+                  }))
+                }
                 disabled={submitting}
                 style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--line)', fontSize: 13 }}
               />
@@ -264,8 +290,13 @@ export function TrainerAssessmentManager() {
                 type="number"
                 min={0}
                 max={40}
-                value={practicalScore}
-                onChange={(e) => setPracticalScore(Math.min(40, Math.max(0, Number(e.target.value) || 0)))}
+                value={draft.practical}
+                onChange={(e) =>
+                  setDraft((current) => ({
+                    ...current,
+                    practical: readComponentScore(e.target.value, COMPONENT_MAXIMA.practical),
+                  }))
+                }
                 disabled={submitting}
                 style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--line)', fontSize: 13 }}
               />
@@ -277,39 +308,64 @@ export function TrainerAssessmentManager() {
                 type="number"
                 min={0}
                 max={40}
-                value={examScore}
-                onChange={(e) => setExamScore(Math.min(40, Math.max(0, Number(e.target.value) || 0)))}
+                value={draft.exam}
+                onChange={(e) =>
+                  setDraft((current) => ({
+                    ...current,
+                    exam: readComponentScore(e.target.value, COMPONENT_MAXIMA.exam),
+                  }))
+                }
                 disabled={submitting}
                 style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--line)', fontSize: 13 }}
               />
             </label>
           </div>
 
-          {/* Computed Score & Eligibility Banner */}
-          <div
-            style={{
-              padding: '14px 18px',
-              borderRadius: 8,
-              background: qualifiesForCert ? 'var(--success-bg)' : 'var(--warn-bg)',
-              border: `1px solid ${qualifiesForCert ? 'rgba(5, 150, 105, 0.25)' : 'rgba(217, 119, 6, 0.25)'}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 12, color: 'var(--muted)' }}>{t('المجموع النهائي المحسوب:')}</div>
-              <div style={{ fontSize: 24, fontWeight: 800, color: qualifiesForCert ? 'var(--success)' : 'var(--warn)' }}>
-                {totalScore} / 100
+          {/* Computed Score & Eligibility Banner. Absent until every component
+              carries a score, so no total and no verdict can be shown for a
+              student who has not been assessed (QA defect D-T1). */}
+          {summary.complete && summary.total !== null ? (
+            <div
+              style={{
+                padding: '14px 18px',
+                borderRadius: 8,
+                background: summary.qualifiesForCertificate ? 'var(--success-bg)' : 'var(--warn-bg)',
+                border: `1px solid ${summary.qualifiesForCertificate ? 'rgba(5, 150, 105, 0.25)' : 'rgba(217, 119, 6, 0.25)'}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>{t('المجموع النهائي المحسوب:')}</div>
+                <div
+                  style={{
+                    fontSize: 24,
+                    fontWeight: 800,
+                    color: summary.qualifiesForCertificate ? 'var(--success)' : 'var(--warn)',
+                  }}
+                >
+                  {summary.total} / 100
+                </div>
+              </div>
+              <div
+                style={{
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: summary.qualifiesForCertificate ? 'var(--success)' : 'var(--warn)',
+                }}
+              >
+                {summary.qualifiesForCertificate
+                  ? thresholdCopy(t('مستوفٍ لمعايير الشهادة الأكاديمية (الدرجة ≥ 75%)'))
+                  : thresholdCopy(t('أقل من عتبة الاجتياز للشهادة (75%)'))}
               </div>
             </div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: qualifiesForCert ? 'var(--success)' : 'var(--warn)' }}>
-              {qualifiesForCert
-                ? t('مستوفٍ لمعايير الشهادة الأكاديمية (الدرجة ≥ 75%)')
-                : t('أقل من عتبة الاجتياز للشهادة (75%)')}
-            </div>
-          </div>
+          ) : (
+            <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>
+              {t('أدخل درجات المكونات الثلاثة لعرض المجموع النهائي وحكم الاجتياز.')}
+            </p>
+          )}
 
           {/* Options */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -343,7 +399,7 @@ export function TrainerAssessmentManager() {
               type="button"
               className="button button-light"
               onClick={() => handleSaveAssessment(false)}
-              disabled={submitting || !selectedEnrollmentId}
+              disabled={submitting || !canSubmit}
               style={{ minHeight: 38, fontSize: 13 }}
             >
               {submitting ? t('جارٍ الحفظ…') : t('حفظ كمسودة')}
@@ -352,13 +408,14 @@ export function TrainerAssessmentManager() {
               type="button"
               className="button button-blue"
               onClick={() => setShowConfirmModal(true)}
-              disabled={submitting || !selectedEnrollmentId}
+              disabled={submitting || !canSubmit}
               style={{ minHeight: 38, fontSize: 13, fontWeight: 700 }}
             >
               {t('اعتماد التقييم النهائي')}
             </button>
           </div>
         </div>
+        )}
       </article>
 
       {/* Previous Recorded Assessments Table */}
@@ -396,7 +453,7 @@ export function TrainerAssessmentManager() {
                     <tr key={a.id}>
                       <td><strong>{a.enrollment?.course?.title || t('كورس معتمد')}</strong></td>
                       <td>
-                        <strong style={{ color: a.score >= 75 ? 'var(--success)' : '#b45309' }}>
+                        <strong style={{ color: a.score >= CERTIFICATE_THRESHOLD ? 'var(--success)' : '#b45309' }}>
                           {a.score} / 100
                         </strong>
                       </td>
@@ -471,14 +528,14 @@ export function TrainerAssessmentManager() {
                 marginBottom: 16,
               }}
             >
-              {t('الاعتماد نهائي وسيغلق إمكانية التعديل، والدرجة ≥ 75% تؤهل الطالب للشهادة.')}
+              {thresholdCopy(t('الاعتماد نهائي وسيغلق إمكانية التعديل، والدرجة ≥ 75% تؤهل الطالب للشهادة.'))}
             </div>
             <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--ink)' }}>
-              {t('الدرجة الإجمالية التي سيتم اعتمادها:')} <strong>{totalScore} / 100</strong>
+              {t('الدرجة الإجمالية التي سيتم اعتمادها:')} <strong>{summary.total} / 100</strong>
               <br />
-              {qualifiesForCert
+              {summary.qualifiesForCertificate
                 ? t('هذه الدرجة تؤهل الطالب للحصول على الشهادة المعتمدة.')
-                : t('هذه الدرجة لا تستوفي عتبة الاجتياز (75%).')}
+                : thresholdCopy(t('هذه الدرجة لا تستوفي عتبة الاجتياز (75%).'))}
             </p>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>

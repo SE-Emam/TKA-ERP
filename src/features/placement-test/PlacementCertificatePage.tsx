@@ -14,6 +14,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import logo from '../../assets/logo-blue-header.webp';
+import { isPlacementCertificateCode } from '../../lib/placementCertificateCode';
 import {
   CERTIFICATE_LEVEL_NAMES,
   fetchCertificate,
@@ -44,7 +45,7 @@ export function PlacementCertificatePage() {
 
   useEffect(() => {
     let cancelled = false;
-    if (!/^[A-HJ-NP-Z2-9]{10}$/.test(code)) {
+    if (!isPlacementCertificateCode(code)) {
       setState({ kind: 'missing' });
       return;
     }
