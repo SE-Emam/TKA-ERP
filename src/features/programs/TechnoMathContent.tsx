@@ -216,7 +216,7 @@ export function TechnoMathContent({
         <div className="wrap callout-inner">
           <h2>{isAr ? 'جاهز لتبدأ برنامج تكنو ماث؟' : 'Ready to start Techno Math?'}</h2>
           <Link className="button button-light" to={href('/admissions?program=techno-math')}>
-            {isAr ? 'ابدأ التسجيل' : 'Start registration'} <span aria-hidden="true">→</span>
+            {isAr ? 'سجّل دلوقتي' : 'Start registration'} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>

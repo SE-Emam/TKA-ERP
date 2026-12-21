@@ -68,7 +68,17 @@
       "permanent": false
     },
     {
+      "source": "/en/placement-test/certificate/",
+      "destination": "/en/placement-test",
+      "permanent": false
+    },
+    {
       "source": "/ar/placement-test/certificate",
+      "destination": "/ar/placement-test",
+      "permanent": false
+    },
+    {
+      "source": "/ar/placement-test/certificate/",
       "destination": "/ar/placement-test",
       "permanent": false
     },
@@ -213,83 +223,167 @@
       "destination": "/index.html"
     },
     {
+      "source": "/en/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/ar",
       "destination": "/index.html"
     },
     {
-      "source": "/en/about",
+      "source": "/ar/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/en/about",
+      "destination": "/en/about/index.html"
+    },
+    {
+      "source": "/en/about/",
+      "destination": "/en/about/index.html"
     },
     {
       "source": "/ar/about",
-      "destination": "/index.html"
+      "destination": "/ar/about/index.html"
+    },
+    {
+      "source": "/ar/about/",
+      "destination": "/ar/about/index.html"
     },
     {
       "source": "/en/programs",
-      "destination": "/index.html"
+      "destination": "/en/programs/index.html"
+    },
+    {
+      "source": "/en/programs/",
+      "destination": "/en/programs/index.html"
     },
     {
       "source": "/ar/programs",
-      "destination": "/index.html"
+      "destination": "/ar/programs/index.html"
+    },
+    {
+      "source": "/ar/programs/",
+      "destination": "/ar/programs/index.html"
     },
     {
       "source": "/en/tech-makers",
-      "destination": "/index.html"
+      "destination": "/en/tech-makers/index.html"
+    },
+    {
+      "source": "/en/tech-makers/",
+      "destination": "/en/tech-makers/index.html"
     },
     {
       "source": "/ar/tech-makers",
-      "destination": "/index.html"
+      "destination": "/ar/tech-makers/index.html"
+    },
+    {
+      "source": "/ar/tech-makers/",
+      "destination": "/ar/tech-makers/index.html"
     },
     {
       "source": "/en/techno-math",
-      "destination": "/index.html"
+      "destination": "/en/techno-math/index.html"
+    },
+    {
+      "source": "/en/techno-math/",
+      "destination": "/en/techno-math/index.html"
     },
     {
       "source": "/ar/techno-math",
-      "destination": "/index.html"
+      "destination": "/ar/techno-math/index.html"
+    },
+    {
+      "source": "/ar/techno-math/",
+      "destination": "/ar/techno-math/index.html"
     },
     {
       "source": "/en/tech-english",
-      "destination": "/index.html"
+      "destination": "/en/tech-english/index.html"
+    },
+    {
+      "source": "/en/tech-english/",
+      "destination": "/en/tech-english/index.html"
     },
     {
       "source": "/ar/tech-english",
-      "destination": "/index.html"
+      "destination": "/ar/tech-english/index.html"
+    },
+    {
+      "source": "/ar/tech-english/",
+      "destination": "/ar/tech-english/index.html"
     },
     {
       "source": "/en/admissions",
-      "destination": "/index.html"
+      "destination": "/en/admissions/index.html"
+    },
+    {
+      "source": "/en/admissions/",
+      "destination": "/en/admissions/index.html"
     },
     {
       "source": "/ar/admissions",
-      "destination": "/index.html"
+      "destination": "/ar/admissions/index.html"
+    },
+    {
+      "source": "/ar/admissions/",
+      "destination": "/ar/admissions/index.html"
     },
     {
       "source": "/en/contact-request",
-      "destination": "/index.html"
+      "destination": "/en/contact-request/index.html"
+    },
+    {
+      "source": "/en/contact-request/",
+      "destination": "/en/contact-request/index.html"
     },
     {
       "source": "/ar/contact-request",
-      "destination": "/index.html"
+      "destination": "/ar/contact-request/index.html"
+    },
+    {
+      "source": "/ar/contact-request/",
+      "destination": "/ar/contact-request/index.html"
     },
     {
       "source": "/en/gallery",
-      "destination": "/index.html"
+      "destination": "/en/gallery/index.html"
+    },
+    {
+      "source": "/en/gallery/",
+      "destination": "/en/gallery/index.html"
     },
     {
       "source": "/ar/gallery",
-      "destination": "/index.html"
+      "destination": "/ar/gallery/index.html"
+    },
+    {
+      "source": "/ar/gallery/",
+      "destination": "/ar/gallery/index.html"
     },
     {
       "source": "/en/privacy",
-      "destination": "/index.html"
+      "destination": "/en/privacy/index.html"
+    },
+    {
+      "source": "/en/privacy/",
+      "destination": "/en/privacy/index.html"
     },
     {
       "source": "/ar/privacy",
-      "destination": "/index.html"
+      "destination": "/ar/privacy/index.html"
+    },
+    {
+      "source": "/ar/privacy/",
+      "destination": "/ar/privacy/index.html"
     },
     {
       "source": "/en/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/login/",
       "destination": "/index.html"
     },
     {
@@ -297,7 +391,15 @@
       "destination": "/index.html"
     },
     {
+      "source": "/ar/login/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/en/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/dashboard/",
       "destination": "/index.html"
     },
     {
@@ -305,7 +407,15 @@
       "destination": "/index.html"
     },
     {
+      "source": "/ar/dashboard/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/en/preview/registration",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/en/preview/registration/",
       "destination": "/index.html"
     },
     {
@@ -313,20 +423,40 @@
       "destination": "/index.html"
     },
     {
-      "source": "/en/certificate",
+      "source": "/ar/preview/registration/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/en/certificate",
+      "destination": "/en/certificate/index.html"
+    },
+    {
+      "source": "/en/certificate/",
+      "destination": "/en/certificate/index.html"
     },
     {
       "source": "/ar/certificate",
-      "destination": "/index.html"
+      "destination": "/ar/certificate/index.html"
+    },
+    {
+      "source": "/ar/certificate/",
+      "destination": "/ar/certificate/index.html"
     },
     {
       "source": "/en/placement-test",
-      "destination": "/index.html"
+      "destination": "/en/placement-test/index.html"
+    },
+    {
+      "source": "/en/placement-test/",
+      "destination": "/en/placement-test/index.html"
     },
     {
       "source": "/ar/placement-test",
-      "destination": "/index.html"
+      "destination": "/ar/placement-test/index.html"
+    },
+    {
+      "source": "/ar/placement-test/",
+      "destination": "/ar/placement-test/index.html"
     },
     {
       "source": "/en/placement-test/certificate/(.*)",
@@ -341,11 +471,19 @@
       "destination": "/index.html"
     },
     {
+      "source": "/en/admin/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/en/admin/(.*)",
       "destination": "/index.html"
     },
     {
       "source": "/ar/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/admin/",
       "destination": "/index.html"
     },
     {
@@ -357,11 +495,19 @@
       "destination": "/index.html"
     },
     {
+      "source": "/en/student/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/en/student/(.*)",
       "destination": "/index.html"
     },
     {
       "source": "/ar/student",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/student/",
       "destination": "/index.html"
     },
     {
@@ -373,11 +519,19 @@
       "destination": "/index.html"
     },
     {
+      "source": "/en/trainer/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/en/trainer/(.*)",
       "destination": "/index.html"
     },
     {
       "source": "/ar/trainer",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/trainer/",
       "destination": "/index.html"
     },
     {
@@ -389,11 +543,19 @@
       "destination": "/index.html"
     },
     {
+      "source": "/en/guardian/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/en/guardian/(.*)",
       "destination": "/index.html"
     },
     {
       "source": "/ar/guardian",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/guardian/",
       "destination": "/index.html"
     },
     {
@@ -405,11 +567,19 @@
       "destination": "/index.html"
     },
     {
+      "source": "/en/supervisor/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/en/supervisor/(.*)",
       "destination": "/index.html"
     },
     {
       "source": "/ar/supervisor",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ar/supervisor/",
       "destination": "/index.html"
     },
     {

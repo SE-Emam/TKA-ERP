@@ -14,9 +14,11 @@ import { Link, useParams } from 'react-router-dom';
 import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import logo from '../../assets/logo-blue-header.webp';
-import { isPlacementCertificateCode } from '../../lib/placementCertificateCode';
+import { isPlacementCertificateCode, normalisePlacementCertificateCode } from '../../lib/placementCertificateCode';
+import { certificateRobotsDirective } from '../../lib/robots';
+import { setRobotsDirective } from '../../lib/seo';
 import {
-  CERTIFICATE_LEVEL_NAMES,
+  LEVEL_NAMES,
   fetchCertificate,
   formatCertificateDate,
   type CertificateRecord,
@@ -36,12 +38,20 @@ export function PlacementCertificatePage() {
   const { locale, href } = useLocale();
   const isAr = locale === 'ar';
   const params = useParams<{ code: string }>();
-  const code = (params.code ?? '').toUpperCase();
+  // A link that ends in a slash must still find its certificate (2026-12-21).
+  const code = normalisePlacementCertificateCode(params.code);
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   useEffect(() => {
     document.title = isAr ? 'شهادة تحديد المستوى | TKA Egypt' : 'Placement certificate | TKA Egypt';
   }, [isAr]);
+
+  // A code that names no certificate must not be offered to a crawler as a valid
+  // page. The status stays 200 — a static host cannot know whether the record
+  // exists before this page asks — so this is a mitigation, not a status fix.
+  useEffect(() => {
+    setRobotsDirective(certificateRobotsDirective(state.kind));
+  }, [state.kind]);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,9 +108,9 @@ export function PlacementCertificatePage() {
   }
 
   const { record } = state;
-  // The certificate keeps the wording it has always printed; the interface
-  // names changed, this document did not.
-  const level = CERTIFICATE_LEVEL_NAMES[record.level];
+  // The certificate prints the name the student read on their own screen, from
+  // the same table the result screen uses (owner decision 2026-12-21).
+  const level = LEVEL_NAMES[record.level];
   const issued = formatCertificateDate(record.issuedAt, locale);
   const expires = formatCertificateDate(record.expiresAt, locale);
 

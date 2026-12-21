@@ -14,6 +14,7 @@ import {
   MAX_AGE,
   MIN_AGE,
   checkPlacementForm,
+  checkPlacementFormAll,
   type PlacementFormValues,
 } from '../../src/features/placement-test/placementForm.ts';
 
@@ -67,6 +68,36 @@ for (const locale of ['ar', 'en'] as const) {
     });
   }
 }
+
+// A visitor who leaves everything blank gets every message at once, in the
+// order the fields appear, instead of one message and four more submits.
+check('an empty form reports every field in one pass, in field order', () => {
+  const problems = checkPlacementFormAll(
+    { name: '', phone: '', email: '', age: '' },
+    false,
+    'ar',
+    humanMessage,
+  );
+  assert.deepEqual(
+    problems.map((problem) => problem.field),
+    ['name', 'phone', 'email', 'age', 'consent'],
+  );
+  for (const problem of problems) {
+    assert.match(problem.message, /[\u0600-\u06FF]/, `${problem.field}: message is not Arabic`);
+    assert.equal(isHumanMessage(problem.message), true, `${problem.field}: marker did not stick`);
+  }
+});
+
+check('a complete form reports nothing', () => {
+  assert.deepEqual(checkPlacementFormAll(good, true, 'ar', humanMessage), []);
+  assert.deepEqual(checkPlacementFormAll(good, true, 'en', humanMessage), []);
+});
+
+check('the single-problem helper is the first of the full list', () => {
+  const values: PlacementFormValues = { ...good, name: 'أحمد', email: 'nope' };
+  assert.equal(checkPlacementForm(values, true, 'en')?.field, checkPlacementFormAll(values, true, 'en')[0].field);
+  assert.equal(checkPlacementFormAll(values, true, 'en').length, 2);
+});
 
 check('English messages are English and Arabic messages are Arabic, never mixed', () => {
   for (const item of cases) {

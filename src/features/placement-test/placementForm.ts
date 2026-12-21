@@ -53,9 +53,67 @@ export function ageIsAllowed(value: number): boolean {
 }
 
 /**
- * The first thing wrong with the form, named with the field it belongs to, or
- * null when the form can be submitted. One problem at a time: the person fixes
- * the field we point at, and the next submit points at the next one.
+ * Everything wrong with the form, each problem named with the field it belongs
+ * to. Empty when the form can be submitted. All of them at once: a person who
+ * left the name, the phone and the consent blank sees three messages after one
+ * submit, instead of one message and two more submits.
+ */
+export function checkPlacementFormAll(
+  values: PlacementFormValues,
+  consent: boolean,
+  locale: string,
+  mark: MarkMessage = leaveAsIs,
+): PlacementFormProblem[] {
+  const isAr = locale !== 'en';
+  const problems: PlacementFormProblem[] = [];
+
+  if (!nameIsTriple(values.name)) {
+    problems.push({
+      field: 'name',
+      message: mark(
+        isAr ? 'اكتب الاسم ثلاثيًا: الاسم واسم الأب واسم الجد.' : 'Write the full name, all three parts.',
+      ),
+    });
+  }
+  if (!phoneLooksValid(values.phone)) {
+    problems.push({
+      field: 'phone',
+      message: mark(
+        isAr ? 'رقم الهاتف أو واتساب غير صحيح.' : 'That phone or WhatsApp number does not look right.',
+      ),
+    });
+  }
+  if (!emailLooksValid(values.email)) {
+    problems.push({
+      field: 'email',
+      message: mark(isAr ? 'البريد الإلكتروني غير صحيح.' : 'That email address does not look right.'),
+    });
+  }
+  const age = Number(values.age);
+  if (!values.age.trim() || !ageIsAllowed(age)) {
+    problems.push({
+      field: 'age',
+      message: mark(
+        isAr ? `الاختبار من ${MIN_AGE} إلى ${MAX_AGE} سنة.` : `The test is for ages ${MIN_AGE} to ${MAX_AGE}.`,
+      ),
+    });
+  }
+  if (!consent) {
+    problems.push({
+      field: 'consent',
+      message: mark(
+        isAr
+          ? 'لازم موافقة ولي الأمر على استخدام البيانات للتواصل بشأن النتيجة.'
+          : 'Guardian consent is needed to use the details for contact about the result.',
+      ),
+    });
+  }
+  return problems;
+}
+
+/**
+ * The first thing wrong with the form, for callers that want one problem at a
+ * time. The page shows every problem, so it calls checkPlacementFormAll.
  */
 export function checkPlacementForm(
   values: PlacementFormValues,
@@ -63,48 +121,5 @@ export function checkPlacementForm(
   locale: string,
   mark: MarkMessage = leaveAsIs,
 ): PlacementFormProblem | null {
-  const isAr = locale !== 'en';
-
-  if (!nameIsTriple(values.name)) {
-    return {
-      field: 'name',
-      message: mark(
-        isAr ? 'اكتب الاسم ثلاثيًا: الاسم واسم الأب واسم الجد.' : 'Write the full name, all three parts.',
-      ),
-    };
-  }
-  if (!phoneLooksValid(values.phone)) {
-    return {
-      field: 'phone',
-      message: mark(
-        isAr ? 'رقم الهاتف أو واتساب غير صحيح.' : 'That phone or WhatsApp number does not look right.',
-      ),
-    };
-  }
-  if (!emailLooksValid(values.email)) {
-    return {
-      field: 'email',
-      message: mark(isAr ? 'البريد الإلكتروني غير صحيح.' : 'That email address does not look right.'),
-    };
-  }
-  const age = Number(values.age);
-  if (!values.age.trim() || !ageIsAllowed(age)) {
-    return {
-      field: 'age',
-      message: mark(
-        isAr ? `الاختبار من ${MIN_AGE} إلى ${MAX_AGE} سنة.` : `The test is for ages ${MIN_AGE} to ${MAX_AGE}.`,
-      ),
-    };
-  }
-  if (!consent) {
-    return {
-      field: 'consent',
-      message: mark(
-        isAr
-          ? 'لازم موافقة ولي الأمر على استخدام البيانات للتواصل بشأن النتيجة.'
-          : 'Guardian consent is needed to use the details for contact about the result.',
-      ),
-    };
-  }
-  return null;
+  return checkPlacementFormAll(values, consent, locale, mark)[0] ?? null;
 }

@@ -1,16 +1,17 @@
-// Level names: Arabic on Arabic pages, English on English pages, and the
-// printed certificate exactly as it has always read (owner decision 2026-12-20).
+// Level names: Arabic on Arabic pages, English on English pages, and the same
+// name on the certificate the student prints (owner decision 2026-12-21).
 //
 // The UX report (finding 6) found "المستوى الثالث — Future Tech Communicator" on an
-// Arabic page and on a certificate. The interface names are now Arabic only; the
-// certificate keeps its own table so a document already issued does not change.
+// Arabic page. The interface names became Arabic-only, but the printed
+// certificate kept a second table, so finding ع-٤ found the Arabic certificate
+// still reading «المستوى الثاني — Tech Explorer» while the result screen a click
+// earlier read «المستوى الثاني — المستكشف التقني». The second table is gone: the
+// certificate reads the same names the screen does.
 //
 // Run with: node --experimental-strip-types tests/unit/placementLevels.test.ts
 import assert from 'node:assert/strict';
-import {
-  CERTIFICATE_LEVEL_NAMES,
-  LEVEL_NAMES,
-} from '../../src/features/placement-test/placementLevels.ts';
+import * as levels from '../../src/features/placement-test/placementLevels.ts';
+import { LEVEL_NAMES } from '../../src/features/placement-test/placementLevels.ts';
 
 let checks = 0;
 function check(name: string, run: () => void) {
@@ -25,12 +26,10 @@ check('every band has a name in both languages', () => {
   for (const band of BANDS) {
     assert.ok(LEVEL_NAMES[band].ar.length > 3, `${band} has no Arabic name`);
     assert.ok(LEVEL_NAMES[band].en.length > 3, `${band} has no English name`);
-    assert.ok(CERTIFICATE_LEVEL_NAMES[band].ar.length > 3, `${band} certificate Arabic name missing`);
-    assert.ok(CERTIFICATE_LEVEL_NAMES[band].en.length > 3, `${band} certificate English name missing`);
   }
 });
 
-check('the Arabic interface name carries no Latin letters', () => {
+check('the Arabic name carries no Latin letters', () => {
   for (const band of BANDS) {
     const name = LEVEL_NAMES[band].ar;
     assert.match(name, /[\u0600-\u06FF]/, `${band}: Arabic name has no Arabic`);
@@ -38,7 +37,7 @@ check('the Arabic interface name carries no Latin letters', () => {
   }
 });
 
-check('the English interface name carries no Arabic', () => {
+check('the English name carries no Arabic', () => {
   for (const band of BANDS) {
     const name = LEVEL_NAMES[band].en;
     assert.match(name, /[A-Za-z]/, `${band}: English name has no English`);
@@ -46,20 +45,21 @@ check('the English interface name carries no Arabic', () => {
   }
 });
 
-check('the certificate wording is the wording it has always printed', () => {
-  // Pinned literally: if anyone "tidies" these, an already-issued certificate
-  // would read differently from the day it was printed.
-  assert.equal(CERTIFICATE_LEVEL_NAMES.A1.ar, 'المستوى الأول — Tech English Starter');
-  assert.equal(CERTIFICATE_LEVEL_NAMES.A2.ar, 'المستوى الثاني — Tech Explorer');
-  assert.equal(CERTIFICATE_LEVEL_NAMES.B1.ar, 'المستوى الثالث — Future Tech Communicator');
-  assert.equal(CERTIFICATE_LEVEL_NAMES.B2.ar, 'المستوى الرابع — Tech Professional');
-  assert.equal(CERTIFICATE_LEVEL_NAMES.A1.en, 'Level 1 — Tech English Starter');
-  assert.equal(CERTIFICATE_LEVEL_NAMES.B2.en, 'Level 4 — Tech Professional');
+check('the Arabic names are the ones the result screen prints', () => {
+  // Pinned literally: the certificate now shows these on the Arabic page, so a
+  // "tidy-up" here changes a document a parent already printed.
+  assert.equal(LEVEL_NAMES.A1.ar, 'المستوى الأول — البداية في الإنجليزية التقنية');
+  assert.equal(LEVEL_NAMES.A2.ar, 'المستوى الثاني — المستكشف التقني');
+  assert.equal(LEVEL_NAMES.B1.ar, 'المستوى الثالث — المتواصل التقني');
+  assert.equal(LEVEL_NAMES.B2.ar, 'المستوى الرابع — المحترف التقني');
 });
 
-check('the interface name and the certificate name are allowed to differ', () => {
-  const differs = BANDS.some((band) => LEVEL_NAMES[band].ar !== CERTIFICATE_LEVEL_NAMES[band].ar);
-  assert.equal(differs, true, 'the two tables collapsed into one; the certificate would change with the interface');
+check('there is one name table, so the certificate cannot drift from the screen', () => {
+  assert.equal(
+    'CERTIFICATE_LEVEL_NAMES' in levels,
+    false,
+    'a second certificate table came back; the certificate would stop matching the result screen',
+  );
 });
 
 console.log(`\n${checks} checks passed.`);

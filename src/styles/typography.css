@@ -172,6 +172,13 @@ a.button-light {
   color: #161c25 !important;
 }
 
+.button:disabled,
+.button[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .login-button:hover {
   background-color: #feb700 !important;
   color: #161c25 !important;

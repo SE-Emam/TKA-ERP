@@ -44,7 +44,7 @@ export function HomePage() {
             </h1>
             <div className="hero-actions hero-actions-reveal">
               <Link className="button button-light" to={href('/admissions')}>
-                {isAr ? 'قدّم الآن' : 'Apply Now'} <span aria-hidden="true">→</span>
+                {isAr ? 'قدّم دلوقتي' : 'Apply Now'} <span aria-hidden="true">→</span>
               </Link>
             </div>
           </div>

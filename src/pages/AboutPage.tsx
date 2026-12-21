@@ -97,12 +97,12 @@ export function AboutPage() {
           </h1>
           <p className="hero-copy">
             {isAr
-              ? 'نساعد كل طالب علي تحويل الفضول الي ثقة والأفكار إلي عمل مكلل بالطموحات لمستقبل افضل'
+              ? 'نساعد كل طالب على تحويل الفضول إلى ثقة والأفكار إلى عمل مكلل بالطموحات لمستقبل أفضل'
               : 'We help every student turn curiosity into confidence and ideas into work fulfilled with ambition for a better future.'}
           </p>
           <div className="hero-actions">
             <Link className="button button-light" to={href('/programs')}>
-              {isAr ? 'استكشف برامجنا' : 'Explore our programs'}
+              {isAr ? 'شوف برامجنا' : 'Explore our programs'}
               <span aria-hidden="true">→</span>
             </Link>
           </div>
@@ -293,7 +293,7 @@ export function AboutPage() {
               : 'Explore the learning pathways.'}
           </h2>
           <Link className="button button-blue about-callout-btn" to={href('/programs')}>
-            {isAr ? 'عرض البرامج' : 'View programs'} <span aria-hidden="true">→</span>
+            {isAr ? 'شوف البرامج' : 'View programs'} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>

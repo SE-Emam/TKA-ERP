@@ -50,7 +50,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
               <IconShieldCheck width={48} height={48} style={{ color: 'var(--blue)' }} />
             </div>
-            <h2>{locale === 'ar' ? 'غير مصرح بالوصول' : 'Access Restricted'}</h2>
+            <h1 style={{ fontSize: '36px', fontWeight: 700, margin: 0 }}>{locale === 'ar' ? 'غير مصرح بالوصول' : 'Access Restricted'}</h1>
             <p style={{ marginTop: 12, color: 'var(--muted)' }}>
               {locale === 'ar'
                 ? 'ليس لديك الصلاحية الكافية للوصول إلى مساحة العمل هذه.'

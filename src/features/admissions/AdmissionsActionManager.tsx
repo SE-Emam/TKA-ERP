@@ -4,6 +4,7 @@ import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
 import { IconFileText } from '../student/icons';
+import { invalidateOverviewCounts } from '../admin/overviewCounts';
 
 interface AdmissionRecord {
   id: string;
@@ -158,6 +159,7 @@ export function AdmissionsActionManager({ title }: { title?: string }) {
         }
       }
 
+      invalidateOverviewCounts();
       setActionNotice({
         kind: 'success',
         message:

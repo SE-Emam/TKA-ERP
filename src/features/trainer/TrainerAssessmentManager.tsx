@@ -421,7 +421,7 @@ export function TrainerAssessmentManager() {
       {/* Previous Recorded Assessments Table */}
       <div className="admin-table-card">
         <div className="admin-table-toolbar">
-          <strong>{t('سجل التقييمات المرصودة من قبلك')}</strong>
+          <strong>{t('سجل التقييمات المرصودة من قبلك')}</strong>{' '}
           <span>{assessments.length} {t('تقييمات')}</span>
         </div>
         <div className="admin-table-scroll" role="region" aria-label={t('سجل التقييمات')} tabIndex={0}>

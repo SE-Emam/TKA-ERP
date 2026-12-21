@@ -6,6 +6,7 @@ import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
 import { IconCreditCard } from '../student/icons';
 import { humanizeErrorMessage } from '../../lib/errors';
+import { invalidateOverviewCounts } from '../admin/overviewCounts';
 
 const ALLOWED_CURRENCIES = ['EGP', 'SAR', 'AED'] as const;
 type AllowedCurrency = (typeof ALLOWED_CURRENCIES)[number];
@@ -82,7 +83,7 @@ export function FinanceOperationsManager({ readOnly = false }: { readOnly?: bool
           .from('dues')
           .select(`
             id, subscription_id, due_on, amount_minor, currency, created_at,
-            subscription:subscriptions(
+            subscription:subscriptions!dues_subscription_id_fkey(
               id, enrollment_id,
               enrollment:enrollments(
                 student_id,
@@ -199,6 +200,7 @@ export function FinanceOperationsManager({ readOnly = false }: { readOnly?: bool
 
       if (rpcErr) throw rpcErr;
 
+      invalidateOverviewCounts();
       setAlertNotice({
         kind: 'success',
         message:
@@ -260,6 +262,7 @@ export function FinanceOperationsManager({ readOnly = false }: { readOnly?: bool
 
       if (rpcResult.error) throw rpcResult.error;
 
+      invalidateOverviewCounts();
       setAlertNotice({
         kind: 'success',
         message:

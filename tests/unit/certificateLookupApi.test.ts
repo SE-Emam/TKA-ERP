@@ -13,7 +13,9 @@ import {
 import {
   PLACEMENT_CODE_ALPHABET,
   isPlacementCertificateCode,
+  normalisePlacementCertificateCode,
 } from '../../src/lib/placementCertificateCode.ts';
+import { certificateRobotsDirective } from '../../src/lib/robots.ts';
 
 const results: string[] = [];
 function test(name: string, fn: () => void | Promise<void>) {
@@ -238,6 +240,18 @@ await test('a placement certificate code is recognised, a serial is not', () => 
   assert.equal(isPlacementCertificateCode('TGSN5JSC9S'), true);
   assert.equal(isPlacementCertificateCode('tgsn5jsc9s'), true, 'case is not the visitor’s problem');
   assert.equal(isPlacementCertificateCode('  TGSN5JSC9S  '), true);
+  // A certificate link that ends in a slash still names its certificate.
+  assert.equal(normalisePlacementCertificateCode('TGSN5JSC9S/'), 'TGSN5JSC9S');
+  assert.equal(normalisePlacementCertificateCode(' tgsn5jsc9s// '), 'TGSN5JSC9S');
+  assert.equal(normalisePlacementCertificateCode(undefined), '');
+  assert.equal(normalisePlacementCertificateCode(null), '');
+  assert.equal(isPlacementCertificateCode(normalisePlacementCertificateCode('TGSN5JSC9S/')), true);
+  // A code that names no certificate is not offered to a crawler; a code that
+  // does, and a lookup that could not answer, stay indexable.
+  assert.equal(certificateRobotsDirective('missing'), 'noindex, follow');
+  assert.equal(certificateRobotsDirective('ready'), 'index, follow');
+  assert.equal(certificateRobotsDirective('loading'), 'index, follow');
+  assert.equal(certificateRobotsDirective('error'), 'index, follow');
   assert.equal(isPlacementCertificateCode('400213'), false);
   assert.equal(isPlacementCertificateCode('400213BT'), false);
   assert.equal(isPlacementCertificateCode('29001011234567'), false, 'a national ID is not a placement code');

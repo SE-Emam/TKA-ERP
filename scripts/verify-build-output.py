@@ -27,6 +27,14 @@ REACT_ROUTES = [
 # decision, superseding 2026-12-17), so they must never come back into the
 # sitemap even though their content stays in the repository.
 HIDDEN_ROUTES = ["/digitalization", "/free-courses"]
+# Pages the build prerenders, one file per language (owner decision 2026-12-21,
+# ق١٤). Written out here rather than read from src/app/publicRoutePaths.ts so a
+# page dropped from the table still fails this check.
+PRERENDERED_ROUTES = [
+    "/about", "/programs", "/tech-makers", "/techno-math", "/tech-english",
+    "/admissions", "/contact-request", "/gallery", "/privacy", "/certificate",
+    "/placement-test",
+]
 
 failures: list[str] = []
 
@@ -101,9 +109,15 @@ if vercel_file.is_file():
         "vercel.json has a catch-all rewrite: an unknown path would answer 200 again",
     )
     require(rewrites, "vercel.json lists no rewrite for the application addresses")
+    prerendered_files = {
+        f"/{lang}{route}/index.html" for route in PRERENDERED_ROUTES for lang in ("en", "ar")
+    }
     require(
-        all(rule.get("destination") == "/index.html" for rule in rewrites),
-        "a rewrite in vercel.json does not point at /index.html",
+        all(
+            rule.get("destination") == "/index.html" or rule.get("destination") in prerendered_files
+            for rule in rewrites
+        ),
+        "a rewrite in vercel.json points at neither /index.html nor a prerendered page",
     )
     sources = {rule.get("source") for rule in rewrites}
     for route in REACT_ROUTES + ["/login", "/contact-request", "/gallery", "/placement-test"]:
@@ -128,6 +142,41 @@ if vercel_file.is_file():
     for header in ("content-security-policy", "referrer-policy", "x-content-type-options",
                    "x-frame-options", "strict-transport-security"):
         require(header in served_headers, f"vercel.json sends no {header} on every path")
+
+# 5b. The prerendered pages (ق١٤, 2026-12-21). Each one must exist, carry its own
+#     title and canonical link, keep the shell's body, and keep the gate: the
+#     pages that must not exist have no file at all.
+shell_html = (DIST / "index.html").read_text(encoding="utf-8") if (DIST / "index.html").is_file() else ""
+if shell_html:
+    shell_body = shell_html[shell_html.index("<body"):] if "<body" in shell_html else ""
+    for route in PRERENDERED_ROUTES:
+        for lang in ("en", "ar"):
+            page = DIST / f"{lang}{route}/index.html"
+            require(page.is_file(), f"missing prerendered page {lang}{route}/index.html")
+            if not page.is_file():
+                continue
+            text = page.read_text(encoding="utf-8")
+            require(f'<html lang="{lang}" dir="{"rtl" if lang == "ar" else "ltr"}">' in text,
+                    f"{lang}{route} does not carry its own language on <html>")
+            require(re.search(r"<title>[^<]+</title>", text) is not None,
+                    f"{lang}{route} has no title")
+            require(f'<link rel="canonical" href="https://tka-egypt.com/{lang}{route}"' in text,
+                    f"{lang}{route} has no canonical link of its own")
+            require('property="og:title"' in text and 'property="og:locale"' in text,
+                    f"{lang}{route} carries no social tags")
+            require('name="robots" content="index, follow"' in text,
+                    f"{lang}{route} is not offered to the index")
+            # The same shell: same entry script, same empty root, same body.
+            body = text[text.index("<body"):] if "<body" in text else ""
+            require(body == shell_body, f"{lang}{route} changed the application shell, not only the head")
+
+    # Nothing that must not exist got a file. The closed programmes and the
+    # private surfaces keep the shell, which the routing table serves them.
+    for route in HIDDEN_ROUTES + ["/login", "/dashboard", "/preview/registration",
+                                  "/admin", "/student", "/trainer", "/guardian", "/supervisor"]:
+        for lang in ("en", "ar"):
+            require(not (DIST / f"{lang}{route}/index.html").exists(),
+                    f"{lang}{route} was prerendered, and it must not be a page of its own")
 
 # 6. No built page may point at the oversized PNG assets.
 heavy = {"hero-tka.png", "about-hero.png", "logo-blue-header.png", "logo-white-header.png"}
@@ -280,5 +329,6 @@ if failures:
 print("build output verified: React shell only, "
       f"{len(REACT_ROUTES) * 2} sitemap routes ({len(HIDDEN_ROUTES) * 2} hidden programmes excluded), redirects present, "
       f"entry bundle {entry_size:.0f} KB, largest public asset {largest_kb:.0f} KB, "
+      f"{len(PRERENDERED_ROUTES) * 2} prerendered pages with their own head, "
       f"no source maps, {scanned} served files free of server-side secrets, "
       f"image policy names {len([s for s in directives.get('img-src', []) if s.startswith('https://')])} host(s) explicitly")
