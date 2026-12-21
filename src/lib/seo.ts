@@ -9,63 +9,13 @@
  */
 
 import { robotsDirective } from './robots';
+import { routeMetadata, SITE_NAME, type SiteLocale } from './routeMeta';
 
 export const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://tka-egypt.com').replace(/\/+$/, '');
-export const SITE_NAME = 'TKA Egypt';
+export { SITE_NAME };
 export const OG_IMAGE = `${SITE_URL}/og-image.png`;
 
-export type SiteLocale = 'ar' | 'en';
-
-interface Copy {
-  ar: string;
-  en: string;
-}
-
-const PAGE_TITLES: Record<string, Copy> = {
-  '/': { ar: 'TKA Egypt | تعلّم، أبدع، انمو', en: 'TKA Egypt | Learn, Make, Grow' },
-  '/about': { ar: 'عن TKA Egypt', en: 'About TKA Egypt' },
-  '/programs': { ar: 'البرامج | TKA Egypt', en: 'Programs | TKA Egypt' },
-  '/admissions': { ar: 'القبول | TKA Egypt', en: 'Admissions | TKA Egypt' },
-  '/contact-request': { ar: 'اطلب مكالمة | TKA Egypt', en: 'Request a call | TKA Egypt' },
-  '/privacy': { ar: 'الخصوصية | TKA Egypt', en: 'Privacy | TKA Egypt' },
-  '/certificate': { ar: 'التحقق من الشهادة | TKA Egypt', en: 'Certificate Verification | TKA Egypt' },
-  '/login': { ar: 'تسجيل الدخول | TKA Egypt', en: 'Login | TKA Egypt' },
-};
-
-const PAGE_DESCRIPTIONS: Record<string, Copy> = {
-  '/': {
-    ar: 'استكشف برامج التعلم والمسارات العملية في TKA Egypt.',
-    en: "Explore TKA Egypt's learning programs and practical pathways.",
-  },
-  '/about': {
-    ar: 'تعرّف على TKA Egypt ونهجنا في التعلم العملي.',
-    en: 'Learn about TKA Egypt and our approach to practical learning.',
-  },
-  '/programs': {
-    ar: 'استكشف مسارات التعلم من TKA Egypt.',
-    en: 'Explore learning pathways from TKA Egypt.',
-  },
-  '/admissions': {
-    ar: 'ابدأ التسجيل في دورة TKA Egypt.',
-    en: 'Start a TKA Egypt course registration.',
-  },
-  '/contact-request': {
-    ar: 'سيب اسمك ورقمك واطلب مكالمة من أكاديمية TKA Egypt.',
-    en: 'Leave your name and number and ask TKA Egypt to call you back.',
-  },
-  '/privacy': {
-    ar: 'معلومات الخصوصية لموقع TKA Egypt.',
-    en: 'Privacy information for the TKA Egypt website preview.',
-  },
-  '/certificate': {
-    ar: 'معلومات التحقق العام من شهادات TKA Egypt.',
-    en: 'Public certificate verification information for TKA Egypt.',
-  },
-  '/login': {
-    ar: 'سجّل الدخول إلى حسابك في TKA Egypt.',
-    en: 'Sign in to your TKA Egypt account.',
-  },
-};
+export type { SiteLocale };
 
 /** Routes that must never be indexed: the authenticated workspaces. */
 const PRIVATE_PREFIXES = ['/admin', '/student', '/trainer', '/guardian', '/supervisor', '/preview'];
@@ -96,12 +46,36 @@ function upsertLink(rel: string, href: string, hreflang?: string): void {
   element.setAttribute('href', href);
 }
 
+/**
+ * Re-applies the robots directive after the route has already rendered.
+ *
+ * A page whose content is decided by a database lookup (the placement
+ * certificate) only learns that its record does not exist once it has asked.
+ * The status cannot change on a static host, so the page's one lever is the
+ * directive: it stops offering a not-found state to a crawler. This is a
+ * mitigation, not a status fix.
+ */
+export function setRobotsDirective(directive: string): void {
+  upsertMeta('name', 'robots', directive);
+}
+
 export interface RouteSeoInput {
   /** Route path without the locale prefix, e.g. "/programs". */
   path: string;
   locale: SiteLocale;
   /** Optional program title and summary for the program detail routes. */
   program?: { title: string; summary: string; hidden?: boolean };
+  /**
+   * Whether the address is showing the not-found screen. It carries noindex and
+   * no canonical link: a canonical there would name an address as the home of a
+   * document that does not exist.
+   */
+  notFound?: boolean;
+}
+
+/** Removes a link element the page must not carry. */
+function removeLink(rel: string): void {
+  document.head.querySelector(`link[rel="${rel}"]`)?.remove();
 }
 
 /**
@@ -110,21 +84,20 @@ export interface RouteSeoInput {
  * `path` is the app path without the locale prefix; the published URL is
  * `/{locale}{path}` (for example /en/programs and /ar/programs).
  */
-export function applyRouteSeo({ path, locale, program }: RouteSeoInput): void {
+export function applyRouteSeo({ path, locale, program, notFound }: RouteSeoInput): void {
   const normalized = path === '' ? '/' : path;
   // The sign-in page and the authenticated workspaces must stay out of the
   // index; the workspace routes redirect to /login when no session exists.
   const privateRoute =
     isPrivatePath(normalized) || normalized === '/dashboard' || normalized === '/login';
 
-  const title = program
-    ? `${program.title} | ${SITE_NAME}`
-    : PAGE_TITLES[normalized]?.[locale] ?? SITE_NAME;
-  const description = program
-    ? program.summary
-    : PAGE_DESCRIPTIONS[normalized]?.[locale] ?? '';
-
-  const url = `${SITE_URL}/${locale}${normalized === '/' ? '' : normalized}`;
+  // A programme page carries its own title and summary, which the catalogue
+  // owns; every other route takes its strings from the one map the build reads
+  // too (src/lib/routeMeta.ts), so the served head and this one cannot drift.
+  const meta = routeMetadata({ path: normalized, locale, siteUrl: SITE_URL, notFound });
+  const title = program ? `${program.title} | ${SITE_NAME}` : meta.title;
+  const description = program ? program.summary : meta.description;
+  const url = meta.canonical;
 
   document.title = title;
 
@@ -135,19 +108,20 @@ export function applyRouteSeo({ path, locale, program }: RouteSeoInput): void {
   if (description) upsertMeta('property', 'og:description', description);
   upsertMeta('property', 'og:url', url);
   upsertMeta('property', 'og:image', OG_IMAGE);
-  upsertMeta('property', 'og:locale', locale === 'ar' ? 'ar_EG' : 'en_US');
+  upsertMeta('property', 'og:locale', meta.ogLocale);
   upsertMeta('name', 'twitter:card', 'summary_large_image');
   upsertMeta('name', 'twitter:title', title);
   if (description) upsertMeta('name', 'twitter:description', description);
-  upsertMeta('name', 'twitter:image', OG_IMAGE);
+  upsertMeta('name', 'twitter:image', meta.ogImage);
 
   // Authenticated screens must stay out of the index, and a programme the owner
   // has hidden from the public lists stays reachable but out of the index too.
-  upsertMeta('name', 'robots', robotsDirective({ privateRoute, hidden: program?.hidden === true }));
+  // The not-found screen is neither: it says an address is not there.
+  upsertMeta('name', 'robots', robotsDirective({ privateRoute, hidden: program?.hidden === true, notFound }));
 
-  upsertLink('canonical', url);
-  const alternateBase = normalized === '/' ? '' : normalized;
-  upsertLink('alternate', `${SITE_URL}/en${alternateBase}`, 'en');
-  upsertLink('alternate', `${SITE_URL}/ar${alternateBase}`, 'ar');
-  upsertLink('alternate', `${SITE_URL}/en${alternateBase}`, 'x-default');
+  if (meta.canonical) upsertLink('canonical', meta.canonical);
+  else removeLink('canonical');
+  for (const alternate of meta.alternates) {
+    upsertLink('alternate', alternate.href, alternate.hreflang);
+  }
 }

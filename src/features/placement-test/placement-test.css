@@ -31,10 +31,34 @@
   color: var(--ink);
   font-size: 15px;
   line-height: 1.85;
+  /* The number is drawn in the gutter by ::before below, not by a list marker.
+     A native marker ends in a full stop and the first step begins with a
+     numeral, so «1.» and «٢٠» read as one number «٢٠١.» at every width. The
+     dash is what separates them; spacing alone does not stop a bidi merge. */
+  list-style: none;
 }
 
 [dir='rtl'] .pt-steps {
   padding: 0 20px 0 0;
+}
+
+/* Absolutely positioned in the existing gutter, so the step text does not move:
+   measured at 390 and 800, the text rectangles are identical to the native
+   marker's. */
+.pt-steps li {
+  position: relative;
+}
+
+.pt-steps li::before {
+  content: counter(list-item) ' — ';
+  position: absolute;
+  inset-inline-start: -20px;
+  top: 0;
+  white-space: nowrap;
+}
+
+[dir='rtl'] .pt-steps li::before {
+  content: counter(list-item, arabic-indic) ' — ';
 }
 
 .pt-note {

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useLocale } from '../i18n/locale';
 import { applyRouteSeo } from '../lib/seo';
 import { programs } from './publicPages';
@@ -10,8 +11,13 @@ import { programs } from './publicPages';
  * Rendered inside the locale provider so it can read the active language and
  * the locale-free route path.
  */
-export function RouteSeo() {
+export function RouteSeo({ notFoundPath }: { notFoundPath: string | null }) {
   const { appPath, locale } = useLocale();
+  const { pathname } = useLocation();
+  // The address that rendered the not-found screen, compared with the live
+  // address, so leaving the screen needs no reset (the same comparison the
+  // language switcher makes).
+  const notFound = notFoundPath !== null && notFoundPath === pathname;
 
   useEffect(() => {
     const path = appPath === '' ? '/' : appPath;
@@ -20,6 +26,7 @@ export function RouteSeo() {
     applyRouteSeo({
       path,
       locale,
+      notFound,
       program: program
         ? {
             title: program.title[locale],
@@ -31,7 +38,7 @@ export function RouteSeo() {
           }
         : undefined,
     });
-  }, [appPath, locale]);
+  }, [appPath, locale, notFound]);
 
   return null;
 }

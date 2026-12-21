@@ -24,7 +24,7 @@ import {
   type Question,
   type TestResult,
 } from './placementTestApi';
-import { checkPlacementForm, type PlacementFormProblem } from './placementForm';
+import { checkPlacementFormAll, type PlacementFormProblem } from './placementForm';
 import { humanMessage } from '../../lib/humanMessage';
 import './placement-test.css';
 
@@ -54,7 +54,11 @@ export function PlacementTestPage() {
   const [phase, setPhase] = useState<Phase>('intro');
   const [form, setForm] = useState({ name: '', phone: '', email: '', age: '' });
   const [consent, setConsent] = useState(false);
-  const [formProblem, setFormProblem] = useState<PlacementFormProblem | null>(null);
+  const [formProblems, setFormProblems] = useState<PlacementFormProblem[]>([]);
+  // Every field can show its own message at the same time; this finds the one
+  // that belongs to the field being rendered.
+  const problemFor = (field: PlacementFormProblem['field']) =>
+    formProblems.find((problem) => problem.field === field) ?? null;
   const [readyOpen, setReadyOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -132,22 +136,22 @@ export function PlacementTestPage() {
 
   function onFormSubmit(event: FormEvent) {
     event.preventDefault();
-    const problem = checkPlacementForm(form, consent, locale, humanMessage);
-    setFormProblem(problem);
-    if (!problem) setReadyOpen(true);
+    const problems = checkPlacementFormAll(form, consent, locale, humanMessage);
+    setFormProblems(problems);
+    if (problems.length === 0) setReadyOpen(true);
   }
 
   // A message stays under its field until that field is edited, so the person
   // sees it clear the moment they act on it.
   function setField(field: 'name' | 'phone' | 'email' | 'age', value: string) {
     setForm({ ...form, [field]: value });
-    if (formProblem?.field === field) setFormProblem(null);
+    setFormProblems((current) => current.filter((problem) => problem.field !== field));
   }
 
   async function begin() {
-    const problem = checkPlacementForm(form, consent, locale, humanMessage);
-    if (problem) {
-      setFormProblem(problem);
+    const problems = checkPlacementFormAll(form, consent, locale, humanMessage);
+    if (problems.length > 0) {
+      setFormProblems(problems);
       setReadyOpen(false);
       return;
     }
@@ -241,12 +245,12 @@ export function PlacementTestPage() {
                 autoComplete="name"
                 required
                 maxLength={80}
-                aria-invalid={formProblem?.field === 'name' || undefined}
-                aria-describedby={formProblem?.field === 'name' ? 'pt-name-error' : undefined}
+                aria-invalid={problemFor('name') !== null || undefined}
+                aria-describedby={problemFor('name') ? 'pt-name-error' : undefined}
               />
-              {formProblem?.field === 'name' && (
+              {problemFor('name') && (
                 <p className="form-message is-error" id="pt-name-error" role="alert">
-                  {formProblem.message}
+                  {problemFor('name')?.message}
                 </p>
               )}
             </label>
@@ -263,12 +267,12 @@ export function PlacementTestPage() {
                 placeholder="+20 10 0000 0000"
                 required
                 dir="ltr"
-                aria-invalid={formProblem?.field === 'phone' || undefined}
-                aria-describedby={formProblem?.field === 'phone' ? 'pt-phone-error' : undefined}
+                aria-invalid={problemFor('phone') !== null || undefined}
+                aria-describedby={problemFor('phone') ? 'pt-phone-error' : undefined}
               />
-              {formProblem?.field === 'phone' && (
+              {problemFor('phone') && (
                 <p className="form-message is-error" id="pt-phone-error" role="alert">
-                  {formProblem.message}
+                  {problemFor('phone')?.message}
                 </p>
               )}
             </label>
@@ -283,12 +287,12 @@ export function PlacementTestPage() {
                 autoComplete="email"
                 required
                 dir="ltr"
-                aria-invalid={formProblem?.field === 'email' || undefined}
-                aria-describedby={formProblem?.field === 'email' ? 'pt-email-error' : undefined}
+                aria-invalid={problemFor('email') !== null || undefined}
+                aria-describedby={problemFor('email') ? 'pt-email-error' : undefined}
               />
-              {formProblem?.field === 'email' && (
+              {problemFor('email') && (
                 <p className="form-message is-error" id="pt-email-error" role="alert">
-                  {formProblem.message}
+                  {problemFor('email')?.message}
                 </p>
               )}
             </label>
@@ -300,8 +304,8 @@ export function PlacementTestPage() {
                 value={form.age}
                 onChange={(event) => setField('age', event.target.value)}
                 required
-                aria-invalid={formProblem?.field === 'age' || undefined}
-                aria-describedby={formProblem?.field === 'age' ? 'pt-age-error' : undefined}
+                aria-invalid={problemFor('age') !== null || undefined}
+                aria-describedby={problemFor('age') ? 'pt-age-error' : undefined}
               >
                 <option value="">{isAr ? 'اختر العمر' : 'Choose an age'}</option>
                 {Array.from({ length: MAX_AGE - MIN_AGE + 1 }, (_, index) => MIN_AGE + index).map((age) => (
@@ -310,9 +314,9 @@ export function PlacementTestPage() {
                   </option>
                 ))}
               </select>
-              {formProblem?.field === 'age' && (
+              {problemFor('age') && (
                 <p className="form-message is-error" id="pt-age-error" role="alert">
-                  {formProblem.message}
+                  {problemFor('age')?.message}
                 </p>
               )}
             </label>
@@ -323,10 +327,10 @@ export function PlacementTestPage() {
                 checked={consent}
                 onChange={(event) => {
                   setConsent(event.target.checked);
-                  if (formProblem?.field === 'consent') setFormProblem(null);
+                  setFormProblems((current) => current.filter((problem) => problem.field !== 'consent'));
                 }}
-                aria-invalid={formProblem?.field === 'consent' || undefined}
-                aria-describedby={formProblem?.field === 'consent' ? 'pt-consent-error' : undefined}
+                aria-invalid={problemFor('consent') !== null || undefined}
+                aria-describedby={problemFor('consent') ? 'pt-consent-error' : undefined}
               />
               <span>
                 {isAr
@@ -335,9 +339,9 @@ export function PlacementTestPage() {
               </span>
             </label>
 
-            {formProblem?.field === 'consent' && (
+            {problemFor('consent') && (
               <p className="form-message is-error" id="pt-consent-error" role="alert">
-                {formProblem.message}
+                {problemFor('consent')?.message}
               </p>
             )}
             {notice && <StatusPanel kind="error" message={notice} />}
@@ -359,7 +363,7 @@ export function PlacementTestPage() {
             <h2 id="pt-ready-title">{isAr ? 'جاهز تبدأ الآن؟' : 'Ready to start now?'}</h2>
             <p>
               {isAr
-                ? 'الأسئلة ليها وقت محدد، وما ينفعش ترجع لسؤال سابق، فاختار وقت هادي واقرأ كل سؤال قبل ما تجاوب.'
+                ? 'الأسئلة لها وقت محدد، ولا يمكن الرجوع إلى سؤال سابق، فاختر وقتًا هادئًا واقرأ كل سؤال قبل الإجابة.'
                 : 'The questions are timed and you cannot go back to a previous one, so pick a quiet moment and read each question before you answer.'}
             </p>
             <div className="pt-modal-actions">
@@ -582,7 +586,7 @@ function ResultView({
       {!result.registrationOffered && (
         <p className="pt-note">
           {isAr
-            ? 'نتيجتك أعلى من آخر مستوى في البرنامج، فالأنسب إننا نرشحلك حاجة أعلى من الكورس الأساسي. سيب بياناتك ونرجعلك بترشيح مناسب.'
+            ? 'نتيجتك أعلى من آخر مستوى في البرنامج، لذا قد يكون الأنسب أن نرشّح لك مسارًا أعلى من الكورس الأساسي. اترك بياناتك وسنعود إليك بترشيح مناسب.'
             : 'Your result is above the top level of the programme, so the standard course would not be the right fit. Leave your details and we will come back with a better suggestion.'}
         </p>
       )}

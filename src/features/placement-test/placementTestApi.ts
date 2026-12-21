@@ -80,11 +80,11 @@ export type AnswerOutcome =
 export const PASS_MARK_PERCENT = 60;
 
 /**
- * The four level names, from the pure module that also holds the wording the
- * printed certificate keeps (owner decision 2026-12-20: Arabic names on Arabic
- * pages, English on English pages, certificate unchanged).
+ * The four level names. The result screen and the printed certificate both read
+ * them from here, so one level reads the same on both (owner decision
+ * 2026-12-21).
  */
-export { CERTIFICATE_LEVEL_NAMES, LEVEL_NAMES } from './placementLevels';
+export { LEVEL_NAMES } from './placementLevels';
 
 export const SECTION_NAMES: Record<Section, { ar: string; en: string }> = {
   grammar: { ar: 'القواعد', en: 'Grammar' },

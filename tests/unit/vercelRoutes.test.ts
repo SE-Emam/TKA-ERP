@@ -24,7 +24,68 @@ const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
   rewrites?: { source: string; destination: string }[];
 };
 const actual = (vercel.rewrites ?? []).map((rule) => `${rule.source} -> ${rule.destination}`);
+
+// The redirects block, read the same way: some checks below ask whether an address
+// is served by a rewrite or redirected, and that question needs both.
+const vercelRedirects =
+  (vercel as { redirects?: { source: string; destination: string; permanent?: boolean; statusCode?: number }[] })
+    .redirects ?? [];
 const expected = expectedRewrites().map((rule) => `${rule.source} -> ${rule.destination}`);
+
+/**
+ * The public pages the build writes its own HTML file for, one per language
+ * (owner decision 2026-12-21, ق١٤). Listed literally rather than read from the
+ * table, for the same reason REQUIRED_ADDRESSES is: a page dropped from the
+ * table has to fail a check that does not consult the table.
+ */
+const PRERENDERED_ADDRESSES = [
+  '/en/about',
+  '/ar/about',
+  '/en/programs',
+  '/ar/programs',
+  '/en/tech-makers',
+  '/ar/tech-makers',
+  '/en/techno-math',
+  '/ar/techno-math',
+  '/en/tech-english',
+  '/ar/tech-english',
+  '/en/admissions',
+  '/ar/admissions',
+  '/en/contact-request',
+  '/ar/contact-request',
+  '/en/gallery',
+  '/ar/gallery',
+  '/en/privacy',
+  '/ar/privacy',
+  '/en/certificate',
+  '/ar/certificate',
+  '/en/placement-test',
+  '/ar/placement-test',
+];
+const prerendered = new Set(PRERENDERED_ADDRESSES);
+const PRERENDERED_FILES = new Set(PRERENDERED_ADDRESSES.map((address) => `${address}/index.html`));
+
+/** What vercel.json serves an address from, or undefined when it serves nothing. */
+function destinationOf(source: string): string | undefined {
+  const rule = actual.find((entry) => entry.startsWith(`${source} ->`));
+  return rule?.split(' -> ')[1];
+}
+
+/**
+ * The destination an address must have. A prerendered page comes from its own
+ * file; every other address comes from the shell. The checks below are about
+ * which addresses exist, so they ask this rather than hard-coding the shell.
+ */
+function expectedDestination(source: string): string {
+  const bare = source.replace(/\/$/, '');
+  return prerendered.has(bare) ? `${bare}/index.html` : '/index.html';
+}
+
+function assertServed(source: string): void {
+  const destination = destinationOf(source);
+  assert.ok(destination, `vercel.json does not serve ${source}`);
+  assert.equal(destination, expectedDestination(source), `${source} is served ${destination}`);
+}
 
 assert.deepEqual(
   actual,
@@ -44,8 +105,7 @@ for (const rule of actual) {
 for (const shape of SERVED_ROUTE_SHAPES) {
   if (!shape.localized) continue;
   for (const locale of LOCALE_PREFIXES) {
-    const wanted = `/${locale}${shape.path}${shape.subpaths ? '/(.*)' : ''} -> /index.html`;
-    assert.ok(actual.includes(wanted), `vercel.json does not serve ${wanted.split(' ->')[0]}`);
+    assertServed(`/${locale}${shape.path}${shape.subpaths ? '/(.*)' : ''}`);
   }
 }
 
@@ -55,15 +115,13 @@ for (const shape of SERVED_ROUTE_SHAPES) {
   if (!shape.localized) continue;
   for (const locale of LOCALE_PREFIXES) {
     if (!shape.redirect) {
-      const bare = `/${locale}${shape.path} -> /index.html`;
-      assert.ok(actual.includes(bare), `vercel.json does not serve the bare root ${bare.split(' ->')[0]}`);
+      assertServed(`/${locale}${shape.path}`);
+      // The trailing-slash form of the same address answers the same page. A
+      // shape added later without it would ship a 404 that renders correctly.
+      assertServed(`/${locale}${shape.path}/`);
     }
     if (shape.subpaths) {
-      const nested = `/${locale}${shape.path}/(.*) -> /index.html`;
-      assert.ok(
-        actual.includes(nested),
-        `vercel.json does not serve the addresses under ${nested.split(' ->')[0]}`,
-      );
+      assertServed(`/${locale}${shape.path}/(.*)`);
     }
   }
 }
@@ -108,9 +166,38 @@ const REQUIRED_ADDRESSES = [
   '/ar/placement-test/certificate/(.*)',
 ];
 for (const address of REQUIRED_ADDRESSES) {
+  assert.ok(destinationOf(address), `vercel.json does not serve ${address}, which the application must answer`);
+  assertServed(address);
+}
+
+// Every exact address has a trailing-slash twin, the locale roots included. This
+// is the guard for the regression found on the deployed build on 2026-12-21:
+// /en/ and /en/about/ answered 404 while rendering the right page.
+for (const rule of actual) {
+  const source = rule.split(' ->')[0];
+  if (source.endsWith('/') || source.includes('(.*)')) continue;
+  const slashed = `${source}/`;
+  const twin = actual.find((entry) => entry.startsWith(`${slashed} ->`));
   assert.ok(
-    actual.includes(`${address} -> /index.html`),
-    `vercel.json does not serve ${address}, which the application must answer`,
+    twin || vercelRedirects.some((entry) => entry.source === slashed),
+    `${source} has no trailing-slash form`,
+  );
+  // The twin answers the same page as the bare form, not just some page.
+  if (twin) assert.equal(twin.split(' -> ')[1], rule.split(' -> ')[1], `${slashed} answers a different page`);
+}
+for (const locale of LOCALE_PREFIXES) {
+  assert.ok(actual.includes(`/${locale}/ -> /index.html`), `vercel.json does not serve /${locale}/`);
+}
+
+// The certificate's trailing-slash form follows its redirect and must not be a
+// rewrite: a rewrite there would render the not-found screen instead of sending
+// the visitor to the test.
+for (const locale of LOCALE_PREFIXES) {
+  const slashed = `/${locale}/placement-test/certificate/`;
+  assert.ok(!actual.some((rule) => rule.startsWith(`${slashed} ->`)), `${slashed} is served by a rewrite`);
+  assert.ok(
+    vercelRedirects.some((entry) => entry.source === slashed),
+    `${slashed} does not follow the certificate redirect`,
   );
 }
 
@@ -122,9 +209,6 @@ for (const wanted of ['/ -> /index.html', '/en -> /index.html', '/ar -> /index.h
 // The addresses that redirect instead of rendering. Asserted as redirects so a
 // rewrite cannot quietly take their place, and asserted to be temporary so the
 // status is a decision rather than a default.
-const vercelRedirects =
-  (vercel as { redirects?: { source: string; destination: string; permanent?: boolean; statusCode?: number }[] })
-    .redirects ?? [];
 for (const rule of expectedRedirects()) {
   const found = vercelRedirects.find((entry) => entry.source === rule.source);
   assert.ok(found, `vercel.json does not redirect ${rule.source}`);
@@ -153,6 +237,59 @@ for (const legacy of ['/web/', '/web/ar/index.html', '/web/digitalization.html']
   assert.ok(vercelRedirects.some((entry) => entry.source === legacy), `vercel.json lost the legacy redirect ${legacy}`);
 }
 
+// ── Prerendered pages (ق١٤, 2026-12-21) ─────────────────────────────────────
+//
+// The build writes one HTML file per route and language with the head in it, and
+// these addresses are served from that file. The file's content is checked by
+// scripts/verify-build-output.py and by curl against a served build; this checks
+// that the routing table points at the files and at nothing else.
+
+assert.equal(PRERENDERED_ADDRESSES.length, 22, 'the eleven public pages, in two languages');
+for (const address of PRERENDERED_ADDRESSES) {
+  const file = `${address}/index.html`;
+  assert.equal(destinationOf(address), file, `${address} is not served from its own file`);
+  assert.equal(destinationOf(`${address}/`), file, `${address}/ is not served from its own file`);
+}
+
+// Both languages for every prerendered path, so a page added for one language
+// alone cannot pass.
+const prerenderedPaths = new Set(PRERENDERED_ADDRESSES.map((address) => address.replace(/^\/(en|ar)/, '')));
+for (const path of prerenderedPaths) {
+  for (const locale of LOCALE_PREFIXES) {
+    assert.ok(prerendered.has(`/${locale}${path}`), `${path} is not prerendered in ${locale}`);
+  }
+}
+
+// Nothing is prerendered that must not exist. The two hidden programmes have no
+// address at all (owner decision 2026-12-21, D-02): not a file, not a rewrite.
+for (const path of ['/digitalization', '/free-courses']) {
+  for (const locale of LOCALE_PREFIXES) {
+    assert.ok(!prerendered.has(`/${locale}${path}`), `/${locale}${path} is prerendered; the programme is closed`);
+    assert.equal(destinationOf(`/${locale}${path}`), undefined, `/${locale}${path} is served; the programme is closed`);
+  }
+}
+
+// Nor anything private: the sign-in page, the registration preview, the
+// canonical dashboard alias and the five workspaces keep the shell. They carry
+// noindex at runtime, and a prerendered file would be a page of their own.
+for (const path of ['/login', '/dashboard', '/preview/registration', '/admin', '/student', '/trainer', '/guardian', '/supervisor']) {
+  for (const locale of LOCALE_PREFIXES) {
+    assert.ok(!prerendered.has(`/${locale}${path}`), `/${locale}${path} is private and must not be prerendered`);
+    assert.ok(!PRERENDERED_FILES.has(`/${locale}${path}/index.html`), `/${locale}${path} has a prerendered file`);
+  }
+}
+
+// Every rewrite points at the shell or at one of the 22 files. A destination
+// that is neither would be a page nothing writes, and the host would answer 404
+// for an address the site claims to serve.
+for (const rule of actual) {
+  const destination = rule.split(' -> ')[1];
+  assert.ok(
+    destination === '/index.html' || PRERENDERED_FILES.has(destination),
+    `${rule.split(' ->')[0]} is served ${destination}, which is neither the shell nor a prerendered page`,
+  );
+}
+
 console.log(
-  `vercelRoutes: ${actual.length} rewrites match the ${SERVED_ROUTE_SHAPES.length} served route shapes, no catch-all`,
+  `vercelRoutes: ${actual.length} rewrites match the ${SERVED_ROUTE_SHAPES.length} served route shapes, no catch-all, ${PRERENDERED_ADDRESSES.length} prerendered pages served from their own files`,
 );

@@ -43,7 +43,13 @@ import '../styles/workspace-header.css';
 import '../styles/tech-makers.css';
 import '../styles/motion.css';
 import { IconFacebook, IconGlobe, IconLogout, IconWhatsApp } from '../features/student/icons';
-import { CONTACT_LABELS, FACEBOOK_URL, whatsappUrlFor } from '../lib/contactChannels';
+import {
+  CONTACT_LABELS,
+  FACEBOOK_URL,
+  WHATSAPP_DISPLAY,
+  WHATSAPP_NUMBER,
+  whatsappUrlFor,
+} from '../lib/contactChannels';
 
 /**
  * The not-found marker (decision memo D-02.4, 2026-12-21).
@@ -104,7 +110,7 @@ function DashboardRedirect() {
 }
 
 function NotFound() {
-  const { tr, href } = useLocale();
+  const { tr, href, locale } = useLocale();
   const noteNotFound = useContext(NotFoundContext);
   useEffect(() => {
     noteNotFound();
@@ -116,6 +122,18 @@ function NotFound() {
         <p>
           <Link className="button button-light" to={href('/')}>{tr(ui.backHome)}</Link>
         </p>
+        {/* Owner decision 2026-12-21 (D-10): the screen keeps its one back
+            button and gains a row of the three visible programmes. The titles
+            come from the catalogue and the row uses the existing inline-link
+            class inside the existing hero-actions row, so no copy and no
+            component is added, and a hidden programme can never appear here. */}
+        <div className="hero-actions">
+          {visiblePrograms.map((program) => (
+            <Link key={program.id} className="inline-link" to={href(`/${program.id}`)}>
+              {program.title[locale]}
+            </Link>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -144,16 +162,29 @@ function PreviewOnly({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function AppShell() {
+function AppShell({
+  notFoundPath,
+  noteNotFound,
+}: {
+  notFoundPath: string | null;
+  noteNotFound: () => void;
+}) {
   const location = useLocation();
   const { locale, appPath, href, tr } = useLocale();
   const { user, userRole, signOut } = useAuth();
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [programsOpen, setProgramsOpen] = useState(false);
-  // The address that showed the not-found screen; it is compared with the live
-  // pathname, so leaving the screen needs no reset.
-  const [notFoundPath, setNotFoundPath] = useState<string | null>(null);
-  const noteNotFound = useCallback(() => setNotFoundPath(window.location.pathname), []);
+  // D-09 (owner decision 2026-12-21): the header is fixed, so it needs to know
+  // when the page has moved under it. One passive listener, one boolean, and it
+  // only changes the frame's styling — nothing about the navigation changes.
+  const [headerStuck, setHeaderStuck] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setHeaderStuck(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const programsButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -218,7 +249,7 @@ function AppShell() {
   return (
     <>
       <a className="skip-link" href="#main-content">{tr(ui.skip)}</a>
-      <div className="home-top-frame">
+      <div className="home-top-frame" data-stuck={headerStuck ? 'true' : 'false'}>
         <header
           className="site-header"
           id="top"
@@ -487,11 +518,27 @@ function AppShell() {
           </div>
           <div className="wrap footer-compact-bottom">
             <span dir="ltr">© {new Date().getFullYear()} TKA Egypt</span>
+            {/* Owner decision 2026-12-21 (D-15): the number behind the WhatsApp
+                link is readable as text and dials from a phone. It is the same
+                number contactChannels.ts already holds and the same one the
+                wa.me link opens, so the two cannot drift apart. No email, no
+                address, no other contact detail is added. */}
+            <a href={`tel:+${WHATSAPP_NUMBER}`} dir="ltr">
+              {WHATSAPP_DISPLAY}
+            </a>
             <Link to={href('/gallery')} onClick={closeNavigation}>
               {locale === 'ar' ? 'لقطات من أنشطتنا' : 'Moments from our activities'}
             </Link>
             <Link to={href('/certificate')} onClick={closeNavigation}>
               {tr(ui.certificateVerification)}
+            </Link>
+            {/* Owner decision 2026-12-21 (D-07): one privacy link, in the footer
+                only. The wording is the label /placement-test already uses, so
+                nothing new is written. The page behind it is still a draft
+                awaiting content review: this link is prepared and held, not
+                shipped — see the manifest. */}
+            <Link to={href('/privacy')} onClick={closeNavigation}>
+              {locale === 'ar' ? 'سياسة الخصوصية' : 'Privacy policy'}
             </Link>
           </div>
         </footer>
@@ -503,6 +550,11 @@ function AppShell() {
 function LocaleGate() {
   const { pathname, search, hash } = useLocation();
   const segment = pathname.split('/')[1];
+  // The address that showed the not-found screen. It lives here because two
+  // readers need it: the shell (the language switcher offers the other
+  // language's home there) and the document metadata (noindex, no canonical).
+  const [notFoundPath, setNotFoundPath] = useState<string | null>(null);
+  const noteNotFound = useCallback(() => setNotFoundPath(window.location.pathname), []);
 
   if (!isLocale(segment)) {
     return <Navigate to={`/${detectLocale()}${pathname === '/' ? '' : pathname}${search}${hash}`} replace />;
@@ -512,8 +564,8 @@ function LocaleGate() {
 
   return (
     <LocaleProvider locale={segment} appPath={appPath}>
-      <RouteSeo />
-      <AppShell />
+      <RouteSeo notFoundPath={notFoundPath} />
+      <AppShell notFoundPath={notFoundPath} noteNotFound={noteNotFound} />
     </LocaleProvider>
   );
 }

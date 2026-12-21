@@ -355,7 +355,7 @@ export function AboutPage() {
         <div className="wrap callout-inner">
           <h2>{locale === 'ar' ? 'استكشف المسارات التعليمية المتاحة.' : 'Explore the learning pathways.'}</h2>
           <Link className="button button-light" to={href('/programs')}>
-            {locale === 'ar' ? 'عرض البرامج' : 'View programs'} <span aria-hidden="true">→</span>
+            {locale === 'ar' ? 'شوف البرامج' : 'View programs'} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>
@@ -470,13 +470,13 @@ function TechMakersTrackCard({
       <p className="track-ages">{ages}</p>
       <p>{focus}</p>
       <button type="button" className="inline-link" onClick={() => onExplore(track)}>
-        {locale === 'ar' ? 'استكشاف المسار' : 'Explore this track'} <span aria-hidden="true">→</span>
+        {locale === 'ar' ? 'شوف المسار' : 'Explore this track'} <span aria-hidden="true">→</span>
       </button>
       <Link
         className="inline-link"
         to={href(`/admissions?program=tech-makers&track=${track}`)}
       >
-        {locale === 'ar' ? 'تسجيل في هذا المسار' : 'Register in this track'} <span aria-hidden="true">→</span>
+        {locale === 'ar' ? 'سجّل في المسار ده' : 'Register in this track'} <span aria-hidden="true">→</span>
       </Link>
     </article>
   );
@@ -614,7 +614,7 @@ function TrackRoadmapSection({
             : 'Admission, track placement, and the starting level follow an initial assessment of the student’s knowledge and cognitive level.'}
         </p>
         <Link className="button button-blue" to={href(`/admissions?program=tech-makers&track=${track}`)}>
-          {isAr ? 'تسجيل في هذا المسار' : 'Register in this track'}
+          {isAr ? 'سجّل في المسار ده' : 'Register in this track'}
         </Link>{' '}
         <button type="button" className="button" onClick={onClose}>
           {isAr ? 'رجوع' : 'Back'}
@@ -636,7 +636,7 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
         ['04', 'مهارات حقيقية للمستقبل', 'تفكير منطقي وحل مشكلات ووعي تقني يدوم.'],
         ['05', 'ذكاء اصطناعي لكل عمر', 'دمج أدوات الذكاء الاصطناعي بشكل يناسب سن الطالب.'],
         ['06', 'استقلال وشجاعة', 'تشجيع التفكير المستقل وتقليص الخوف من الخطأ.'],
-        ['07', 'احترام الفروق الفردية', 'دعم الإبداع واختلاف كل طالب في الإيقاء والاهتمام.'],
+        ['07', 'احترام الفروق الفردية', 'دعم الإبداع واختلاف كل طالب في الإيقاع والاهتمام.'],
       ]
     : [
         ['01', 'Project-based learning', 'Every stage ends in a hands-on project, not just lessons.'],
@@ -887,7 +887,7 @@ function TechMakersContent({ locale, href }: { locale: 'ar' | 'en'; href: (to: s
         <div className="wrap callout-inner">
           <h2>{isAr ? 'جاهز لتبدأ رحلة Tech Makers؟' : 'Ready to start the Tech Makers journey?'}</h2>
           <Link className="button button-light" to={href('/admissions?program=tech-makers')}>
-            {isAr ? 'ابدأ التسجيل' : 'Start registration'} <span aria-hidden="true">→</span>
+            {isAr ? 'سجّل دلوقتي' : 'Start registration'} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>
@@ -1313,7 +1313,7 @@ export function TechEnglishContent({ locale, href }: { locale: 'ar' | 'en'; href
               viewport truly cannot hold both labels without squeezing them. */}
           <div className="callout-actions">
             <Link className="button button-light" to={href('/admissions?program=tech-english')}>
-              {isAr ? 'ابدأ التسجيل' : 'Start registration'} <span aria-hidden="true">→</span>
+              {isAr ? 'سجّل دلوقتي' : 'Start registration'} <span aria-hidden="true">→</span>
             </Link>
             {/* Owner-approved 2026-12-18: the free placement test is the front door
                 to Tech English, so it sits beside registration on the page that
@@ -1604,6 +1604,12 @@ export function AfterRegistrationSteps({ locale }: { locale: 'ar' | 'en' }) {
   return (
     <section className="section wrap">
       <h2>{isAr ? 'اللي بيحصل بعد ما تسجّل.' : 'What happens after you register.'}</h2>
+      {/* Owner decision 2026-12-21 (D-11): the steps stay on the page while the
+          intake is closed, with one line above them saying when they begin. The
+          Arabic line is the owner's own wording; the English is its translation. */}
+      <p className="intro-copy">
+        {isAr ? 'الخطوات دي بتبدأ لما التسجيل يفتح.' : 'These steps start when registration opens.'}
+      </p>
       <div
         className="about-values"
         style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}
@@ -1634,7 +1640,7 @@ export function ContactChannelsSection({ locale }: { locale: 'ar' | 'en' }) {
       <h2>{isAr ? 'عندك سؤال؟ كلّمنا.' : 'Have a question? Talk to us.'}</h2>
       <p className="intro-copy">
         {isAr
-          ? 'تقدر تتواصل مع الأكاديمية على واتساب، أو تتابع صفحتنا على فيسبوك.'
+          ? 'يمكنك التواصل مع الأكاديمية على واتساب، أو متابعة صفحتنا على فيسبوك.'
           : 'You can reach the academy on WhatsApp, or follow our page on Facebook.'}
       </p>
     </section>
@@ -1755,7 +1761,7 @@ function humanizeAdmissionError(error: { message?: string } | null | undefined):
     };
   }
   return {
-    ar: 'تعذر إرسال طلب الالتحاق، فمفيش أي بيانات اتسجلت. بياناتك لسه في الصفحة، جرّب تاني أو كلّمنا على واتساب الأكاديمية.',
+    ar: 'تعذّر إرسال طلب الالتحاق، ولم تُسجَّل أي بيانات. بياناتك لا تزال في الصفحة؛ أعد المحاولة أو تواصل معنا على واتساب الأكاديمية.',
     en: 'The application could not be submitted, so nothing was recorded. Your details are still on the page; retry or contact the academy on WhatsApp.',
   };
 }
@@ -2315,7 +2321,7 @@ export function AdmissionsPage({ preview = false }: { preview?: boolean } = {}) 
               where anyone who cannot use the form is helped. */}
           <p>
             {locale === 'ar'
-              ? 'التسجيل بيتم أونلاين من الموقع فقط، ومفيش تسجيل حضوري في المقر.'
+              ? 'التسجيل يتم أونلاين من الموقع فقط، ولا يوجد تسجيل حضوري في المقر.'
               : 'Registration happens online, from this site only, and there is no in-person registration at the academy.'}
           </p>
           {/* The number is the academy's own, taken from the one place the site
@@ -2360,7 +2366,7 @@ export function AdmissionsPage({ preview = false }: { preview?: boolean } = {}) 
               </h3>
               <p>
                 {locale === 'ar'
-                  ? 'سيب اسمك ورقمك. لو الأكاديمية قدرت تتابع معاك، هتتواصل على الرقم ده. مش محتاجين رقم قومي ولا مستندات في الخطوة دي.'
+                  ? 'اترك اسمك ورقمك. إذا تمكنت الأكاديمية من المتابعة، ستتواصل معك على هذا الرقم. لا نحتاج رقمًا قوميًا ولا مستندات في هذه الخطوة.'
                   : 'Leave your name and number. If the academy can follow up, it will contact you on that number. No national ID or documents at this step.'}
               </p>
               <Link className="button button-blue" to={href('/contact-request')}>
@@ -2391,19 +2397,19 @@ export function AdmissionsPage({ preview = false }: { preview?: boolean } = {}) 
             <h3 className="contact-request-closed-title">
               {closedByGate
                 ? locale === 'ar'
-                  ? 'التسجيل أونلاين مقفول دلوقتي.'
+                  ? 'التسجيل أونلاين مغلق حاليًا.'
                   : 'Online registration is closed right now.'
                 : locale === 'ar'
-                  ? 'مش قادرين نتأكد من حالة التسجيل أونلاين دلوقتي.'
+                  ? 'تعذّر التحقق من حالة التسجيل أونلاين حاليًا.'
                   : 'We cannot confirm the online registration state right now.'}
             </h3>
             <p>
               {closedByGate
                 ? locale === 'ar'
-                  ? 'مفيش برنامج مفتوح للتسجيل من الموقع في الوقت الحالي. تقدر تكلمنا على واتساب ونساعدك نكمل خطوة بخطوة.'
+                  ? 'لا يوجد برنامج مفتوح للتسجيل من الموقع في الوقت الحالي. تواصل معنا على واتساب لنساعدك على إكمال الخطوة التالية.'
                   : 'No programme is open for online registration at the moment. Message us on WhatsApp and we will help you take the next step.'
                 : locale === 'ar'
-                  ? 'عشان منعرضش استمارة ممكن متتسجلش، مش بنعرض استمارة دلوقتي. تقدر تكلمنا على واتساب ونساعدك نكمل خطوة بخطوة.'
+                  ? 'لتفادي عرض استمارة قد لا تُسجَّل، لا تُعرض استمارة حاليًا. تواصل معنا على واتساب لنساعدك على إكمال الخطوة التالية.'
                   : 'So we do not show a form that might not save, no form is shown right now. Message us on WhatsApp and we will help you take the next step.'}
             </p>
             <a
@@ -2414,9 +2420,6 @@ export function AdmissionsPage({ preview = false }: { preview?: boolean } = {}) 
             >
               {CONTACT_LABELS.whatsapp[locale]} <span aria-hidden="true">→</span>
             </a>
-            <Link className="inline-link" to={href('/contact-request')}>
-              {locale === 'ar' ? 'أو اطلب مكالمة من الأكاديمية' : 'Or ask the academy to call you'}
-            </Link>
           </div>
         )}
 
@@ -2511,7 +2514,7 @@ export function AdmissionsPage({ preview = false }: { preview?: boolean } = {}) 
                     ? `البرنامج المختار يقبل: ${ageBandPhrase(selectedCourse, locale)} — سيُتحقق من عمر الطالب في الخطوة التالية.`
                     : `Selected programme accepts: ${ageBandPhrase(selectedCourse, locale)} — the student age is checked in the next step.`
                   : locale === 'ar'
-                    ? 'أكمل باقي خطوات التسجيل، وتقدر تغيّر الاختيار من القائمة.'
+                    ? 'أكمل باقي خطوات التسجيل، ويمكنك تغيير الاختيار من القائمة.'
                     : 'Complete the remaining registration steps; you can change the choice from the list.'
                 : locale === 'ar'
                   ? 'اختر البرنامج الأول لتكمل التسجيل.'
@@ -2526,7 +2529,7 @@ export function AdmissionsPage({ preview = false }: { preview?: boolean } = {}) 
               <select name="study-mode" required defaultValue="online">
                 <option value="online">{locale === 'ar' ? 'أونلاين' : 'Online'}</option>
                 <option value="offline" disabled>
-                  {locale === 'ar' ? 'أوفلاين — غير متاح دلوقتي' : 'Offline — not available yet'}
+                  {locale === 'ar' ? 'أوفلاين — غير متاح حاليًا' : 'Offline — not available yet'}
                 </option>
               </select>
             </label>
@@ -2735,6 +2738,22 @@ export function AdmissionsPage({ preview = false }: { preview?: boolean } = {}) 
   );
 }
 
+/**
+ * Owner decision 2026-12-21 (D-07, final text approved by Emam and relayed by
+ * Rodaina at 16:54): this page carries this text and nothing else. It is Arabic
+ * only by decision, so the English page shows the same text; there is no
+ * translation, no explanation, and none of the draft clauses.
+ *
+ * Do not edit, re-wrap, reformat or translate this string. Its exact bytes are
+ * part of the delivery and are inside the hash:
+ *   168 characters, 308 bytes UTF-8
+ *   sha256 1192e689b4796694c7bfeb996d49c433172aac25a8b727f5fc09bf8a2ef6ce96
+ * The double space after the second «والحمايه» and the trailing space before the
+ * closing quote are both intentional.
+ */
+const APPROVED_PRIVACY_TEXT =
+  'كافه البيانات تخضع للحمايه والتشفير والحمايه  والحفاظ علي الخصوصيه ولا نسمح بتداول البيانات خارج نطاق العمليه التعليميه ولن يطلب منكم اي بيانات خاصه، شكرا لتفهمكم ذلك. ';
+
 export function PrivacyPage() {
   const { locale } = useLocale();
 
@@ -2747,21 +2766,21 @@ export function PrivacyPage() {
       <section className="page-banner">
         <div className="wrap">
           <h1>{locale === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}</h1>
-          <p>
-            {locale === 'ar'
-              ? 'التزامنا الصارم بحماية بيانات الطلاب وأولياء الأمور وفق أعلى معايير أمن المعلومات.'
-              : 'Our commitment to protecting student and guardian data with the highest security standards.'}
-          </p>
         </div>
       </section>
 
       <section className="section wrap">
         <div style={{ maxWidth: 780 }}>
-          <h2>{locale === 'ar' ? 'حماية البيانات وخصوصية المستخدم' : 'Data Protection & User Privacy'}</h2>
-          <p className="intro-copy">
-            {locale === 'ar'
-              ? 'تلتزم أكاديمية TKA Egypt بالحفاظ على سرية وخصوصية كافة المعلومات الشخصية والأكاديمية. لا تتم مشاركة أية بيانات حساسة أو أرقام قومية أو معلومات اتصال مع أي جهة خارجية دون تفويض صريح.'
-              : 'TKA Egypt is committed to safeguarding personal and academic information. No sensitive personal data, national IDs, or contact information are shared without explicit authorization.'}
+          {/* pre-wrap keeps the approved double space and the trailing space as
+              written; without it the browser collapses them and the rendered
+              text is two characters short of the approved string. */}
+          <p
+            className="intro-copy"
+            dir="rtl"
+            lang="ar"
+            style={{ whiteSpace: 'pre-wrap', textAlign: 'right' }}
+          >
+            {APPROVED_PRIVACY_TEXT}
           </p>
         </div>
       </section>

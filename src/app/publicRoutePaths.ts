@@ -35,35 +35,42 @@ export interface RouteShape {
    * its own address from the rewrites.
    */
   redirect?: { to: string; permanent: boolean };
+  /**
+   * Whether the build writes this page its own HTML file per language, with the
+   * head already in it (owner decision 2026-12-21, ق١٤). A prerendered address
+   * is served from that file instead of the shell, so a crawler reads the title
+   * and the social tags without running the application.
+   */
+  prerendered?: boolean;
 }
 
 export const SERVED_ROUTE_SHAPES: RouteShape[] = [
   // The locale-free root: the application forwards it to /en or /ar.
   { path: '/', localized: false },
   // Public pages.
-  { path: '/about', localized: true },
-  { path: '/programs', localized: true },
-  { path: '/tech-makers', localized: true },
-  { path: '/techno-math', localized: true },
-  { path: '/tech-english', localized: true },
+  { path: '/about', localized: true, prerendered: true },
+  { path: '/programs', localized: true, prerendered: true },
+  { path: '/tech-makers', localized: true, prerendered: true },
+  { path: '/techno-math', localized: true, prerendered: true },
+  { path: '/tech-english', localized: true, prerendered: true },
   // The two hidden programmes are deliberately absent: their addresses are
   // closed (owner decision 2026-12-21, 404 form, decision memo D-02) and the
   // application registers no route for them either, so a visitor holding the
   // link gets the site's not-found screen with a 404 status. If the owner picks
   // 410 or a redirect instead, the host rule changes and this patch is re-cut
   // together with the D-02 patch.
-  { path: '/admissions', localized: true },
-  { path: '/contact-request', localized: true },
-  { path: '/gallery', localized: true },
-  { path: '/privacy', localized: true },
+  { path: '/admissions', localized: true, prerendered: true },
+  { path: '/contact-request', localized: true, prerendered: true },
+  { path: '/gallery', localized: true, prerendered: true },
+  { path: '/privacy', localized: true, prerendered: true },
   // The sign-in page, the canonical dashboard alias and the administrator-only
   // registration preview.
   { path: '/login', localized: true },
   { path: '/dashboard', localized: true },
   { path: '/preview/registration', localized: true },
   // The certificate lookup, and a printed certificate read by its code.
-  { path: '/certificate', localized: true },
-  { path: '/placement-test', localized: true },
+  { path: '/certificate', localized: true, prerendered: true },
+  { path: '/placement-test', localized: true, prerendered: true },
   {
     path: '/placement-test/certificate',
     localized: true,
@@ -104,6 +111,7 @@ export function expectedRewrites(): { source: string; destination: string }[] {
       rewrites.push({ source: '/', destination: '/index.html' });
       for (const locale of LOCALE_PREFIXES) {
         rewrites.push({ source: `/${locale}`, destination: '/index.html' });
+        rewrites.push({ source: `/${locale}/`, destination: '/index.html' });
       }
       continue;
     }
@@ -119,7 +127,17 @@ export function expectedRewrites(): { source: string; destination: string }[] {
       // verification, 2026-12-21). A shape that redirects its own address is the
       // exception: it is served by expectedRedirects() instead.
       if (!shape.redirect) {
-        rewrites.push({ source: `/${locale}${shape.path}`, destination: '/index.html' });
+        // A prerendered page is served from its own file, so the head a crawler
+        // reads is the one the build wrote; everything else keeps the shell.
+        const destination = shape.prerendered
+          ? `/${locale}${shape.path}/index.html`
+          : '/index.html';
+        rewrites.push({ source: `/${locale}${shape.path}`, destination });
+        // The trailing-slash form answers the same page. Listing exact paths
+        // without it turned /en/ and /en/about/ into a 404 that still rendered
+        // the right page on the deployed build (2026-12-21): a crawler, a
+        // campaign URL or an uptime monitor would record the site as broken.
+        rewrites.push({ source: `/${locale}${shape.path}/`, destination });
       }
       if (shape.subpaths) {
         rewrites.push({ source: `/${locale}${shape.path}/(.*)`, destination: '/index.html' });
@@ -146,12 +164,31 @@ export function expectedRedirects(): { source: string; destination: string; perm
       continue;
     }
     for (const locale of LOCALE_PREFIXES) {
-      redirects.push({
-        source: `/${locale}${shape.path}`,
-        destination: `/${locale}${shape.redirect.to}`,
-        permanent: shape.redirect.permanent,
-      });
+      // The trailing-slash form follows the same redirect: it is not a page
+      // either, and rendering it would put the not-found screen back.
+      for (const source of [`/${locale}${shape.path}`, `/${locale}${shape.path}/`]) {
+        redirects.push({
+          source,
+          destination: `/${locale}${shape.redirect.to}`,
+          permanent: shape.redirect.permanent,
+        });
+      }
     }
   }
   return redirects;
+}
+
+/**
+ * The pages the build writes one file per language for, with the file each one
+ * goes to. `path` is locale-free; `file` is relative to the build output.
+ */
+export function prerenderedPages(): { locale: (typeof LOCALE_PREFIXES)[number]; path: string; file: string }[] {
+  const pages: { locale: (typeof LOCALE_PREFIXES)[number]; path: string; file: string }[] = [];
+  for (const shape of SERVED_ROUTE_SHAPES) {
+    if (!shape.prerendered || shape.redirect) continue;
+    for (const locale of LOCALE_PREFIXES) {
+      pages.push({ locale, path: shape.path, file: `/${locale}${shape.path}/index.html` });
+    }
+  }
+  return pages;
 }

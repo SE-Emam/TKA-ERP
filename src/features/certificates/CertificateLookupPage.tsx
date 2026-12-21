@@ -132,7 +132,7 @@ export function CertificateLookupPage() {
               ? 'الرقم القومي لازم يكون 14 رقم. راجع الرقم وحاول تاني.'
               : 'A national ID must be 14 digits. Check the number and try again.'
             : isAr
-              ? 'الرقم ده مش رقم شهادة صحيح. راجع الرقم زي ما هو مدوّن على الشهادة.'
+              ? 'هذا ليس رقم شهادة صحيحًا. راجع الرقم كما هو مدوّن على الشهادة.'
               : 'That is not a valid certificate number. Check it as printed on the certificate.',
         );
         return;
@@ -214,12 +214,12 @@ export function CertificateLookupPage() {
               must not repeat or contradict the unavailable card below it. */}
           <p className="certificate-card-note" style={{ margin: 0 }}>
             {isAr
-              ? 'الصفحة دي للتحقق من صدور الشهادة فقط، مش لعرض ملفها أو تنزيله.'
+              ? 'هذه الصفحة للتحقق من صدور الشهادة فقط، وليست لعرض ملفها أو تنزيله.'
               : 'This page is only for checking that a certificate was issued. It does not show or download the certificate file.'}
           </p>
           {!serviceConnected || degraded ? (
             <div className="panel-form">
-              <h2>{isAr ? 'التحقق الإلكتروني مش متاح دلوقتي.' : 'Online verification is not available right now.'}</h2>
+              <h2>{isAr ? 'التحقق الإلكتروني غير متاح حاليًا.' : 'Online verification is not available right now.'}</h2>
               <p className="certificate-card-note" style={{ margin: 0 }}>
                 {isAr
                   ? 'ابعت رقم الشهادة على واتساب الأكاديمية وهنأكدها لك.'
@@ -330,7 +330,7 @@ export function CertificateLookupPage() {
             {prefilledFromLink && (
               <p className="certificate-card-note" role="status">
                 {isAr
-                  ? 'تم تعبئة الرقم من الرابط. اضغط «تحقق الآن» لعرض الشهادة.'
+                  ? 'تم تعبئة الرقم من الرابط. اضغط «اتحقق دلوقتي» لعرض الشهادة.'
                   : 'The number was filled in from the link. Press "Verify now" to show the certificate.'}
               </p>
             )}
@@ -338,7 +338,7 @@ export function CertificateLookupPage() {
                 explanation is what made the page look broken (finding 4). The
                 submit now answers with the field message instead. */}
             <button className="certificate-verify-btn" type="submit" disabled={busy}>
-              {busy ? (isAr ? 'جارٍ التحقق…' : 'Verifying…') : isAr ? 'تحقق الآن' : 'Verify now'}
+              {busy ? (isAr ? 'جارٍ التحقق…' : 'Verifying…') : isAr ? 'اتحقق دلوقتي' : 'Verify now'}
             </button>
           </form>
           )}

@@ -13,6 +13,12 @@ import { useModalTrap } from '../../hooks/useModalTrap';
 import { IconCheckCircle, IconShieldCheck, IconUser, IconLogout, IconX } from '../student/icons';
 import './admin.css';
 import { humanizeErrorMessage } from '../../lib/errors';
+import {
+  invalidateOverviewCounts,
+  overviewCountsAction,
+  readOverviewCounts,
+  writeOverviewCounts,
+} from './overviewCounts';
 
 type AdminPage =
   | 'overview'
@@ -58,6 +64,10 @@ function StudentPhotoCell({ studentId }: { studentId: string }) {
   const { t } = useLocale();
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'refused' | 'error'>('idle');
   const [url, setUrl] = useState<string | null>(null);
+  // A-4: the thumbnail is the only view of the photo a staff member gets, so it
+  // opens at full size. Same access as before: whoever the function lets see it.
+  const [open, setOpen] = useState(false);
+  const photoModal = useModalTrap(open, () => setOpen(false));
 
   async function show() {
     if (!supabase) {
@@ -79,7 +89,51 @@ function StudentPhotoCell({ studentId }: { studentId: string }) {
   }
 
   if (state === 'ready' && url) {
-    return <img src={url} alt={t('صورة الطالب')} style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover' }} />;
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={t('عرض صورة الطالب بالحجم الكامل')}
+          style={{ padding: 0, border: 'none', background: 'transparent', cursor: 'zoom-in' }}
+        >
+          <img src={url} alt={t('صورة الطالب')} style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover', display: 'block' }} />
+        </button>
+        {open && (
+          <div
+            ref={photoModal.dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('صورة الطالب')}
+            onClick={() => setOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0,0,0,0.7)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 9999,
+              padding: 16,
+            }}
+          >
+            <div
+              onClick={(event) => event.stopPropagation()}
+              style={{ background: '#fff', borderRadius: 12, padding: 12, display: 'grid', gap: 10, maxWidth: '92vw', maxHeight: '92vh' }}
+            >
+              <img
+                src={url}
+                alt={t('صورة الطالب')}
+                style={{ maxWidth: '86vw', maxHeight: '78vh', objectFit: 'contain', display: 'block' }}
+              />
+              <button type="button" className="button" onClick={() => setOpen(false)}>
+                {t('إغلاق')}
+              </button>
+            </div>
+          </div>
+        )}
+      </>
+    );
   }
   if (state === 'idle') {
     return (
@@ -915,7 +969,7 @@ function UsersPage() {
               </div>
               <p style={{ margin: '0 0 14px', fontSize: 12, color: 'var(--muted)' }}>
                 {t(
-                  'وفقاً للائحة الحوكمة (docs/supervisor-grant-matrix.md)، يتطلب كل إجراء خادمي إذنًا محددًا ونطاقًا ساريًا.',
+                  'وفقاً للائحة الحوكمة، يتطلب كل إجراء خادمي إذنًا محددًا ونطاقًا ساريًا.',
                 )}
               </p>
 
@@ -1250,6 +1304,7 @@ function CoursesPage() {
 
       if (rpcErr) throw rpcErr;
 
+      invalidateOverviewCounts();
       setActionNotice({
         kind: 'success',
         message: locale === 'ar' ? `تم إنشاء المقرر (${modalTitle}) بنجاح وتفعيله بالكتالوج.` : `Course (${modalTitle}) created successfully.`,
@@ -1641,6 +1696,7 @@ function GroupsPage() {
 
       if (rpcErr) throw rpcErr;
 
+      invalidateOverviewCounts();
       setActionNotice({
         kind: 'success',
         message: locale === 'ar' ? `تم إنشاء المجموعة (${createCode}) بنجاح.` : `Group (${createCode}) created successfully.`,
@@ -1745,7 +1801,10 @@ function GroupsPage() {
       <div className="admin-action-bar">
         <div>
           <h3>{t('المجموعات الدراسية والتدريب')}</h3>
-          <p>{t('إنشاء المجموعات وإسناد المدربين الأكاديميين وجدولة المحاضرات التفاعلية مع Microsoft Teams.')}</p>
+          <p>{t('إنشاء المجموعات وإسناد المدربين الأكاديميين وجدولة محاضراتها.')}</p>
+          <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--muted)' }}>
+            {t('لا تُنشأ غرفة Microsoft Teams من هذه الواجهة ولا تُرسل روابط تلقائيًا.')}
+          </p>
         </div>
         <div className="admin-action-buttons">
           <button
@@ -2222,7 +2281,7 @@ function CertificatesPage() {
     <div className="admin-certificates-page" style={{ display: 'grid', gap: 24 }}>
       <article className="program-card admin-info-card">
         <p className="eyebrow eyebrow-blue">{t('وحدة إدارة الشهادات')}</p>
-        <h3>{t('إصدار الشهادات المعتمدة (Google AutoCrat)')}</h3>
+        <h3>{t('إصدار الشهادات المعتمدة')}</h3>
         <p>
           {t(
             'هذه المساحة مخصصة للإدارة والمشرفين المخولين فقط لإصدار الشهادات الرسمية بعد التحقق من استيفاء معايير الاجتياز الأكاديمي (درجة 75% فأكثر، تقييم نهائي، واعتماد رسمي).',
@@ -2446,6 +2505,17 @@ export function AdminWorkspace() {
 
   useEffect(() => {
     if (!user || !isAdmin || !supabase) return;
+    // A-5: only the overview renders these counters, and they are reused for the
+    // rest of the session instead of being refetched on every admin route.
+    const countsAction = overviewCountsAction(page?.id, user.id);
+    if (countsAction === 'skip') return;
+    if (countsAction === 'cached') {
+      const cached = readOverviewCounts();
+      if (cached) {
+        setLiveCounts(cached);
+        return;
+      }
+    }
     let cancelled = false;
     Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
@@ -2460,14 +2530,16 @@ export function AdminWorkspace() {
         setLiveError((p.error || e.error || a.error || c.error)!.message);
         return;
       }
-      setLiveCounts({
+      const counts = {
         profiles: p.count ?? 0,
         enrollments: e.count ?? 0,
         admissions: a.count ?? 0,
         courses: c.count ?? 0,
         groups: g?.count ?? 0,
         payments: pay?.count ?? 0,
-      });
+      };
+      setLiveCounts(counts);
+      writeOverviewCounts(user.id, counts);
     });
     return () => {
       cancelled = true;

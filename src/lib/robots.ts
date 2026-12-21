@@ -17,10 +17,35 @@ export interface RobotsInput {
   privateRoute: boolean;
   /** A live page that is deliberately kept out of the index. */
   hidden: boolean;
+  /**
+   * The not-found screen. It says a thing is not there, so it must not be
+   * offered to an index, and there is nothing under it to follow.
+   */
+  notFound?: boolean;
 }
 
-export function robotsDirective({ privateRoute, hidden }: RobotsInput): string {
+export function robotsDirective({ privateRoute, hidden, notFound }: RobotsInput): string {
   if (privateRoute) return 'noindex, nofollow';
+  if (notFound) return 'noindex, nofollow';
   if (hidden) return 'noindex, follow';
   return 'index, follow';
+}
+
+/** The states the placement certificate page can be in. */
+export type CertificatePageState = 'loading' | 'ready' | 'missing' | 'error';
+
+/**
+ * The robots directive for the placement certificate page in each of its states.
+ *
+ * Only `missing` is a not-found: the code names no certificate, so the page must
+ * not be offered to a crawler as a valid page. `error` is not absence — the
+ * lookup could not answer and the certificate may well exist — so it stays
+ * indexable, as do `ready` and `loading`.
+ *
+ * The status stays 200 in every state: a static host cannot know whether a code
+ * exists before the page asks the database. This directive is a mitigation, not
+ * a status fix, and it is described that way wherever it is reported.
+ */
+export function certificateRobotsDirective(state: CertificatePageState): string {
+  return robotsDirective({ privateRoute: false, hidden: state === 'missing' });
 }

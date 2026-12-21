@@ -13,6 +13,7 @@
  *   npm run build
  *   node scripts/check-route-status.mjs            # against dist/
  *   node scripts/check-route-status.mjs --dist dist
+ *   node scripts/check-route-status.mjs --serve 4173   # leave it listening for curl
  *
  * After a deploy, check the same addresses on the site:
  *   curl -sI https://tka-egypt.com/en/tech-english                  # 200
@@ -20,6 +21,8 @@
  *   curl -sI https://tka-egypt.com/ar/student                       # 200  bare root
  *   curl -sI https://tka-egypt.com/en/admin                         # 200  bare root
  *   curl -sI https://tka-egypt.com/ar/student/courses               # 200  nested
+ *   curl -sI https://tka-egypt.com/en/                             # 200  trailing slash
+ *   curl -sI https://tka-egypt.com/ar/about/                       # 200  trailing slash
  *   curl -sI https://tka-egypt.com/en/placement-test/certificate    # 307 -> /en/placement-test
  *   curl -sI https://tka-egypt.com/ar/placement-test/certificate    # 307 -> /ar/placement-test
  *   curl -sI https://tka-egypt.com/en/placement-test/certificate/TGSN5JSC9S  # 200, the certificate
@@ -31,6 +34,8 @@ import { join, resolve } from 'node:path';
 const args = process.argv.slice(2);
 const distIndex = args.indexOf('--dist');
 const DIST = resolve(distIndex >= 0 ? args[distIndex + 1] : 'dist');
+const serveIndex = args.indexOf('--serve');
+const SERVE_PORT = serveIndex >= 0 ? Number(args[serveIndex + 1]) : 0;
 
 /** Addresses that must answer 200, and addresses that must answer 404. */
 const CASES = [
@@ -70,6 +75,22 @@ const CASES = [
   // visitor's language, with a temporary status (owner decision 2026-12-21).
   { path: '/en/placement-test/certificate', expect: 307, location: '/en/placement-test' },
   { path: '/ar/placement-test/certificate', expect: 307, location: '/ar/placement-test' },
+  // The trailing-slash form of every served address answers 200 and renders the
+  // same page: /en/ and /en/about/ were 404 on the deployed build (2026-12-21).
+  { path: '/en/', expect: 200 },
+  { path: '/ar/', expect: 200 },
+  { path: '/en/about/', expect: 200 },
+  { path: '/ar/programs/', expect: 200 },
+  { path: '/en/admissions/', expect: 200 },
+  { path: '/en/student/', expect: 200 },
+  { path: '/ar/admin/', expect: 200 },
+  { path: '/en/student/courses/', expect: 200 },
+  { path: '/en/placement-test/', expect: 200 },
+  // The certificate's slash form follows its redirect rather than rendering.
+  { path: '/en/placement-test/certificate/', expect: 307, location: '/en/placement-test' },
+  { path: '/ar/placement-test/certificate/', expect: 307, location: '/ar/placement-test' },
+  // A query string survives the rewrite.
+  { path: '/en/admissions/?program=tech-english', expect: 200 },
   { path: '/en/this-page-does-not-exist-xyz', expect: 404 },
   { path: '/ar/nope', expect: 404 },
   { path: '/en/about/extra', expect: 404 },
@@ -83,6 +104,18 @@ const CASES = [
   { path: '/en/free-courses', expect: 404 },
   { path: '/ar/free-courses', expect: 404 },
 ];
+
+/**
+ * The public pages the build writes its own HTML file for, one per language
+ * (owner decision 2026-12-21, ق١٤). Listed literally, not read from
+ * src/app/publicRoutePaths.ts, so a page dropped from the table still fails.
+ */
+const PRERENDERED_PATHS = [
+  '/about', '/programs', '/tech-makers', '/techno-math', '/tech-english',
+  '/admissions', '/contact-request', '/gallery', '/privacy', '/certificate',
+  '/placement-test',
+];
+const LOCALES = ['en', 'ar'];
 
 const config = JSON.parse(await readFile('vercel.json', 'utf8'));
 
@@ -172,8 +205,15 @@ const server = createServer(async (request, response) => {
   response.end('Not Found');
 });
 
-await new Promise((done) => server.listen(0, '127.0.0.1', done));
+await new Promise((done) => server.listen(SERVE_PORT, '127.0.0.1', done));
 const { port } = server.address();
+
+if (SERVE_PORT) {
+  // Serving for curl: the raw response body is the evidence, so nothing is
+  // asserted here. The checks run in the other mode.
+  console.log(`serving ${DIST} on http://127.0.0.1:${port} — the host's order: redirects, files, rewrites, 404.html`);
+  await new Promise(() => {});
+}
 
 let failures = 0;
 for (const testCase of CASES) {
@@ -190,10 +230,89 @@ for (const testCase of CASES) {
   );
 }
 
+// The served document, not the rendered one. Each prerendered address has to
+// carry its own head in the bytes the server sends, which is the whole point of
+// the change: a crawler or a link preview never runs the application.
+const bodyFailures = [];
+async function bodyOf(path) {
+  const answer = await fetch(`http://127.0.0.1:${port}${path}`, { redirect: 'manual' });
+  return { status: answer.status, html: await answer.text() };
+}
+function pick(html, pattern) {
+  return (html.match(pattern) ?? [])[1] ?? '';
+}
+
+for (const route of PRERENDERED_PATHS) {
+  for (const locale of LOCALES) {
+    const address = `/${locale}${route}`;
+    const { status, html } = await bodyOf(address);
+    const title = pick(html, /<title>([^<]+)<\/title>/);
+    const ogTitle = pick(html, /property="og:title" content="([^"]*)"/);
+    const ogLocale = pick(html, /property="og:locale" content="([^"]*)"/);
+    const canonical = pick(html, /rel="canonical" href="([^"]*)"/);
+    const robots = pick(html, /name="robots" content="([^"]*)"/);
+    const problems = [];
+    if (status !== 200) problems.push(`answers ${status}`);
+    if (!title || !title.includes('TKA Egypt')) problems.push(`title ${JSON.stringify(title)}`);
+    if (title !== ogTitle) problems.push(`og:title ${JSON.stringify(ogTitle)} differs from the title`);
+    if (ogLocale !== (locale === 'ar' ? 'ar_EG' : 'en_US')) problems.push(`og:locale ${JSON.stringify(ogLocale)}`);
+    if (canonical !== `https://tka-egypt.com${address}`) problems.push(`canonical ${JSON.stringify(canonical)}`);
+    if (robots !== 'index, follow') problems.push(`robots ${JSON.stringify(robots)}`);
+    if (!html.includes('<div id="root"></div>')) problems.push('the body is not the application shell');
+    if (problems.length) bodyFailures.push(`${address}: ${problems.join('; ')}`);
+    else console.log(`ok   body ${address} — ${JSON.stringify(title)}`);
+  }
+}
+
+// The exact strings for one English and one Arabic page, so a wholesale title
+// change cannot pass the checks above.
+const EXACT = [
+  ['/en/about', 'About Us | TKA Egypt', 'Learn about TKA Egypt and our approach to practical learning.'],
+  ['/ar/tech-english', 'تك إنجلش | TKA Egypt', 'ابنِ مهارات التواصل باللغة الإنجليزية في سياق تقني وعملي متقدم.'],
+];
+for (const [address, title, description] of EXACT) {
+  const { html } = await bodyOf(address);
+  if (!html.includes(`<title>${title}</title>`)) bodyFailures.push(`${address} does not carry the title ${title}`);
+  if (!html.includes(`<meta name="description" content="${description}" />`)) {
+    bodyFailures.push(`${address} does not carry the description ${description}`);
+  }
+}
+
+// An address that was not prerendered still reaches the shell and still
+// behaves: the same bytes the build publishes as index.html, with no head of
+// its own — the application writes that at runtime.
+const shell = await readFile(join(DIST, 'index.html'), 'utf8');
+const shellBody = shell.slice(shell.indexOf('<body'));
+for (const address of ['/en/student', '/ar/admin/students', '/en/login', '/en/dashboard']) {
+  const { status, html } = await bodyOf(address);
+  const problems = [];
+  if (status !== 200) problems.push(`answers ${status}`);
+  if (html.slice(html.indexOf('<body')) !== shellBody) problems.push('the body differs from the shell');
+  if (pick(html, /rel="canonical" href="([^"]*)"/)) problems.push('carries a canonical link of its own');
+  if (problems.length) bodyFailures.push(`${address}: ${problems.join('; ')}`);
+  else console.log(`ok   shell ${address} — the published shell, unchanged`);
+}
+
+// An unknown address answers the shell with a 404, and the two closed
+// programmes are unknown addresses.
+for (const address of ['/en/this-page-does-not-exist-xyz', '/en/digitalization', '/ar/free-courses']) {
+  const { status, html } = await bodyOf(address);
+  const ok = status === 404 && html.slice(html.indexOf('<body')) === shellBody;
+  if (!ok) bodyFailures.push(`${address}: answers ${status} and does not serve the not-found page`);
+  else console.log(`ok   404  ${address} — not-found page with a 404 status`);
+}
+
 server.close();
 console.log(
   `\n${CASES.length - failures}/${CASES.length} addresses answer the expected status from ${DIST}`,
 );
+console.log(`${PRERENDERED_PATHS.length * LOCALES.length + EXACT.length + 7 - bodyFailures.length}/${
+  PRERENDERED_PATHS.length * LOCALES.length + EXACT.length + 7
+} served documents carry the expected head`);
+if (bodyFailures.length) {
+  for (const item of bodyFailures) console.error(`FAIL ${item}`);
+  process.exitCode = 1;
+}
 if (failures) {
   console.error('The routing table and the published files disagree with the intended statuses.');
   process.exit(1);

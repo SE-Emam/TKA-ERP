@@ -27,3 +27,21 @@ const PLACEMENT_CODE_PATTERN = /^[A-HJ-KM-NP-Z2-9]{10}$/;
 export function isPlacementCertificateCode(value: string): boolean {
   return PLACEMENT_CODE_PATTERN.test(value.trim().toUpperCase());
 }
+
+/**
+ * The code as the page should read it: trimmed, any trailing slashes removed,
+ * upper case.
+ *
+ * The router already hands over the bare segment for
+ * /placement-test/certificate/<CODE>/, but relying on that is relying on the
+ * router's trailing-slash rule. A parent who is sent a certificate link that
+ * ends in a slash must see the certificate, not "the code is wrong" on a
+ * certificate that exists, so the page normalises what it is given.
+ */
+export function normalisePlacementCertificateCode(value: string | null | undefined): string {
+  return (value ?? '')
+    .trim()
+    .replace(/\/+$/, '')
+    .trim()
+    .toUpperCase();
+}

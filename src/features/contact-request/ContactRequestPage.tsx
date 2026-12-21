@@ -129,7 +129,7 @@ export function ContactRequestPage() {
       setNotice({
         kind: 'error',
         message: ar
-          ? 'الخدمة غير متاحة حاليًا، فمقدرناش نسجل الطلب. بياناتك لسه في الصفحة — جرّب تاني بعد شوية أو تواصل معنا عبر واتساب.'
+          ? 'الخدمة غير متاحة حاليًا، فلم نتمكن من تسجيل الطلب. بياناتك لا تزال في الصفحة — أعد المحاولة بعد قليل أو تواصل معنا عبر واتساب.'
           : 'The request service is not connected right now, so the request was not recorded. Your details are still on the page — please try again shortly.',
       });
       return;
@@ -162,7 +162,7 @@ export function ContactRequestPage() {
         if (status === 409) {
           throw new Error(
             ar
-              ? 'التسجيل مقفول حالياً، فمفيش حاجة اتسجلت.'
+              ? 'التسجيل مغلق حاليًا، ولم يُسجَّل أي شيء.'
               : 'The intake is closed right now, so nothing was recorded.',
           );
         }
@@ -195,46 +195,44 @@ export function ContactRequestPage() {
       ? 'طلب مكالمة من الأكاديمية'
       : 'A call request for the academy';
 
+  // Owner decision 2026-12-21 (D-12): the page says the state once. The hero
+  // used to repeat, in its own sentence, the closed or checking state that the
+  // panel below already carried, so it now speaks only while the form is open.
+  // While the intake is closed or unreachable the panel below is the one place
+  // that says so, and there is no "checking" line while the gate is read: the
+  // read resolves in well under a second and the line only added a second
+  // wording of the same state.
   const heroCopy = open
     ? ar
-      ? 'الطلب ده مش التسجيل النهائي. لو الأكاديمية قدرت تتابع معاك، هتتواصل على الرقم اللي هتسيبه.'
+      ? 'هذا الطلب ليس التسجيل النهائي. إذا تمكنت الأكاديمية من المتابعة، ستتواصل معك على الرقم الذي تتركه.'
       : 'This request is not the final registration. If the academy can follow up, it will contact you on the number you leave.'
-    : gate === 'closed'
-      ? ar
-        ? 'الصفحة دي بتستقبل طلبات مكالمة، وهي مش مفتوحة دلوقتي.'
-        : 'This page takes call requests, and it is not open right now.'
-      : gate === 'unavailable'
-        ? ar
-          ? 'مش قادرين نتأكد إن خدمة الطلبات شغالة، فمفيش استمارة معروضة.'
-          : 'We cannot confirm the request service is running, so no form is shown.'
-        : ar
-          ? 'بنتحقق من خدمة الطلبات دلوقتي.'
-          : 'Checking the request service now.';
+    : '';
 
-  const closedTitle = ar ? 'الاستمارة دي مش مفتوحة دلوقتي.' : 'This form is not open yet.';
+  // One sentence per state (D-12). The old closed copy ended by pointing at the
+  // admissions page, whose button sits directly under it and says the same
+  // thing, and the old unavailable copy explained the same state twice.
+  const closedTitle = ar ? 'الاستمارة غير متاحة حاليًا.' : 'This form is not available right now.';
   const closedCopy = ar
-    ? 'مقدرناش نستقبل طلبات مكالمات من الموقع حاليًا، ومفيش أي بيانات اتسجلت. تقدر تقرا معلومات القبول والتسجيل.'
-    : 'We are not taking call requests from the site yet, and nothing was recorded. You can read the admissions information.';
-  const unavailableTitle = ar ? 'مش قادرين نتأكد من الخدمة.' : 'We cannot confirm the service.';
-  const unavailableCopy = ar
-    ? 'تعذر التحقق من خدمة الطلبات، فمش هنعرض استمارة ممكن متتحفظش. جرّب تحديث الصفحة بعد شوية.'
-    : 'We could not check the request service, so we will not show a form that might not save. Please try refreshing shortly.';
+    ? 'لا نستقبل طلبات مكالمات من الموقع حاليًا، ولم يُسجَّل أي بيانات.'
+    : 'We are not taking call requests from the site right now, and nothing was recorded.';
+  const unavailableTitle = ar ? 'تعذّر التحقق من الخدمة.' : 'We could not check the service.';
+  const unavailableCopy = ar ? 'جرّب تحديث الصفحة بعد قليل.' : 'Please try refreshing the page shortly.';
 
   return (
     <>
       <section className="page-banner">
         <div className="wrap">
           <h1>{heroTitle}</h1>
-          <p>{heroCopy}</p>
+          {heroCopy && <p>{heroCopy}</p>}
         </div>
       </section>
 
       <section className="section wrap form-layout">
         <div>
-          <h2>{ar ? 'الطلب بيحتاج حاجتين بس.' : 'The request needs two things only.'}</h2>
+          <h2>{ar ? 'الطلب يحتاج عنصرين فقط.' : 'The request needs two things only.'}</h2>
           <p className="intro-copy">
             {ar
-              ? 'الطلب ده مش التسجيل النهائي. بنسجل اسم ولي الأمر ورقم واحد للتواصل، والأكاديمية بتستخدمهم للمتابعة.'
+              ? 'هذا الطلب ليس التسجيل النهائي. نسجّل اسم ولي الأمر ورقمًا واحدًا للتواصل، وتستخدمهما الأكاديمية للمتابعة.'
               : 'This request is not the final registration. We record the guardian name and one contact number, and the academy uses them to follow up.'}
           </p>
 
@@ -248,7 +246,7 @@ export function ContactRequestPage() {
               </ul>
             </div>
             <div>
-              <h3>{ar ? 'مش بنطلبه دلوقتي' : 'Not asked now'}</h3>
+              <h3>{ar ? 'غير مطلوب حاليًا' : 'Not asked now'}</h3>
               <ul>
                 <li>{ar ? 'الرقم القومي' : 'National ID'}</li>
                 <li>{ar ? 'تاريخ الميلاد أو العنوان' : 'Date of birth or address'}</li>
@@ -291,10 +289,6 @@ export function ContactRequestPage() {
           </div>
         </div>
 
-        {gate === 'checking' && (
-          <p className="form-message">{ar ? 'بنتحقق من الخدمة…' : 'Checking the service…'}</p>
-        )}
-
         {(gate === 'closed' || gate === 'unavailable') && (
           <div className="panel-form contact-request-closed" data-state={gate}>
             <h3 className="contact-request-closed-title">
@@ -314,12 +308,12 @@ export function ContactRequestPage() {
             </h3>
             <p>
               {ar
-                ? `لو الأكاديمية قدرت تتابع معاك، هتتواصل على ${submittedPhone} نكمل التسجيل. لو الرقم مش مظبوط، ابعت الطلب تاني بالرقم الصح.`
+                ? `إذا تمكنت الأكاديمية من المتابعة، ستتواصل معك على ${submittedPhone} لإكمال التسجيل. إذا كان الرقم غير صحيح، أرسل الطلب مرة أخرى بالرقم الصحيح.`
                 : `If the academy can follow up, it will contact you on ${submittedPhone} to complete registration. If the number is wrong, send the request again with the correct one.`}
             </p>
             <p className="form-footnote">
               {ar
-                ? 'مفيش بيانات تانية اتسجلت، ومفيش رسوم اتدفعت.'
+                ? 'لم تُسجَّل بيانات أخرى، ولم تُدفع أي رسوم.'
                 : 'Nothing else was recorded and no fees were paid.'}
             </p>
           </div>
@@ -389,10 +383,10 @@ export function ContactRequestPage() {
                 <option value="">
                   {coursesUnavailable
                     ? ar
-                      ? 'قائمة البرامج مش متاحة دلوقتي — مش مشكلة'
+                      ? 'قائمة البرامج غير متاحة حاليًا — لا مشكلة'
                       : 'Programme list unavailable right now — that is fine'
                     : ar
-                      ? 'مش محدد — حدد معايا في المكالمة'
+                      ? 'غير محدد — نحدده في المكالمة'
                       : 'Not sure — decide on the call'}
                 </option>
                 {courses.map((course) => (
@@ -416,7 +410,7 @@ export function ContactRequestPage() {
               />
               <span>
                 {ar
-                  ? 'أوافق إن الأكاديمية تتواصل معايا على الرقم ده بخصوص التسجيل.'
+                  ? 'أوافق على أن تتواصل معي الأكاديمية على هذا الرقم بخصوص التسجيل.'
                   : 'I agree that the academy may contact me on this number about registration.'}
               </span>
             </label>

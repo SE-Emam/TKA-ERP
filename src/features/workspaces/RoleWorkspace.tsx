@@ -1006,7 +1006,7 @@ export function RoleWorkspace() {
               ) : page.path === '/trainer/assessments' ? (
                 <TrainerAssessmentManager />
               ) : (
-                tableColumns.length > 0 && (
+                (tableColumns.length > 0 || loading || Boolean(error)) && (
                   <LiveDataTable
                     caption={t(page.title)}
                     columns={tableColumns}

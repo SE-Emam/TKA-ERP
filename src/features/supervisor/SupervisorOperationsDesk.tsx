@@ -114,6 +114,9 @@ export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab 
 
   // Active desk tab
   const [activeTab, setActiveTab] = useState<DeskTab>(initialTab ?? 'admissions');
+  // S-3: a deep link to a tab the grants do not cover must say so instead of
+  // silently landing on another tab.
+  const [routeNoticeDismissed, setRouteNoticeDismissed] = useState(false);
 
   // Manual intake state (requires admissions.review)
   const [intakeAccountId, setIntakeAccountId] = useState('');
@@ -941,15 +944,6 @@ export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab 
             {locale === 'ar' ? 'حسب تفويض المدير' : 'Per admin grant'}
           </p>
         </div>
-        <div className="supervisor-position-item">
-          <p className="supervisor-position-label">{locale === 'ar' ? 'حالة النطاق الأكاديمي' : 'Operational Status'}</p>
-          <span className="supervisor-position-value" style={{ color: 'var(--success)' }}>
-            {locale === 'ar' ? 'معتمد' : 'Accredited'}
-          </span>
-          <p className="supervisor-position-note">
-            {locale === 'ar' ? 'حوكمة أمنية معتمدة' : 'Security governance verified'}
-          </p>
-        </div>
       </section>
 
       {/* 3. Desk Navigation & Records Center */}
@@ -962,7 +956,10 @@ export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab 
                 key={tab.id}
                 type="button"
                 className={`supervisor-tab-button ${activeTab === tab.id ? 'active' : ''}`}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  setRouteNoticeDismissed(true);
+                  setActiveTab(tab.id);
+                }}
               >
                 <Icon width={16} height={16} />
                 <span>{tab.label}</span>
@@ -976,6 +973,31 @@ export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab 
             <StatusPanel kind="loading" message={locale === 'ar' ? 'جارٍ تحميل الصلاحيات…' : 'Loading grants…'} />
           ) : (
             <>
+              {Boolean(initialTab) &&
+                !routeNoticeDismissed &&
+                !tabs.some((tab) => tab.id === initialTab) && (
+                  <div style={{ marginBottom: 16 }}>
+                    <StatusPanel
+                      kind="empty"
+                      message={
+                        locale === 'ar'
+                          ? 'الوصول إلى هذا القسم غير ممنوح لحسابك. الصلاحيات الممنوحة لك معروضة في سجل الصلاحيات.'
+                          : 'Access to this section is not granted for your account. Your granted permissions are listed in Active Grants.'
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="button"
+                      style={{ marginTop: 8 }}
+                      onClick={() => {
+                        setRouteNoticeDismissed(true);
+                        setActiveTab('grants');
+                      }}
+                    >
+                      {locale === 'ar' ? 'عرض سجل الصلاحيات' : 'Open Active Grants'}
+                    </button>
+                  </div>
+                )}
               {/* Tab 1: Admissions Review */}
               {activeTab === 'admissions' && canReviewAdmissions && (
                 <div style={{ display: 'grid', gap: 20 }}>

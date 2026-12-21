@@ -62,8 +62,8 @@ export function CertificateIssuePage() {
         <h2>{locale === 'ar' ? 'تم إرسال طلب الشهادة بنجاح!' : 'Certificate Request Submitted!'}</h2>
         <p style={{ color: 'var(--muted)', marginTop: 8 }}>
           {locale === 'ar'
-            ? 'تم استلام بيانات الشهادة وإرسالها إلى خدمة Google AutoCrat بنجاح.'
-            : 'Certificate details were sent to Google AutoCrat service successfully.'}
+            ? 'تم استلام بيانات الشهادة وإرسالها إلى الأكاديمية لإصدارها.'
+            : 'The certificate details were received and sent to the academy to issue the certificate.'}
         </p>
         <div style={{ marginTop: 24 }}>
           <button
@@ -84,13 +84,13 @@ export function CertificateIssuePage() {
   return (
     <article className="program-card admin-info-card">
       <p className="eyebrow eyebrow-blue">
-        <span></span> {locale === 'ar' ? 'إصدار شهادة جديدة (Google AutoCrat)' : 'Issue New Certificate'}
+        <span></span> {locale === 'ar' ? 'إصدار شهادة جديدة' : 'Issue New Certificate'}
       </p>
       <h3>{locale === 'ar' ? 'نموذج إصدار الشهادات الأكاديمية' : 'Certificate Issuance Form'}</h3>
       <p>
         {locale === 'ar'
-          ? 'إرسال بيانات الطالب لاكتمال متطلبات الشهادة وتوليدها تلقائياً عبر الخدمة الآمنة.'
-          : 'Submit student details to generate accredited certificates via secure server function.'}
+          ? 'إرسال بيانات الطالب إلى الأكاديمية لإصدار الشهادة.'
+          : 'Submit the student details to the academy to issue the certificate.'}
       </p>
 
       {error && <StatusPanel kind="error" message={error} />}

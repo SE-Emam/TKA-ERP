@@ -24,6 +24,12 @@ test('an authenticated workspace is not indexed and not followed', () => {
   assert.equal(robotsDirective({ privateRoute: true, hidden: false }), 'noindex, nofollow');
 });
 
+test('the not-found screen is not indexed and not followed', () => {
+  // It says an address is not there, so it must not be offered to an index and
+  // there is nothing under it to follow (owner instruction, 2026-12-21).
+  assert.equal(robotsDirective({ privateRoute: false, hidden: false, notFound: true }), 'noindex, nofollow');
+});
+
 test('a private route wins over a hidden page', () => {
   assert.equal(robotsDirective({ privateRoute: true, hidden: true }), 'noindex, nofollow');
 });

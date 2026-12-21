@@ -157,5 +157,17 @@
   .footer-compact-bottom {
     padding-top: 6px;
     font-size: 10px;
+    /* D-15 added the WhatsApp number and D-07 the privacy link to a row that
+       already held the copyright and two links. Five items do not fit across a
+       360px screen, so the row wraps and each item stays on one line instead of
+       breaking mid-number. */
+    flex-wrap: wrap;
+    row-gap: 6px;
+    column-gap: 14px;
+  }
+
+  .footer-compact-bottom > span,
+  .footer-compact-bottom > a {
+    white-space: nowrap;
   }
 }
