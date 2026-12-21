@@ -30,6 +30,8 @@ import {
   programmeLabel,
 } from '../lib/registrationFields';
 import { CONTACT_LABELS, FACEBOOK_URL, whatsappUrlFor } from '../lib/contactChannels';
+// The preview route's own rules and copy (owner decision 2026-12-20).
+import { previewNotice, previewReceipt, previewSendsApplication } from '../lib/previewRoute';
 import { IconFacebook, IconWhatsApp } from '../features/student/icons';
 import { ProgramFaq } from '../features/programs/ProgramFaq';
 // The age band the programme actually accepts: the same two numbers the
@@ -1778,6 +1780,17 @@ const NAME_PATTERN = /^[A-Za-z\s'-]+$/;
 // Egyptian mobile (010/011/012/015) or landline, optional +20 / 0020 / 0 prefix.
 const PHONE_PATTERN = /^(?:\+?20|0020|0)?(?:1[0125][0-9]{8}|[2-9][0-9]{7,8})$/;
 
+/**
+ * How a person writes a number down is not part of the number. Spaces, hyphens,
+ * brackets and dots are removed before the rule is applied, because the
+ * registration function already does exactly that with `digits(...)`: the page was
+ * refusing numbers the server would have accepted, and the placement test form
+ * accepts them too, so the two forms disagreed (defect D2).
+ */
+function normalisePhone(value: string): string {
+  return value.replace(/[\s\-().]/g, '');
+}
+
 function computeAgeFromIso(iso: string): number | null {
   if (!iso) return null;
   const dob = new Date(iso);
@@ -1817,7 +1830,28 @@ function ageBandPhrase(course: LiveCourseOption | null, locale: 'ar' | 'en'): st
   return locale === 'ar' ? `حتى ${max} سنة` : `up to ${max} years`;
 }
 
-export function AdmissionsPage() {
+/**
+ * What the preview shows in step one when the live catalogue cannot be read.
+ * Synthetic by design: these ids exist nowhere in the database, so nothing typed
+ * against them can match a real course, and nothing is ever sent with them.
+ *
+ * The slugs are the real published course slugs, and the titles and age bands
+ * are the real ones, because the programme name and the age sentence are looked
+ * up by slug: a made-up slug fell back to the database title, which is Arabic,
+ * so the English preview named the programme in Arabic and the age sentence
+ * said "the chosen programme" instead of naming it. The rows are the five
+ * published courses, not one row per programme, so the preview shows the same
+ * list the live form would.
+ */
+const PREVIEW_COURSES: LiveCourseOption[] = [
+  { id: 'preview-tech-makers-explorers', slug: 'tech-makers-explorers', title: 'Tech Makers – Explorers', min_age: 8, max_age: 10, mode: 'approval_required' },
+  { id: 'preview-tech-makers-builders', slug: 'tech-makers-builders', title: 'Tech Makers – Builders', min_age: 11, max_age: 13, mode: 'approval_required' },
+  { id: 'preview-tech-makers-innovators', slug: 'tech-makers-innovators', title: 'Tech Makers – Innovators', min_age: 14, max_age: 16, mode: 'approval_required' },
+  { id: 'preview-techno-math', slug: 'techno-math', title: 'Techno Math', min_age: 7, max_age: 14, mode: 'approval_required' },
+  { id: 'preview-tech-english', slug: 'tech-english', title: 'Tech English', min_age: 7, max_age: 18, mode: 'approval_required' },
+];
+
+export function AdmissionsPage({ preview = false }: { preview?: boolean } = {}) {
   const { locale, href } = useLocale();
 
   const [step, setStep] = useState<number>(0);
@@ -1921,11 +1955,18 @@ export function AdmissionsPage() {
     };
   }, []);
   const closedByGate = intake === 'closed';
-  const formOpen = intake === 'open' && catalogueState === 'ready';
+  // The preview is open to the administrator who reached it; the public gate is
+  // untouched and still decides everything else.
+  const formOpen = preview || (intake === 'open' && catalogueState === 'ready');
+  const shownCourses = preview && courses.length === 0 ? PREVIEW_COURSES : courses;
+  // The preview is not the public intake: it has nothing to say about whether
+  // registration is open, and saying it cannot confirm the state while showing a
+  // working form would only confuse the person reviewing it.
   const closedPanel =
-    intake === 'closed' ||
-    intake === 'unavailable' ||
-    (intake === 'open' && catalogueState !== 'ready' && catalogueState !== 'checking');
+    !preview &&
+    (intake === 'closed' ||
+      intake === 'unavailable' ||
+      (intake === 'open' && catalogueState !== 'ready' && catalogueState !== 'checking'));
 
   // Preselect the programme when arriving from a programme page (?program=id),
   // matching the static renderer. The age window follows that selection.
@@ -1946,7 +1987,7 @@ export function AdmissionsPage() {
 
   // The selected programme drives the age window, so the whole list stays
   // selectable and the age rule is explained on the personal-details step.
-  const selectedCourse = courses.find((c) => c.id === selectedCourseId) ?? null;
+  const selectedCourse = shownCourses.find((c) => c.id === selectedCourseId) ?? null;
 
   // Owner directive (Nov 05, 2026): the programme comes first, because the age
   // window is now defined by the selected programme, not by a global 8–30 rule.
@@ -2029,8 +2070,8 @@ export function AdmissionsPage() {
       }
       case 'guardian-phone':
       case 'whatsapp': {
-        if (!value) return ar ? 'رقم الهاتف مطلوب.' : 'Phone number is required.';
-        if (!PHONE_PATTERN.test(value)) {
+        if (!value.trim()) return ar ? 'رقم الهاتف مطلوب.' : 'Phone number is required.';
+        if (!PHONE_PATTERN.test(normalisePhone(value))) {
           return ar
             ? 'رقم هاتف غير صحيح — مثال: 01012345678 أو +201012345678.'
             : 'Invalid phone number — e.g. 01012345678 or +201012345678.';
@@ -2103,6 +2144,15 @@ export function AdmissionsPage() {
 
     const formData = new FormData(event.currentTarget);
     const courseId = String(formData.get('program') || '');
+
+    // The preview walks the four steps and stops here. It never calls the
+    // admissions function, so it cannot create an application, send a message or
+    // reach the students sheet, and it never reads or changes the public gate.
+    if (preview && !previewSendsApplication()) {
+      setSubmittedAdmissionId(null);
+      setNotice({ kind: 'success', message: previewReceipt(locale) });
+      return;
+    }
 
     if (!isSupabaseConfigured || !supabase) {
       setNotice({
@@ -2225,6 +2275,14 @@ export function AdmissionsPage() {
 
   return (
     <>
+      {preview && (
+        <section className="section wrap">
+          <p className="notice" role="status">
+            {previewNotice(locale)}
+          </p>
+        </section>
+      )}
+
       <section className="page-banner">
         <div className="wrap">
           <h1>{locale === 'ar' ? 'القبول والتسجيل' : 'Admissions'}</h1>
@@ -2304,7 +2362,7 @@ export function AdmissionsPage() {
 
         {notice && <StatusPanel kind={notice.kind === 'error' ? 'error' : 'success'} message={notice.message} />}
 
-        {(intake === 'checking' || (intake === 'open' && catalogueState === 'checking')) && (
+        {!preview && (intake === 'checking' || (intake === 'open' && catalogueState === 'checking')) && (
           <p className="form-message" role="status">
             {locale === 'ar' ? 'بنتحقق من حالة التسجيل…' : 'Checking the registration state…'}
           </p>
@@ -2415,7 +2473,7 @@ export function AdmissionsPage() {
                 <option value="" disabled>
                   {locale === 'ar' ? 'اختر برنامجًا...' : 'Choose a programme...'}
                 </option>
-                {courses.map((c) => (
+                {shownCourses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {programmeLabel(c, locale)}
                     {c.min_age !== null && c.max_age !== null

@@ -137,11 +137,37 @@ ok('a course with no Arabic name falls back to "the chosen programme", never to 
 assert.equal(programmeLabel({ slug: 'techno-math', title: 'Techno Math' }, 'ar'), 'تكنو ماث');
 assert.equal(programmeLabel({ slug: 'techno-math', title: 'Techno Math' }, 'en'), 'Techno Math');
 assert.equal(programmeLabel({ slug: 'new-course', title: 'New Course' }, 'ar'), 'New Course');
-ok('the Arabic page prints the Arabic programme name, the English page the database title');
+ok('the Arabic page prints the Arabic programme name, the English page its English name');
 
 for (const name of Object.values(ARABIC_PROGRAMME_NAMES)) {
   assert.equal(LATIN.test(name), false, `programme name leaked Latin letters: ${name}`);
 }
 ok('every Arabic programme name is Arabic only');
+
+// D1: the English page named the programme in Arabic, because the English label
+// was the database title and the database title is Arabic.
+const ARABIC = /[\u0600-\u06FF]/;
+for (const slug of Object.keys(ARABIC_PROGRAMME_NAMES)) {
+  const english = programmeLabel({ slug, title: 'تك ميكرز' }, 'en');
+  assert.equal(ARABIC.test(english), false, `English page printed an Arabic programme name: ${english}`);
+  assert.match(english, /[A-Za-z]/, `English programme name has no English: ${english}`);
+}
+ok('the English page never prints an Arabic programme name');
+
+const englishAge = ageBandMessage({
+  age: 21,
+  minAge: 8,
+  maxAge: 16,
+  course: { slug: 'tech-makers-explorers', title: 'تك ميكرز' },
+  locale: 'en',
+});
+assert.equal(ARABIC.test(englishAge), false, `the English age message carries Arabic: ${englishAge}`);
+assert.match(englishAge, /Tech Makers/, 'the English age message does not name the programme in English');
+ok('the English age message names the programme in English');
+
+// An unknown course on the English page still falls back to the database title
+// rather than inventing a name.
+assert.equal(programmeLabel({ slug: 'some-new-course', title: 'Some New Course' }, 'en'), 'Some New Course');
+ok('an unknown course falls back to its own title on the English page');
 
 console.log(`${pass} registration-field cases PASSED`);

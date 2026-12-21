@@ -22,6 +22,62 @@ import { nationalIdProblem, photoFileProblem, preparePhoto } from './photoPrepar
 
 type IdState = 'idle' | 'saving' | 'saved' | 'review';
 
+/**
+ * What the family reads when the national ID could not be saved.
+ *
+ * The answers the save path can give are not the same problem, and only one of
+ * them is worth trying again in a minute:
+ *   - 401 the session has ended: permanent until the family signs in again.
+ *   - 400 the number, or the date of birth on the approved application, was not
+ *     accepted: permanent until something is corrected.
+ *   - 403 the account may not write this record: permanent until the academy
+ *     changes it.
+ *   - 404 the save service answered that it is not there, and 503 it answered
+ *     that it is not configured: both permanent until someone fixes the service,
+ *     because neither is a matter of load that clears on its own.
+ *   - 429 too many attempts in a short while: time-bound, so retrying later does
+ *     work, and the family is told to wait rather than to try again shortly.
+ *   - anything else (500, a dropped connection) is a save that failed on the way,
+ *     which is the one case that keeps the retry wording.
+ * A 409 never reaches this function: the card switches to its neutral
+ * "under review" state for a blocked or already-saved number.
+ */
+function nationalIdSaveMessage(status: number, isAr: boolean): string {
+  if (status === 401) {
+    return isAr
+      ? 'الجلسة انتهت. سجّل الدخول من جديد وحاول تحفظ الرقم القومي تاني.'
+      : 'Your session has ended. Sign in again and save the national ID once more.';
+  }
+  if (status === 400) {
+    return isAr
+      ? 'الرقم القومي مش مقبول. راجع الأربعتاشر رقم وجرب تاني، ولو المشكلة فضلت كلّمنا على واتساب الأكاديمية.'
+      : 'The national ID was not accepted. Check the fourteen digits and try again; if it still fails, message the academy on WhatsApp.';
+  }
+  if (status === 403) {
+    return isAr
+      ? 'الرقم القومي مش متاح للحساب ده. كلّمنا على واتساب الأكاديمية وإحنا نراجعه معاك.'
+      : 'This national ID is not available to this account. Message the academy on WhatsApp and we will review it with you.';
+  }
+  if (status === 404) {
+    return isAr
+      ? 'مش لاقيين خدمة الحفظ بتاعة الرقم القومي. كلّمنا على واتساب الأكاديمية وإحنا نحفظه معاك.'
+      : 'We could not find the service that saves the national ID. Message the academy on WhatsApp and we will save it with you.';
+  }
+  if (status === 503) {
+    return isAr
+      ? 'خدمة حفظ الرقم القومي مش متاحة دلوقتي. كلّمنا على واتساب الأكاديمية وإحنا نحفظه معاك.'
+      : 'The service that saves the national ID is not available right now. Message the academy on WhatsApp and we will save it with you.';
+  }
+  if (status === 429) {
+    return isAr
+      ? 'حاولت تحفظ الرقم القومي مرات كتير في وقت قصير. استنى شوية وجرب تاني.'
+      : 'You have tried to save the national ID several times in a short while. Wait a little, then try again.';
+  }
+  return isAr
+    ? 'تعذّر حفظ الرقم القومي دلوقتي. جرّب تاني بعد شوية، أو كلّمنا على واتساب الأكاديمية.'
+    : 'The national ID could not be saved right now. Try again shortly, or contact the academy on WhatsApp.';
+}
+
 export function AdmissionCompletionCard() {
   const { user } = useAuth();
   const { locale } = useLocale();
@@ -30,6 +86,12 @@ export function AdmissionCompletionCard() {
   const [visibility, setVisibility] = useState<'checking' | 'hidden' | 'open'>('checking');
   const [idValue, setIdValue] = useState('');
   const [idState, setIdState] = useState<IdState>('idle');
+  // Whether the academy already holds this student's national ID. null means the
+  // answer is still unknown: while it is null the card shows neither the field
+  // nor the saved notice, so a student who already saved a number never sees the
+  // field painted and then taken away. Every path that cannot get an answer sets
+  // false, so the card can never sit in the unknown state.
+  const [idSaved, setIdSaved] = useState<boolean | null>(null);
   const [idError, setIdError] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoDone, setPhotoDone] = useState(false);
@@ -62,6 +124,33 @@ export function AdmissionCompletionCard() {
 
   const studentId = user.id;
 
+  // The card used to offer the field to a student who had already saved a number,
+  // and a second save answered 409, which the card could only read as "under
+  // review". The function answers one boolean for this and never the number, so
+  // a saved student sees that it is saved instead of the field.
+  useEffect(() => {
+    let cancelled = false;
+    // Every path out of this effect sets an answer: an unknown answer would leave
+    // the card showing neither the field nor the notice.
+    if (visibility !== 'open' || !supabase || !user?.id) {
+      setIdSaved(false);
+      return;
+    }
+    setIdSaved(null);
+    supabase.functions
+      .invoke('student-national-id', { body: { student_id: user.id, action: 'state' } })
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        setIdSaved(!error && (data as { saved?: boolean } | null)?.saved === true);
+      })
+      .catch(() => {
+        if (!cancelled) setIdSaved(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [visibility, user?.id]);
+
   async function saveNationalId(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const problem = nationalIdProblem(idValue, locale);
@@ -78,6 +167,7 @@ export function AdmissionCompletionCard() {
     });
     if (!error) {
       setIdState('saved');
+      setIdSaved(true);
       setIdValue('');
       return;
     }
@@ -92,11 +182,23 @@ export function AdmissionCompletionCard() {
     }
     setIdState(status === 409 ? 'review' : 'idle');
     if (status !== 409) {
-      setIdError(
-        isAr
-          ? 'تعذّر حفظ الرقم القومي دلوقتي. جرّب تاني بعد شوية، أو كلّمنا على واتساب الأكاديمية.'
-          : 'The national ID could not be saved right now. Try again shortly, or contact the academy on WhatsApp.',
-      );
+      // 422 is the function saying the number's own date of birth does not fit
+      // the course the student is in. It writes that sentence itself, in the
+      // page's language, so the card shows what it sent rather than a second
+      // wording of the same fact; anything else keeps the card's own mapping.
+      let said: string | null = null;
+      if (status === 422) {
+        try {
+          const context = (error as { context?: Response }).context;
+          if (context && typeof context.json === 'function') {
+            const body = (await context.json()) as { message?: unknown } | null;
+            if (body && typeof body.message === 'string' && body.message.trim()) said = body.message;
+          }
+        } catch {
+          said = null;
+        }
+      }
+      setIdError(said ?? nationalIdSaveMessage(status, isAr));
     }
   }
 
@@ -156,6 +258,13 @@ export function AdmissionCompletionCard() {
           : 'Your application was approved. Two steps remain: the national ID and the student photo. You can do one now and the other later.'}
       </p>
 
+      {idSaved === null ? null : idSaved === true ? (
+        <p className="notice" role="status">
+          {isAr
+            ? 'الرقم القومي محفوظ عندنا بالفعل، ومش محتاج تكتبه تاني.'
+            : 'The national ID is already saved, so you do not need to enter it again.'}
+        </p>
+      ) : (
       <form onSubmit={saveNationalId} noValidate>
         <label>
           {isAr ? 'الرقم القومي للطالب (14 رقمًا)' : "Student national ID (14 digits)"}
@@ -200,6 +309,7 @@ export function AdmissionCompletionCard() {
           </button>
         )}
       </form>
+      )}
 
       <div>
         <label htmlFor="student-photo-input">

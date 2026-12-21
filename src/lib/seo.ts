@@ -68,7 +68,7 @@ const PAGE_DESCRIPTIONS: Record<string, Copy> = {
 };
 
 /** Routes that must never be indexed: the authenticated workspaces. */
-const PRIVATE_PREFIXES = ['/admin', '/student', '/trainer', '/guardian', '/supervisor'];
+const PRIVATE_PREFIXES = ['/admin', '/student', '/trainer', '/guardian', '/supervisor', '/preview'];
 
 export function isPrivatePath(path: string): boolean {
   return PRIVATE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));

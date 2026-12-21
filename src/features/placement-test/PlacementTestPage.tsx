@@ -494,7 +494,14 @@ function ResultView({
                   {row.band}
                 </span>
                 <span className="pt-ladder-bar" aria-hidden="true">
-                  <span style={{ width: `${row.served === 0 ? 0 : Math.max(4, row.percent)}%` }} />
+                  {/* A zero score draws no bar. The 4% floor exists so a small
+                      nonzero score stays visible, and applying it to zero made a
+                      band with no correct answers read as a score (D5). */}
+                  <span
+                    style={{
+                      width: `${row.served === 0 || row.percent === 0 ? 0 : Math.max(4, row.percent)}%`,
+                    }}
+                  />
                 </span>
                 <span className="pt-ladder-value" dir="ltr">
                   {row.served === 0 ? '—' : `${row.percent}%`}
@@ -511,7 +518,14 @@ function ResultView({
               <li key={row.section}>
                 <span className="pt-ladder-band">{SECTION_NAMES[row.section][isAr ? 'ar' : 'en']}</span>
                 <span className="pt-ladder-bar" aria-hidden="true">
-                  <span style={{ width: `${row.served === 0 ? 0 : Math.max(4, row.percent)}%` }} />
+                  {/* A zero score draws no bar. The 4% floor exists so a small
+                      nonzero score stays visible, and applying it to zero made a
+                      band with no correct answers read as a score (D5). */}
+                  <span
+                    style={{
+                      width: `${row.served === 0 || row.percent === 0 ? 0 : Math.max(4, row.percent)}%`,
+                    }}
+                  />
                 </span>
                 <span className="pt-ladder-value" dir="ltr">
                   {row.served === 0 ? '—' : `${row.percent}%`}

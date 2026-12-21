@@ -13,7 +13,8 @@ import { ui } from '../i18n/ui';
 import { HomePage } from '../pages/HomePage';
 import { AboutPage } from '../pages/AboutPage';
 import { authenticatedRoutes, programRoutes, publicRoutes } from './routeRegistry';
-import { programs, visiblePrograms } from './publicPages';
+import { AdmissionsPage, programs, visiblePrograms } from './publicPages';
+import { PREVIEW_REGISTRATION_PATH, mayUsePreviewRoute } from '../lib/previewRoute';
 // Route-level code splitting: the five protected workspaces and the certificate
 // lookup are separate chunks, so a visitor to the public pages never downloads
 // the workspace code (admin, supervisor, trainer, guardian and student desks).
@@ -103,6 +104,29 @@ function NotFound() {
       </div>
     </section>
   );
+}
+
+/**
+ * The gate in front of the registration preview (owner decision 2026-12-20).
+ *
+ * Unlike the workspace routes this one does not redirect an unauthorised visitor
+ * to the sign-in page: a redirect would confirm that the address exists. Anyone
+ * who is not an administrator sees the same page a mistyped address shows.
+ */
+function PreviewOnly({ children }: { children: React.ReactNode }) {
+  const { user, userRole, userRoles, loading } = useAuth();
+  if (loading) {
+    return (
+      <section className="section">
+        <div className="wrap">
+          <StatusPanel kind="loading" message="…" />
+        </div>
+      </section>
+    );
+  }
+  const roles = [userRole, ...(userRoles ?? [])].filter((role): role is string => Boolean(role));
+  if (!mayUsePreviewRoute({ signedIn: Boolean(user), roles })) return <NotFound />;
+  return <>{children}</>;
 }
 
 function AppShell() {
@@ -322,6 +346,17 @@ function AppShell() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/certificate" element={<CertificateLookupPage />} />
+          {/* The registration preview: administrators only, out of the index, and
+              never a way round the public gate — it writes nothing (owner
+              decision 2026-12-20). Removed on 23 December 2026. */}
+          <Route
+            path={PREVIEW_REGISTRATION_PATH}
+            element={
+              <PreviewOnly>
+                <AdmissionsPage preview />
+              </PreviewOnly>
+            }
+          />
           {/* Free English placement test: public, no account. The certificate
               page is the same record read by its code, so a printed certificate
               can be checked without a session. */}

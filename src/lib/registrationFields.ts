@@ -82,12 +82,28 @@ export const ARABIC_PROGRAMME_NAMES: Readonly<Record<string, string>> = {
   'tech-english': 'تك إنجلش',
 };
 
+/**
+ * The English name of each published course, keyed the same way.
+ *
+ * The database title is the Arabic one, so an English page that printed it named
+ * the programme in Arabic inside an English sentence. These are the names the
+ * site already publishes in English (the programme cards and the Tech Makers
+ * track cards), so nothing new is invented.
+ */
+export const ENGLISH_PROGRAMME_NAMES: Readonly<Record<string, string>> = {
+  'tech-makers-explorers': 'Tech Makers – Explorers',
+  'tech-makers-builders': 'Tech Makers – Builders',
+  'tech-makers-innovators': 'Tech Makers – Innovators',
+  'techno-math': 'Techno Math',
+  'tech-english': 'Tech English',
+};
+
 /** The programme name to print on the page, in the page's language. */
 export function programmeLabel(
   course: { slug: string; title: string },
   locale: Locale,
 ): string {
-  if (locale === 'en') return course.title;
+  if (locale === 'en') return ENGLISH_PROGRAMME_NAMES[course.slug] ?? course.title;
   return ARABIC_PROGRAMME_NAMES[course.slug] ?? course.title;
 }
 
@@ -134,7 +150,7 @@ export function ageBandMessage({ age, minAge, maxAge, course, locale }: AgeBandM
     return `الطالب عمره ${age} سنة، و${programme} ${range}. ${nextStepAr}`;
   }
 
-  const programme = course.title;
+  const programme = ENGLISH_PROGRAMME_NAMES[course.slug] ?? course.title;
   const range =
     minAge !== null && maxAge !== null
       ? `is for ages ${minAge} to ${maxAge}`
