@@ -345,9 +345,9 @@ export function FinanceDuesManager() {
                 disabled={submittingDue}
                 style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--line)', fontSize: 13 }}
               >
-                <option value="EGP">EGP — جنيه مصري</option>
-                <option value="SAR">SAR — ريال سعودي</option>
-                <option value="AED">AED — درهم إماراتي</option>
+                <option value="EGP">{t('EGP — جنيه مصري')}</option>
+                <option value="SAR">{t('SAR — ريال سعودي')}</option>
+                <option value="AED">{t('AED — درهم إماراتي')}</option>
               </select>
             </label>
 

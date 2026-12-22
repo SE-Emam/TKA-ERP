@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   expectedRedirects,
+  expectedRootRedirects,
   expectedRewrites,
   LOCALE_PREFIXES,
   SERVED_ROUTE_SHAPES,
@@ -140,7 +141,9 @@ for (const shape of SERVED_ROUTE_SHAPES) {
  * table and vercel.json still agree with each other.
  */
 const REQUIRED_ADDRESSES = [
-  '/',
+  // '/' is deliberately absent: since 2026-12-22 the root is a host redirect to
+  // /en or /ar, not a page served from the shell. It is asserted below.
+
   '/en',
   '/ar',
   '/en/admin',
@@ -168,6 +171,26 @@ const REQUIRED_ADDRESSES = [
   '/en/placement-test/certificate/(.*)',
   '/ar/placement-test/certificate/(.*)',
 ];
+// The root: a permanent redirect to both locale homes, and no rewrite to the
+// shell. A rewrite would answer 200 with the application title again.
+assert.equal(destinationOf('/'), undefined, 'vercel.json still rewrites / to the shell');
+const rootRedirects = vercelRedirects.filter((entry) => entry.source === '/');
+assert.deepEqual(
+  rootRedirects.map((entry) => ({ source: entry.source, destination: entry.destination, permanent: entry.permanent })),
+  expectedRootRedirects().map((entry) => ({ source: entry.source, destination: entry.destination, permanent: entry.permanent })),
+  'the root redirect table differs from src/app/publicRoutePaths.ts',
+);
+const englishRoot = rootRedirects.find((entry) => entry.destination === '/en') as
+  | { has?: { type: string; key: string; value: string }[] }
+  | undefined;
+assert.ok(englishRoot, 'the root has no English branch');
+assert.ok(
+  (englishRoot.has ?? []).some(
+    (condition) => condition.type === 'header' && condition.key === 'accept-language' && condition.value.startsWith('^'),
+  ),
+  'the English branch of the root redirect is not anchored on Accept-Language',
+);
+
 for (const address of REQUIRED_ADDRESSES) {
   assert.ok(destinationOf(address), `vercel.json does not serve ${address}, which the application must answer`);
   assertServed(address);
@@ -204,10 +227,10 @@ for (const locale of LOCALE_PREFIXES) {
   );
 }
 
-// The root and the locale roots. The root keeps the shell because the
-// application forwards it; each locale root is a page and is served from its own
-// file (owner request 2026-12-21, item 4).
-for (const wanted of ['/ -> /index.html', '/en -> /en/index.html', '/ar -> /ar/index.html']) {
+// The locale roots are pages, each served from its own file (owner request
+// 2026-12-21, item 4). The locale-free root is not in this list any more: since
+// 2026-12-22 it is a host redirect, asserted above.
+for (const wanted of ['/en -> /en/index.html', '/ar -> /ar/index.html']) {
   assert.ok(actual.includes(wanted), `vercel.json does not serve ${wanted.split(' ->')[0]}`);
 }
 

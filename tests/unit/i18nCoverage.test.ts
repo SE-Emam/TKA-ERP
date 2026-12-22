@@ -166,4 +166,36 @@ test('no Arabic literal in the workspace files lacks an English sibling', () => 
 });
 
 console.log(results.join('\n'));
+
+// --- The currency labels in the finance dues manager (2026-12-22) -----------
+// The three option labels used to be bare JSX text, so /en rendered Arabic.
+// They go through t() now, which puts them under the rule above; the negative
+// control below proves this file would catch a revert.
+const CURRENCY_LABELS = ['EGP — جنيه مصري', 'SAR — ريال سعودي', 'AED — درهم إماراتي'];
+const FINANCE = 'src/features/finance/FinanceDuesManager.tsx';
+
+/** Labels rendered as bare JSX text, i.e. not wrapped in t(). */
+function bareCurrencyLabels(source: string): string[] {
+  return CURRENCY_LABELS.filter((label) => source.includes(`<option value="${label.slice(0, 3)}">${label}</option>`));
+}
+
+test('the currency labels go through the dictionary', () => {
+  const source = readFileSync(FINANCE, 'utf8');
+  assert.deepEqual(bareCurrencyLabels(source), [], 'a currency label is still a bare literal');
+  for (const label of CURRENCY_LABELS) {
+    assert.equal(calls.has(label), true, `${label} is not passed through t()`);
+    assert.equal(english.has(label), true, `${label} has no English entry`);
+  }
+});
+
+test('reverting a currency label to a literal fails this test and names it', () => {
+  const source = readFileSync(FINANCE, 'utf8');
+  const reverted = CURRENCY_LABELS.reduce(
+    (text, label) => text.replace(`{t('${label}')}`, label),
+    source,
+  );
+  assert.notEqual(reverted, source, 'the control could not build a reverted source');
+  assert.deepEqual(bareCurrencyLabels(reverted), CURRENCY_LABELS, 'the check did not name every reverted label');
+});
+
 console.log(`\n${results.length} unit cases PASSED`);

@@ -49,13 +49,12 @@ export interface RouteShape {
 }
 
 export const SERVED_ROUTE_SHAPES: RouteShape[] = [
-  // The locale-free root, and the two locale homes under it. The root is not a
-  // page of its own: the application forwards it to /en or /ar, so it keeps the
-  // shell and that forwarding still runs. The two locale homes are pages, so
-  // each is written its own file (owner request 2026-12-21, item 4). Until then
-  // both homes were served the shell, which carries the English title and
-  // og:locale en_US, so an Arabic home preview read English and neither home
-  // carried an address of its own.
+  // The locale-free root, and the two locale homes under it. Since 2026-12-22
+  // the root is a HOST redirect, not a page and not the shell: it answers 308 to
+  // /en or /ar by Accept-Language (see expectedRootRedirects()), so a link to
+  // the root previews a real page with its own head instead of the application
+  // shell. The two locale homes are pages, so each is written its own file
+  // (owner request 2026-12-21, item 4).
   { path: '/', localized: false, prerendered: true },
   // Public pages.
   { path: '/about', localized: true, prerendered: true },
@@ -116,11 +115,9 @@ export function expectedRewrites(): { source: string; destination: string }[] {
   const rewrites: { source: string; destination: string }[] = [];
   for (const shape of SERVED_ROUTE_SHAPES) {
     if (shape.path === '/') {
-      // The locale-free root, then each language root: the application forwards
-      // the first to one of the others. The root keeps the shell, because that
-      // forwarding is the application's own; the two language roots are pages
-      // and are served from their own files once the build writes them.
-      rewrites.push({ source: '/', destination: '/index.html' });
+      // The two language roots only. The locale-free root is a redirect, not a
+      // rewrite: it is served by expectedRootRedirects(), and listing it here
+      // again would put the shell back on / and undo that.
       for (const locale of LOCALE_PREFIXES) {
         const destination = shape.prerendered ? `/${locale}/index.html` : '/index.html';
         rewrites.push({ source: `/${locale}`, destination });
@@ -168,6 +165,36 @@ export function expectedRewrites(): { source: string; destination: string }[] {
  * children. That order is the whole behaviour: the bare address redirects, and
  * the coded address under it still renders.
  */
+/**
+ * The locale-free root's redirect table (2026-12-22).
+ *
+ * An English Accept-Language goes to /en, everything else to /ar - the same
+ * fallback detectLocale() uses on the client. The English condition is ANCHORED:
+ * an unanchored "en" matches anywhere in the header value, so a visitor sending
+ * "ar,en;q=0.5" - Arabic first, English as a fallback - would be sent to /en.
+ *
+ * The host cannot see the stored locale (localStorage tka.locale), so a visitor
+ * who saved English but sends an Arabic Accept-Language lands on /ar. That
+ * trade-off is the price of a redirect the host can answer before the
+ * application runs.
+ */
+export function expectedRootRedirects(): {
+  source: string;
+  destination: string;
+  permanent: boolean;
+  has?: { type: 'header'; key: string; value: string }[];
+}[] {
+  return [
+    {
+      source: '/',
+      has: [{ type: 'header', key: 'accept-language', value: '^[eE][nN]' }],
+      destination: '/en',
+      permanent: true,
+    },
+    { source: '/', destination: '/ar', permanent: true },
+  ];
+}
+
 export function expectedRedirects(): { source: string; destination: string; permanent: boolean }[] {
   const redirects: { source: string; destination: string; permanent: boolean }[] = [];
   for (const shape of SERVED_ROUTE_SHAPES) {

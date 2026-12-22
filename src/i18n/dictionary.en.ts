@@ -1,4 +1,8 @@
 export const enDictionary: Record<string, string> = {
+  "EGP — جنيه مصري": "EGP — Egyptian pound",
+  "SAR — ريال سعودي": "SAR — Saudi riyal",
+  "AED — درهم إماراتي": "AED — UAE dirham",
+
   "الرئيسية": "Home",
   "مساحة الطالب": "Student workspace",
   "ملخص تسجيلاتك الدراسية وتقدمك الأكاديمي.": "A summary of your enrollments and academic progress.",
