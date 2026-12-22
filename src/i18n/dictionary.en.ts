@@ -1028,4 +1028,24 @@ export const enDictionary: Record<string, string> = {
   "بيانات حية للتقييمات المعتمدة.": "Live data for approved assessments.",
   "تنبيه نظامي: اعتماد الحضور إجراء نهائي لا رجعة فيه. سيتم تجميد سجلات الحضور لهذه المحاضرة وحظر أي تعديل أو حذف مستقبلي عبر Triggers قاعدة البيانات.": "System notice: approving attendance is final and cannot be undone. Attendance records for this lecture will be locked, and any future edit or deletion is blocked by database triggers.",
   "يقوم المدرب برصد درجات المكونات الأكاديمية الثلاثة (الحضور 20%، المهام 40%، الاختبار 40%). الاعتماد النهائي يغلق إمكانية التعديل، وعتبة 75% تؤهل الطالب لطلب الشهادة.": "The trainer records the three academic component scores (attendance 20%, tasks 40%, exam 40%). Final approval closes further editing, and a score of 75% or more qualifies the student to request the certificate.",
+
+  // Finance dues manager (D-T2 follow-up, 21 December 2026): the sixteen
+  // strings the D-T2 pass left untranslated. The Arabic wording is unchanged.
+
+  "الاستحقاقات المالية اليدوية": "Manual financial dues",
+  "إنشاء استحقاق يدوي جديد (Manual Due)": "Create a new manual due (Manual Due)",
+  "وفق قرار المالك ADR-Financial-E0-04: لا يوجد تسعير آلي في V1. المشرف أو المدير ينشئ الاستحقاق يدويًا بعملة معتمدة فقط (EGP, SAR, AED).": "Under owner decision ADR-Financial-E0-04: there is no automatic pricing in V1. The supervisor or admin creates the due manually in an approved currency only (EGP, SAR, AED).",
+  "الطالب والتسجيل المستهدف:": "Target student and enrollment:",
+  "لا توجد تسجيلات نشطة": "No active enrollments",
+  "العملة (معتمدة حصراً):": "Currency (approved currencies only):",
+  "دفعة كاملة للمقرر (One-time)": "Full payment for the course (One-time)",
+  "جارٍ إنشاء الاستحقاق…": "Creating the due…",
+  "إنشاء الاستحقاق اليدوي": "Create the manual due",
+  "متابعة سداد الاستحقاقات وإجراء السداد الكامل الذري.": "Track due payments and record the atomic full payment.",
+  "تحديث البيانات ⟳": "Refresh data ⟳",
+  "رقم الاستحقاق": "Due number",
+  "المبلغ المطلوب": "Amount due",
+  "العملة": "Currency",
+  "بيانات التحصيل": "Collection details",
+  "لا توجد استحقاقات مسجلة حالياً": "No dues are recorded yet",
 };

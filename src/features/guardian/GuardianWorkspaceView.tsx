@@ -18,7 +18,21 @@ import {
   IconX,
 } from '../student/icons';
 import { translateEnrollmentStatus } from '../../i18n/status';
-import { GuardianAttendanceTab, type GuardianAttendanceRow } from './GuardianAttendanceTab';
+import {
+  GuardianAttendanceTab,
+  type GuardianAttendancePhase,
+  type GuardianAttendanceRow,
+} from './GuardianAttendanceTab';
+import { readGuardianAttendance } from './guardianAttendance';
+import { GuardianExcuseModal, type GuardianExcusePhase } from './GuardianExcuseModal';
+import {
+  excuseLabelsByAttendance,
+  readGuardianExcuses,
+  submitAbsenceExcuse,
+  type GuardianExcuseRow,
+} from './guardianExcuses';
+import { excuseSubmittedMessage } from './guardianExcuseForm';
+import { humanMessage } from '../../lib/humanMessage';
 import '../supervisor/supervisor-operations.css';
 
 interface GuardianLinkRow {
@@ -49,14 +63,6 @@ interface StudentAssessment {
   course_title: string;
 }
 
-/**
- * No attendance source is connected to the guardian desk yet (QA defect D-T5):
- * there is no guardian read policy on attendance_records, so the desk cannot
- * read the linked student's sessions. The tab renders an explicit empty state
- * from this empty list and never falls back to demo rows.
- */
-const GUARDIAN_ATTENDANCE_ROWS: GuardianAttendanceRow[] = [];
-
 export function GuardianWorkspaceView() {
   const { user, signOut } = useAuth();
   const { t, locale } = useLocale();
@@ -75,11 +81,24 @@ export function GuardianWorkspaceView() {
   // Active tab
   const [activeTab, setActiveTab] = useState<'overview' | 'finance' | 'attendance' | 'progress'>('overview');
 
+  // Attendance read (item 1a, 2026-12-21). The rows belong to one student at a
+  // time, so the state records which student they were read for; a switch never
+  // shows one student's sessions under another student's name.
+  const [attendancePhase, setAttendancePhase] = useState<GuardianAttendancePhase>('idle');
+  const [attendanceRows, setAttendanceRows] = useState<GuardianAttendanceRow[]>([]);
+  const [attendanceMessage, setAttendanceMessage] = useState<string | null>(null);
+  const [attendanceStudentId, setAttendanceStudentId] = useState<string>('');
+  const [attendanceReloadToken, setAttendanceReloadToken] = useState(0);
+
   // Excuse modal
   const [showExcuseModal, setShowExcuseModal] = useState(false);
-  const [excuseDate, setExcuseDate] = useState('');
+  const [excuseSessionId, setExcuseSessionId] = useState('');
   const [excuseReason, setExcuseReason] = useState('');
-  const [excuseSubmissionError, setExcuseSubmissionError] = useState<string | null>(null);
+  const [excusePhase, setExcusePhase] = useState<GuardianExcusePhase>('idle');
+  const [excuseMessage, setExcuseMessage] = useState<string | null>(null);
+  // The guardian's own stored requests for the selected student, keyed by
+  // session when drawn. A stored request is not an approved one.
+  const [excuses, setExcuses] = useState<GuardianExcuseRow[]>([]);
   const excuseModal = useModalTrap(showExcuseModal, () => setShowExcuseModal(false));
 
   /**
@@ -217,24 +236,92 @@ export function GuardianWorkspaceView() {
     loadGuardianData();
   }, [user]);
 
+  /**
+   * Read the selected student's attendance when the tab is opened, and again
+   * after a retry or a student switch. The read is never started for a tab the
+   * guardian is not looking at, and a late answer for a previous student is
+   * discarded instead of landing under the new one.
+   */
+  useEffect(() => {
+    if (activeTab !== 'attendance' || !selectedStudentId) return;
+    let cancelled = false;
+    setAttendancePhase('loading');
+    setAttendanceMessage(null);
+    if (attendanceStudentId !== selectedStudentId) {
+      setAttendanceRows([]);
+      setAttendanceStudentId(selectedStudentId);
+    }
+    void readGuardianAttendance(selectedStudentId, locale).then((result) => {
+      if (cancelled) return;
+      setAttendanceRows(result.rows);
+      setAttendanceMessage(result.message);
+      setAttendancePhase(result.phase);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, selectedStudentId, attendanceReloadToken]);
+
+  /** The guardian's own stored requests, read with the same tab and student. */
+  useEffect(() => {
+    if (activeTab !== 'attendance' || !selectedStudentId) return;
+    let cancelled = false;
+    void readGuardianExcuses(selectedStudentId, locale).then((result) => {
+      if (cancelled) return;
+      if (result.state === 'ready' || result.state === 'empty') setExcuses(result.rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, selectedStudentId, attendanceReloadToken]);
+
+  /** The dialog always starts on a session that still needs an excuse. */
+  useEffect(() => {
+    if (absentSessions.length === 0) {
+      setExcuseSessionId('');
+      return;
+    }
+    if (!absentSessions.some((row) => row.id === excuseSessionId)) {
+      setExcuseSessionId(absentSessions[0].id);
+    }
+  }, [attendanceRows]);
+
   function handleSelectStudent(studentId: string) {
     const keepPrevious = studentId === selectedStudentId;
     setSelectedStudentId(studentId);
     loadStudentDetails(studentId, { keepPrevious });
   }
 
-  function handleSubmitExcuse(e: React.FormEvent) {
-    e.preventDefault();
-    // No excuse submission service is connected in this build. Never show a
-    // success state for a request that was not persisted or delivered.
-    setExcuseSubmissionError(
-      locale === 'ar'
-        ? 'لم تُفعّل قناة إرسال الأعذار بعد، لذلك لم يُحفظ الطلب. تواصل مع المشرف الأكاديمي عبر القنوات المنشورة.'
-        : 'Excuse submission is not connected yet, so nothing was saved. Contact the academic supervisor through the published channels.',
-    );
+  /**
+   * Stores one excuse request for the chosen recorded absence. The dialog only
+   * reports success when the database returned an id, and a project without the
+   * migration answers "not switched on" instead of saving anything.
+   */
+  async function submitExcuse() {
+    if (!selectedStudentId || !excuseSessionId) return;
+    setExcusePhase('submitting');
+    setExcuseMessage(null);
+    const result = await submitAbsenceExcuse({
+      attendanceId: excuseSessionId,
+      reason: excuseReason,
+      locale,
+    });
+    if (result.state === 'submitted') {
+      setExcusePhase('success');
+      setExcuseMessage(humanMessage(excuseSubmittedMessage(locale)));
+      setExcuseReason('');
+      const refreshed = await readGuardianExcuses(selectedStudentId, locale);
+      if (refreshed.state === 'ready' || refreshed.state === 'empty') setExcuses(refreshed.rows);
+      return;
+    }
+    setExcusePhase(result.state === 'unavailable' ? 'unavailable' : 'error');
+    setExcuseMessage(result.message);
   }
 
   const selectedStudent = students.find((s) => s.student_id === selectedStudentId);
+  // An excuse names a recorded absence, never a date typed by hand.
+  const absentSessions = attendanceRows.filter((row) => row.status === 'absent');
+  const excuseLabels = excuseLabelsByAttendance(excuses);
   const phase = resolveGuardianPhase({ loading, error: listError, studentCount: students.length });
   const activeEnrollmentsCount = enrollments.filter((e) => e.status === 'active').length;
   const completedEnrollmentsCount = enrollments.filter((e) => e.status === 'completed').length;
@@ -449,9 +536,17 @@ export function GuardianWorkspaceView() {
               {/* Tab 3: Weekly Attendance & Excuses */}
               {activeTab === 'attendance' && (
                 <GuardianAttendanceTab
-                  rows={GUARDIAN_ATTENDANCE_ROWS}
+                  phase={attendancePhase}
+                  rows={attendanceRows}
+                  message={attendanceMessage}
+                  excuseLabels={excuseLabels}
                   locale={locale}
-                  onSubmitExcuse={() => setShowExcuseModal(true)}
+                  onRetry={() => setAttendanceReloadToken((token) => token + 1)}
+                  onSubmitExcuse={() => {
+                    setExcusePhase('idle');
+                    setExcuseMessage(null);
+                    setShowExcuseModal(true);
+                  }}
                 />
               )}
 
@@ -543,109 +638,28 @@ export function GuardianWorkspaceView() {
         </>
       )}
 
-      {/* 6. Excuse Submission Modal (Accessible with useModalTrap) */}
+      {/* 6. Absence-excuse dialog: the student's recorded absences only */}
       {showExcuseModal && (
-        <div className="supervisor-modal-overlay" onClick={() => setShowExcuseModal(false)}>
-          <div
-            ref={excuseModal.dialogRef}
-            className="supervisor-modal-card"
-            role="dialog"
-            aria-modal="true"
-            aria-label={locale === 'ar' ? 'تقديم طلب عذر غياب رسمي' : 'Submit Absence Excuse'}
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: 520 }}
-          >
-            <div className="supervisor-modal-header">
-              <div>
-                <h3 className="supervisor-modal-title">{locale === 'ar' ? 'تقديم طلب عذر غياب رسمي' : 'Submit Absence Excuse'}</h3>
-                <p className="supervisor-modal-sub">
-                  {selectedStudent?.display_name} • <code>TKA-STU-{selectedStudentId.slice(0, 8).toUpperCase()}</code>
-                </p>
-              </div>
-              <button
-                type="button"
-                className="supervisor-btn-tool"
-                onClick={() => setShowExcuseModal(false)}
-                aria-label={t('إغلاق')}
-              >
-                <IconX width={16} height={16} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmitExcuse}>
-                <div style={{ marginBottom: 16 }}>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6, color: 'var(--ink)' }}>
-                    {locale === 'ar' ? 'تاريخ الغياب المطلوب العذر عنه *' : 'Absence Date *'}
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={excuseDate}
-                    onChange={(e) => setExcuseDate(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      fontSize: 14,
-                    }}
-                  />
-                </div>
-
-                <div style={{ marginBottom: 16 }}>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6, color: 'var(--ink)' }}>
-                    {locale === 'ar' ? 'سبب الغياب الرسمي بالتفصيل *' : 'Reason for Absence *'}
-                  </label>
-                  <textarea
-                    rows={4}
-                    required
-                    value={excuseReason}
-                    onChange={(e) => setExcuseReason(e.target.value)}
-                    placeholder={
-                      locale === 'ar'
-                        ? 'يرجى كتابة سبب التعذر عن الحضور (عذر مرضي، التزام دراسي مدرسي، ظرف عائلي طارئ)…'
-                        : 'Explain the reason for absence…'
-                    }
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      fontSize: 13,
-                      lineHeight: 1.5,
-                      fontFamily: 'inherit',
-                      resize: 'vertical',
-                    }}
-                  />
-                </div>
-
-                <div style={{ padding: '10px 14px', background: 'var(--paper)', borderRadius: 6, fontSize: 12, color: 'var(--muted)', marginBottom: 20 }}>
-                  {locale === 'ar'
-                    ? 'تنبيه: قناة إرسال الأعذار غير موصولة حالياً؛ لا تُحفظ الطلبات من هذه الشاشة. الأعذار تحتاج موافقة المشرف الأكاديمي ولا تُحتسب رسمياً إلا بعد اعتمادها.'
-                    : 'Notice: the excuse submission channel is not connected; requests are not saved from this screen. Excuses require academic supervisor approval.'}
-                </div>
-
-                {excuseSubmissionError && (
-                  <div role="status" className="supervisor-notice-honest" style={{ marginBottom: 16 }}>
-                    {excuseSubmissionError}
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setShowExcuseModal(false)}
-                  >
-                    {locale === 'ar' ? 'إلغاء' : 'Cancel'}
-                  </button>
-                  <button type="submit" className="btn btn-primary" disabled>
-                    {locale === 'ar' ? 'الإرسال غير متاح حالياً' : 'Submission unavailable'}
-                  </button>
-                </div>
-              </form>
-          </div>
-        </div>
+        <GuardianExcuseModal
+          locale={locale}
+          dialogRef={excuseModal.dialogRef}
+          studentLabel={
+            selectedStudent
+              ? `${selectedStudent.display_name} • TKA-STU-${selectedStudentId.slice(0, 8).toUpperCase()}`
+              : ''
+          }
+          sessions={absentSessions}
+          selectedSessionId={excuseSessionId}
+          onSelectSession={setExcuseSessionId}
+          reason={excuseReason}
+          onReasonChange={setExcuseReason}
+          phase={excusePhase}
+          message={excuseMessage}
+          onClose={() => setShowExcuseModal(false)}
+          onSubmit={() => {
+            void submitExcuse();
+          }}
+        />
       )}
     </div>
   );

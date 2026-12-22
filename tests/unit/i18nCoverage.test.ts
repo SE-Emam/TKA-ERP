@@ -26,14 +26,12 @@ const SOURCE_ROOT = 'src';
 /**
  * Files whose Arabic strings are known to have no English entry today.
  *
- * The finance dues manager is outside the trainer-workspace scope of the D-T2
- * patch and its wording has not been approved yet. Listing it here keeps the
- * gap visible and counted instead of letting it hide the rule: any other file
- * that introduces an untranslated Arabic key fails this test.
+ * Empty since 21 December 2026: the finance dues manager was the last entry,
+ * sixteen strings, and it is now translated, so it passes the same rule as
+ * every other file. An entry added here keeps a known gap visible and counted
+ * instead of letting it hide the rule: any file not listed fails this test.
  */
-const UNTRANSLATED_BY_DECISION = new Map<string, number>([
-  ['src/features/finance/FinanceDuesManager.tsx', 16],
-]);
+const UNTRANSLATED_BY_DECISION = new Map<string, number>();
 
 const ARABIC = /[\u0600-\u06FF]/;
 

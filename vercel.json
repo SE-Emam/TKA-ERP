@@ -220,19 +220,19 @@
     },
     {
       "source": "/en",
-      "destination": "/index.html"
+      "destination": "/en/index.html"
     },
     {
       "source": "/en/",
-      "destination": "/index.html"
+      "destination": "/en/index.html"
     },
     {
       "source": "/ar",
-      "destination": "/index.html"
+      "destination": "/ar/index.html"
     },
     {
       "source": "/ar/",
-      "destination": "/index.html"
+      "destination": "/ar/index.html"
     },
     {
       "source": "/en/about",

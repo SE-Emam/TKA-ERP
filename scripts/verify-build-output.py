@@ -28,13 +28,25 @@ REACT_ROUTES = [
 # sitemap even though their content stays in the repository.
 HIDDEN_ROUTES = ["/digitalization", "/free-courses"]
 # Pages the build prerenders, one file per language (owner decision 2026-12-21,
-# ق١٤). Written out here rather than read from src/app/publicRoutePaths.ts so a
-# page dropped from the table still fails this check.
+# ق١٤), plus the two locale homes (owner request 2026-12-21, item 4). Written
+# out here rather than read from src/app/publicRoutePaths.ts so a page dropped
+# from the table still fails this check. "/" is the two locale homes: the
+# locale-free root forwards, so it keeps the shell and has no file.
 PRERENDERED_ROUTES = [
-    "/about", "/programs", "/tech-makers", "/techno-math", "/tech-english",
+    "/", "/about", "/programs", "/tech-makers", "/techno-math", "/tech-english",
     "/admissions", "/contact-request", "/gallery", "/privacy", "/certificate",
     "/placement-test",
 ]
+
+
+def prerendered_file(lang: str, route: str) -> str:
+    """Where a prerendered page is written, relative to dist/."""
+    return f"{lang}{'' if route == '/' else route}/index.html"
+
+
+def prerendered_address(lang: str, route: str) -> str:
+    """The address a prerendered page answers, which is its canonical link."""
+    return f"https://tka-egypt.com/{lang}{'' if route == '/' else route}"
 
 failures: list[str] = []
 
@@ -110,7 +122,7 @@ if vercel_file.is_file():
     )
     require(rewrites, "vercel.json lists no rewrite for the application addresses")
     prerendered_files = {
-        f"/{lang}{route}/index.html" for route in PRERENDERED_ROUTES for lang in ("en", "ar")
+        f"/{prerendered_file(lang, route)}" for route in PRERENDERED_ROUTES for lang in ("en", "ar")
     }
     require(
         all(
@@ -151,8 +163,8 @@ if shell_html:
     shell_body = shell_html[shell_html.index("<body"):] if "<body" in shell_html else ""
     for route in PRERENDERED_ROUTES:
         for lang in ("en", "ar"):
-            page = DIST / f"{lang}{route}/index.html"
-            require(page.is_file(), f"missing prerendered page {lang}{route}/index.html")
+            page = DIST / prerendered_file(lang, route)
+            require(page.is_file(), f"missing prerendered page {prerendered_file(lang, route)}")
             if not page.is_file():
                 continue
             text = page.read_text(encoding="utf-8")
@@ -160,7 +172,7 @@ if shell_html:
                     f"{lang}{route} does not carry its own language on <html>")
             require(re.search(r"<title>[^<]+</title>", text) is not None,
                     f"{lang}{route} has no title")
-            require(f'<link rel="canonical" href="https://tka-egypt.com/{lang}{route}"' in text,
+            require(f'<link rel="canonical" href="{prerendered_address(lang, route)}"' in text,
                     f"{lang}{route} has no canonical link of its own")
             require('property="og:title"' in text and 'property="og:locale"' in text,
                     f"{lang}{route} carries no social tags")

@@ -1,50 +1,111 @@
 """Protected-workspace e2e matrix.
 
-Covers every inner page of all five workspaces plus the authorization
-boundaries: a signed-in user must never open another role's workspace.
+Covers every inner page of all five workspaces, in both languages, at the three
+approved breakpoints, plus the authorization boundaries: a signed-in user must
+never open another role's workspace, and the administrator must be able to open
+all five (src/app/App.tsx grants admin every workspace).
 
-Run: BASE_URL=http://127.0.0.1:5173 python tests/e2e/workspace-matrix.py
+The page inventory is not maintained by hand alone: `--plan` reads the two
+workspace sources and fails when a page exists there that this file does not
+cover. That is the check that would have caught /admin/contact-requests and
+/admin/placement being absent from the matrix (2026-12-21).
+
+Run: BASE_URL=http://127.0.0.1:5173 TKA_TEST_PASSWORD=… python tests/e2e/workspace-matrix.py
+Plan only (no browser, no password): python tests/e2e/workspace-matrix.py --plan
+Shard by role: --role trainer --locale ar
 """
+import argparse
 import json
 import os
 import re
 import sys
 
-# Security review 2026-12-14, finding A4: the shared synthetic test password is
-# not stored in the repository. Check for it before loading the browser stack.
-PASSWORD = os.environ.get("TKA_TEST_PASSWORD", "")
-if not PASSWORD:
-    print("TKA_TEST_PASSWORD must be set for the synthetic test accounts; it is not stored in the repository.", file=sys.stderr)
-    sys.exit(2)
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from playwright.sync_api import sync_playwright
+LOCALES = ("ar", "en")
+VIEWPORTS = [(390, 844, "phone"), (800, 1000, "tablet"), (1280, 900, "desktop")]
 
-BASE = os.environ.get("BASE_URL", "http://127.0.0.1:5173").rstrip("/")
-
-# role -> (email, workspace prefix, own pages, pages of other roles)
+# role -> its pages, in the order the workspace lists them.
 ROLES = {
-    "admin": ("admin@tka.test", "/admin",
-              ["/admin", "/admin/users", "/admin/students", "/admin/admissions", "/admin/courses",
-               "/admin/groups", "/admin/finance", "/admin/certificates", "/admin/operations",
-               "/admin/reports", "/admin/settings"],
-              []),
-    "supervisor": ("supervisor@tka.test", "/supervisor",
-                   ["/supervisor", "/supervisor/admissions", "/supervisor/groups",
-                    "/supervisor/trainers", "/supervisor/finance", "/supervisor/operations"],
-                   ["/admin/finance", "/admin/users"]),
-    "trainer": ("trainer@tka.test", "/trainer",
-                ["/trainer", "/trainer/groups", "/trainer/lessons", "/trainer/attendance",
-                 "/trainer/assessments", "/trainer/tasks", "/trainer/notifications",
-                 "/trainer/profile"],
-                ["/admin/users", "/supervisor/admissions", "/guardian/student"]),
-    "student": ("student@tka.test", "/student",
-                ["/student", "/student/courses", "/student/lessons", "/student/progress",
-                 "/student/notifications", "/student/profile"],
-                ["/admin/users", "/trainer/attendance", "/guardian/student", "/supervisor/groups"]),
-    "guardian": ("guardian@tka.test", "/guardian",
-                 ["/guardian", "/guardian/student", "/guardian/courses", "/guardian/letters",
-                  "/guardian/notifications"],
-                 ["/admin/finance", "/student/progress", "/trainer/assessments"]),
+    "admin": {
+        "email": "admin@tka.test",
+        "prefix": "/admin",
+        "pages": [
+            "/admin",
+            "/admin/users",
+            "/admin/students",
+            "/admin/admissions",
+            "/admin/contact-requests",
+            "/admin/placement",
+            "/admin/courses",
+            "/admin/groups",
+            "/admin/finance",
+            "/admin/certificates",
+            "/admin/operations",
+            "/admin/reports",
+            "/admin/settings",
+        ],
+    },
+    "supervisor": {
+        "email": "supervisor@tka.test",
+        "prefix": "/supervisor",
+        "pages": [
+            "/supervisor",
+            "/supervisor/admissions",
+            "/supervisor/students",
+            "/supervisor/groups",
+            "/supervisor/trainers",
+            "/supervisor/finance",
+            "/supervisor/operations",
+        ],
+    },
+    "trainer": {
+        "email": "trainer@tka.test",
+        "prefix": "/trainer",
+        "pages": [
+            "/trainer",
+            "/trainer/groups",
+            "/trainer/lessons",
+            "/trainer/attendance",
+            "/trainer/assessments",
+            "/trainer/tasks",
+            "/trainer/notifications",
+            "/trainer/profile",
+        ],
+    },
+    "student": {
+        "email": "student@tka.test",
+        "prefix": "/student",
+        "pages": [
+            "/student",
+            "/student/courses",
+            "/student/lessons",
+            "/student/progress",
+            "/student/notifications",
+            "/student/profile",
+        ],
+    },
+    "guardian": {
+        "email": "guardian@tka.test",
+        "prefix": "/guardian",
+        "pages": [
+            "/guardian",
+            "/guardian/student",
+            "/guardian/courses",
+            "/guardian/letters",
+            "/guardian/notifications",
+        ],
+    },
+}
+
+# Inner pages of other workspaces this role must not open, beyond the roots of
+# every other workspace (added below). The roots come from the router: each
+# role family is guarded by ProtectedRoute with its own role plus admin.
+FOREIGN_INNER = {
+    "supervisor": ["/admin/finance", "/admin/users"],
+    "trainer": ["/admin/users", "/supervisor/admissions", "/guardian/student"],
+    "student": ["/admin/users", "/trainer/attendance", "/guardian/student", "/supervisor/groups"],
+    "guardian": ["/admin/finance", "/student/progress", "/trainer/assessments"],
 }
 
 INTERNAL = re.compile(
@@ -54,6 +115,12 @@ INTERNAL = re.compile(
     r"demo_hold|Supabase|PostgreSQL|RLS|RPCs?)\b"
 )
 
+LOADING = ("جارٍ جلب", "جارٍ تحميل", "Loading")
+
+# The not-authorized screen ProtectedRoute renders (src/features/auth/ProtectedRoute.tsx),
+# plus the sign-in redirect it uses when there is no session at all.
+DENIED_MARKERS = ("غير مصرح", "Access Restricted", "تسجيل الدخول", "Sign in", "Please sign in")
+
 results: list[tuple[bool, str, str]] = []
 
 
@@ -61,82 +128,181 @@ def check(ok: bool, name: str, detail: str = "") -> None:
     results.append((bool(ok), name, detail))
 
 
-def sign_in(page, email: str) -> None:
-    page.goto(f"{BASE}/ar/login", wait_until="networkidle")
+def foreign_pages(role: str) -> list[str]:
+    """Every other workspace root, plus the inner pages recorded for this role."""
+    if role == "admin":
+        return []  # the administrator is granted every workspace by the router
+    roots = [data["prefix"] for other, data in ROLES.items() if other != role]
+    return roots + FOREIGN_INNER.get(role, [])
+
+
+def source_pages() -> dict[str, list[str]]:
+    """The pages the workspace sources actually register, by role family."""
+    found: dict[str, list[str]] = {}
+    for path in (
+        os.path.join(ROOT, "src/features/workspaces/RoleWorkspace.tsx"),
+        os.path.join(ROOT, "src/features/admin/AdminWorkspace.tsx"),
+    ):
+        with open(path, encoding="utf-8") as handle:
+            for page in re.findall(r"path: '(/[a-z/-]+)'", handle.read()):
+                role = page.strip("/").split("/")[0]
+                found.setdefault(role, []).append(page)
+    return {role: sorted(set(pages)) for role, pages in found.items()}
+
+
+def plan() -> int:
+    """Print the matrix and fail when the inventory has drifted from the sources."""
+    source = source_pages()
+    problems: list[str] = []
+    for role, pages in source.items():
+        if role not in ROLES:
+            problems.append(f"workspace {role} has pages but no matrix role")
+            continue
+        missing = sorted(set(pages) - set(ROLES[role]["pages"]))
+        extra = sorted(set(ROLES[role]["pages"]) - set(pages))
+        if missing:
+            problems.append(f"{role}: not in the matrix: {', '.join(missing)}")
+        if extra:
+            problems.append(f"{role}: in the matrix but not in the source: {', '.join(extra)}")
+    for role in ROLES:
+        if role not in source:
+            problems.append(f"{role}: no pages found in the sources")
+
+    pages = sum(len(data["pages"]) for data in ROLES.values())
+    navigations = pages * len(LOCALES) * len(VIEWPORTS)
+    denials = sum(len(foreign_pages(role)) for role in ROLES) * len(LOCALES)
+    print(json.dumps({
+        "roles": {role: len(data["pages"]) for role, data in ROLES.items()},
+        "locales": list(LOCALES),
+        "viewports": [label for _, _, label in VIEWPORTS],
+        "page_navigations": navigations,
+        "denial_navigations": denials,
+        "total_navigations": navigations + denials,
+        "inventory_drift": problems,
+    }, ensure_ascii=False, indent=1))
+    return 1 if problems else 0
+
+
+def settle(page, timeout_ms: int = 4000) -> str:
+    """Wait for a page to leave its loading state; return the text it shows."""
+    waited = 0
+    text = page.inner_text("main")
+    while any(marker in text for marker in LOADING) and waited < timeout_ms:
+        page.wait_for_timeout(400)
+        waited += 400
+        text = page.inner_text("main")
+    return text
+
+
+def sign_in(page, locale: str, email: str, password: str) -> None:
+    try:
+        page.goto(f"{BASE}/{locale}/login", wait_until="load")
+    except Exception:
+        print(f"ABORT: {BASE}/{locale}/login did not answer — is the server running?")
+        sys.exit(2)
+    page.wait_for_timeout(400)
+    if page.locator("input[type=email]").count() == 0:
+        print(f"ABORT: the sign-in form is not on /{locale}/login — is the backend configured?")
+        sys.exit(2)
     page.fill("input[type=email]", email)
-    page.fill("input[type=password]", PASSWORD)
+    page.fill("input[type=password]", password)
     page.click("form button[type=submit]")
     page.wait_for_timeout(3000)
 
 
-def run() -> None:
+def run(role_filter: str | None, locale_filter: str | None) -> None:
+    from playwright.sync_api import sync_playwright
+
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        for role, (email, prefix, own_pages, foreign_pages) in ROLES.items():
-            page = browser.new_page()
-            page.set_viewport_size({"width": 1280, "height": 900})
-            errors: list[str] = []
-            page.on("pageerror", lambda e: errors.append(str(e)[:120]))
-            sign_in(page, email)
+        for role, data in ROLES.items():
+            if role_filter and role != role_filter:
+                continue
+            for locale in LOCALES:
+                if locale_filter and locale != locale_filter:
+                    continue
+                page = browser.new_page()
+                errors: list[str] = []
+                page.on("pageerror", lambda e: errors.append(str(e)[:120]))
+                sign_in(page, locale, data["email"], PASSWORD)
 
-            # Guard against a vacuous green: if sign-in silently failed (for
-            # example the remote backend is unreachable), every protected page
-            # just shows the login screen and even the denial checks pass for
-            # free. That is not a valid matrix, so abort.
-            page.goto(f"{BASE}/ar{prefix}", wait_until="networkidle")
-            page.wait_for_timeout(400)
-            if page.locator("input[type=password]").count() > 0:
-                print(f"ABORT: sign-in failed for {role} — backend unreachable? "
-                      "Workspace matrix is not meaningful without a live session.")
-                sys.exit(2)
+                # Guard against a vacuous green: if sign-in silently failed (for
+                # example the backend is unreachable), every protected page just
+                # shows the login screen and even the denial checks pass for
+                # free. That is not a valid matrix, so abort.
+                page.goto(f"{BASE}/{locale}{data['prefix']}", wait_until="load")
+                page.wait_for_timeout(600)
+                if page.locator("input[type=password]").count() > 0:
+                    print(f"ABORT: sign-in failed for {role} — backend unreachable? "
+                          "The workspace matrix is not meaningful without a live session.")
+                    sys.exit(2)
 
-            # 0. The administration console: its sections must render, and its
-            #    numbers must come from the live tables.
-            if role == "admin":
-                for path in ("/admin", "/admin/users", "/admin/students", "/admin/admissions",
-                             "/admin/courses", "/admin/groups", "/admin/finance",
-                             "/admin/certificates", "/admin/operations", "/admin/reports",
-                             "/admin/settings"):
-                    page.goto(f"{BASE}/ar{path}", wait_until="networkidle")
-                    page.wait_for_timeout(350)
-                    headings = page.locator("main h1, main h2").count()
-                    check(headings > 0, f"{role}: {path} renders a heading", f"headings={headings}")
-                    text = page.inner_text("main")
-                    check(
-                        "جارٍ" not in text or "جلب" in text,
-                        f"{role}: {path} is not stuck in the loading state",
-                    )
-                    check(
-                        "لا يمكن" not in text or "تعذر" in text,
-                        f"{role}: {path} does not show a bare failure",
-                    )
+                # Every page of the role, at every breakpoint, in this language.
+                for width, height, label in VIEWPORTS:
+                    page.set_viewport_size({"width": width, "height": height})
+                    for path in data["pages"]:
+                        page.goto(f"{BASE}/{locale}{path}", wait_until="load")
+                        page.wait_for_selector("main h1, main h2", state="attached", timeout=15000)
+                        text = settle(page)
+                        leaked = sorted(set(INTERNAL.findall(text)))
+                        overflow = page.evaluate("document.documentElement.scrollWidth > innerWidth + 1")
+                        direction = page.evaluate(
+                            "({lang: document.documentElement.lang, dir: document.documentElement.dir})"
+                        )
+                        expected_dir = "rtl" if locale == "ar" else "ltr"
+                        check(
+                            page.locator("main h1, main h2").count() > 0,
+                            f"{role} {locale}@{label}: {path} has a heading",
+                        )
+                        check(
+                            not any(marker in text for marker in LOADING),
+                            f"{role} {locale}@{label}: {path} settles",
+                            text[:60].replace("\n", " "),
+                        )
+                        check(
+                            page.locator("main .form-message.is-error").count() == 0,
+                            f"{role} {locale}@{label}: {path} shows no error panel",
+                        )
+                        check(not leaked, f"{role} {locale}@{label}: {path} leaks no internal names", str(leaked))
+                        check(not overflow, f"{role} {locale}@{label}: {path} does not overflow the {label} width")
+                        check(
+                            direction["lang"] == locale and direction["dir"] == expected_dir,
+                            f"{role} {locale}@{label}: {path} is in {locale}",
+                            str(direction),
+                        )
 
-            # 1. Every page of the role renders with a heading and no leaked terms.
-            for path in own_pages:
-                page.goto(f"{BASE}/ar{path}", wait_until="networkidle")
-                page.wait_for_timeout(350)
-                text = page.inner_text("main")
-                leaked = sorted(set(INTERNAL.findall(text)))
-                headings = page.locator("main h1, main h2").count()
-                check(headings > 0, f"{role}: {path} has a heading", f"headings={headings}")
-                check(not leaked, f"{role}: {path} leaks no internal names", str(leaked))
+                # The role cannot open another role's workspace, and the
+                # administrator can open all five.
+                page.set_viewport_size({"width": 1280, "height": 900})
+                for path in foreign_pages(role):
+                    page.goto(f"{BASE}/{locale}{path}", wait_until="load")
+                    page.wait_for_timeout(500)
+                    url = page.evaluate("location.pathname")
+                    body = page.inner_text("body")
+                    blocked = any(marker in body for marker in DENIED_MARKERS) or "login" in url
+                    check(blocked, f"{role} {locale}: denied {path}", f"landed={url}")
+                if role == "admin":
+                    for other, other_data in ROLES.items():
+                        if other == "admin":
+                            continue
+                        page.goto(f"{BASE}/{locale}{other_data['prefix']}", wait_until="load")
+                        page.wait_for_timeout(600)
+                        body = page.inner_text("main")
+                        check(
+                            not any(marker in body for marker in ("غير مصرح", "Access Restricted")),
+                            f"admin {locale}: opens the {other} workspace",
+                            body[:60].replace("\n", " "),
+                        )
 
-            # 2. The role cannot open another role's workspace.
-            for path in foreign_pages:
-                page.goto(f"{BASE}/ar{path}", wait_until="networkidle")
-                page.wait_for_timeout(350)
-                url = page.evaluate("location.pathname")
-                body = page.inner_text("body")
-                blocked = any(
-                    marker in body
-                    for marker in ("غير مصرح", "Access Restricted", "تسجيل الدخول", "Sign in")
-                ) or "restricted" in url or "login" in url
-                check(blocked, f"{role}: denied {path}", f"landed={url}")
-
-            check(not errors, f"{role}: no page errors", str(errors[:2]))
-            print(json.dumps({"role": role, "pages": len(own_pages), "denied": len(foreign_pages)},
-                             ensure_ascii=False))
-            page.close()
+                check(not errors, f"{role} {locale}: no page errors", str(errors[:2]))
+                print(json.dumps({
+                    "role": role,
+                    "locale": locale,
+                    "pages": len(data["pages"]),
+                    "viewports": len(VIEWPORTS),
+                    "denied": len(foreign_pages(role)),
+                }, ensure_ascii=False))
+                page.close()
         browser.close()
 
     passed = sum(1 for ok, _, _ in results if ok)
@@ -149,4 +315,23 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description="Protected-workspace e2e matrix")
+    parser.add_argument("--plan", action="store_true", help="print the matrix and check the inventory only")
+    parser.add_argument("--role", help="run one role only")
+    parser.add_argument("--locale", help="run one language only")
+    args = parser.parse_args()
+
+    if args.plan:
+        sys.exit(plan())
+
+    BASE = os.environ.get("BASE_URL", "http://127.0.0.1:5173").rstrip("/")
+
+    # Security review 2026-12-14, finding A4: the shared synthetic test password
+    # is not stored in the repository. Check for it before loading the browser stack.
+    PASSWORD = os.environ.get("TKA_TEST_PASSWORD", "")
+    if not PASSWORD:
+        print("TKA_TEST_PASSWORD must be set for the synthetic test accounts; it is not stored in the repository.",
+              file=sys.stderr)
+        sys.exit(2)
+
+    run(args.role, args.locale)

@@ -40,13 +40,23 @@ export interface RouteShape {
    * head already in it (owner decision 2026-12-21, ق١٤). A prerendered address
    * is served from that file instead of the shell, so a crawler reads the title
    * and the social tags without running the application.
+   *
+   * The locale-free root is the one prerendered shape whose own address is not a
+   * page: it forwards to a locale root inside the application, so it keeps the
+   * shell while its two locale roots are written.
    */
   prerendered?: boolean;
 }
 
 export const SERVED_ROUTE_SHAPES: RouteShape[] = [
-  // The locale-free root: the application forwards it to /en or /ar.
-  { path: '/', localized: false },
+  // The locale-free root, and the two locale homes under it. The root is not a
+  // page of its own: the application forwards it to /en or /ar, so it keeps the
+  // shell and that forwarding still runs. The two locale homes are pages, so
+  // each is written its own file (owner request 2026-12-21, item 4). Until then
+  // both homes were served the shell, which carries the English title and
+  // og:locale en_US, so an Arabic home preview read English and neither home
+  // carried an address of its own.
+  { path: '/', localized: false, prerendered: true },
   // Public pages.
   { path: '/about', localized: true, prerendered: true },
   { path: '/programs', localized: true, prerendered: true },
@@ -107,11 +117,14 @@ export function expectedRewrites(): { source: string; destination: string }[] {
   for (const shape of SERVED_ROUTE_SHAPES) {
     if (shape.path === '/') {
       // The locale-free root, then each language root: the application forwards
-      // the first to one of the others.
+      // the first to one of the others. The root keeps the shell, because that
+      // forwarding is the application's own; the two language roots are pages
+      // and are served from their own files once the build writes them.
       rewrites.push({ source: '/', destination: '/index.html' });
       for (const locale of LOCALE_PREFIXES) {
-        rewrites.push({ source: `/${locale}`, destination: '/index.html' });
-        rewrites.push({ source: `/${locale}/`, destination: '/index.html' });
+        const destination = shape.prerendered ? `/${locale}/index.html` : '/index.html';
+        rewrites.push({ source: `/${locale}`, destination });
+        rewrites.push({ source: `/${locale}/`, destination });
       }
       continue;
     }
@@ -187,7 +200,11 @@ export function prerenderedPages(): { locale: (typeof LOCALE_PREFIXES)[number]; 
   for (const shape of SERVED_ROUTE_SHAPES) {
     if (!shape.prerendered || shape.redirect) continue;
     for (const locale of LOCALE_PREFIXES) {
-      pages.push({ locale, path: shape.path, file: `/${locale}${shape.path}/index.html` });
+      // A page under a language prefix is written to /<locale><path>/index.html.
+      // The locale root has no path segment of its own: /<locale>/index.html,
+      // with no empty one in the middle.
+      const file = `/${locale}${shape.path === '/' ? '' : shape.path}/index.html`;
+      pages.push({ locale, path: shape.path, file });
     }
   }
   return pages;
