@@ -28,7 +28,7 @@ const PAGE_TITLES: Record<string, Copy> = {
   '/tech-makers': { ar: 'تك ميكرز | TKA Egypt', en: 'Tech Makers | TKA Egypt' },
   '/techno-math': { ar: 'تكنو ماث | TKA Egypt', en: 'Techno Math | TKA Egypt' },
   '/tech-english': { ar: 'تك إنجلش | TKA Egypt', en: 'Tech English | TKA Egypt' },
-  '/admissions': { ar: 'القبول والتسجيل | TKA Egypt', en: 'Admissions | TKA Egypt' },
+  '/admissions': { ar: 'التسجيل | TKA Egypt', en: 'Registration | TKA Egypt' },
   '/contact-request': { ar: 'اطلب مكالمة | TKA Egypt', en: 'Request a call | TKA Egypt' },
   '/gallery': { ar: 'لقطات من أنشطتنا | TKA Egypt', en: 'Moments from our activities | TKA Egypt' },
   '/privacy': { ar: 'سياسة الخصوصية | TKA Egypt', en: 'Privacy Policy | TKA Egypt' },

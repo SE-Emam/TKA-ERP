@@ -169,9 +169,18 @@ export function expectedRewrites(): { source: string; destination: string }[] {
  * The locale-free root's redirect table (2026-12-22).
  *
  * An English Accept-Language goes to /en, everything else to /ar - the same
- * fallback detectLocale() uses on the client. The English condition is ANCHORED:
- * an unanchored "en" matches anywhere in the header value, so a visitor sending
- * "ar,en;q=0.5" - Arabic first, English as a fallback - would be sent to /en.
+ * fallback detectLocale() uses on the client.
+ *
+ * The English condition has to match the WHOLE header value, not a prefix of it.
+ * The host applies a `has` value as `^(?:<value>)$` - Vercel's own matcher builds
+ * exactly that expression (vercel/next.js, packages/next-routing/src/
+ * matchers.ts) - and the deployed site confirmed it on 2026-12-22: the first
+ * version of this table used "^[eE][nN]" and a real "en-US,en;q=0.9" reached
+ * /ar, because a pattern that covers only the start of the value leaves the rest
+ * of it unmatched. The condition below therefore runs from the first tag to the
+ * end of the value, so the FIRST tag decides: "en", "en-US,en;q=0.9" and "en-GB"
+ * are English, while "ar,en;q=0.5" - Arabic first, English as a fallback - stays
+ * Arabic.
  *
  * The host cannot see the stored locale (localStorage tka.locale), so a visitor
  * who saved English but sends an Arabic Accept-Language lands on /ar. That
@@ -187,7 +196,7 @@ export function expectedRootRedirects(): {
   return [
     {
       source: '/',
-      has: [{ type: 'header', key: 'accept-language', value: '^[eE][nN]' }],
+      has: [{ type: 'header', key: 'accept-language', value: '^[eE][nN]([-,;].*)?$' }],
       destination: '/en',
       permanent: true,
     },

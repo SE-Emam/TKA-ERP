@@ -19,7 +19,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:4173").rstrip("/")
 
-TITLES = {"ar": "القبول والتسجيل | TKA Egypt", "en": "Admissions | TKA Egypt"}
+TITLES = {"ar": "التسجيل | TKA Egypt", "en": "Registration | TKA Egypt"}
 CLOSED_TITLES = {
     "ar": ("التسجيل أونلاين مغلق حاليًا.", "تعذّر التحقق من حالة التسجيل أونلاين حاليًا."),
     "en": ("Online registration is closed right now.", "We cannot confirm the online registration state right now."),

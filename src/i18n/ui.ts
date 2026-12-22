@@ -6,7 +6,10 @@ export const ui: Record<string, LocalePair> = {
   about: { ar: 'من نحن', en: 'About us' },
   programs: { ar: 'البرامج', en: 'Programs' },
   allPrograms: { ar: 'كل البرامج', en: 'All programs' },
-  admissions: { ar: 'القبول', en: 'Admissions' },
+  // The header entry for /admissions. The owner renamed the header label on
+  // 2026-12-22 («القبول» -> «التسجيل», Admissions -> Registration); the address,
+  // the page and its own title are unchanged, so only this entry moved.
+  admissions: { ar: 'التسجيل', en: 'Registration' },
   certificate: { ar: 'الشهادة', en: 'Certificate' },
   login: { ar: 'تسجيل الدخول', en: 'Login' },
   explore: { ar: 'استكشف', en: 'EXPLORE' },

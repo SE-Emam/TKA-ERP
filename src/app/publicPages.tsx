@@ -1905,7 +1905,7 @@ export function AdmissionsPage({ preview = false }: { preview?: boolean } = {}) 
   const [contactRequestOpen, setContactRequestOpen] = useState(false);
 
   useEffect(() => {
-    document.title = locale === 'ar' ? 'القبول والتسجيل | TKA Egypt' : 'Admissions | TKA Egypt';
+    document.title = locale === 'ar' ? 'التسجيل | TKA Egypt' : 'Registration | TKA Egypt';
   }, [locale]);
 
   useEffect(() => {
@@ -2309,7 +2309,7 @@ export function AdmissionsPage({ preview = false }: { preview?: boolean } = {}) 
 
       <section className="page-banner">
         <div className="wrap">
-          <h1>{locale === 'ar' ? 'القبول والتسجيل' : 'Admissions'}</h1>
+          <h1>{locale === 'ar' ? 'التسجيل' : 'Registration'}</h1>
           <p>
             {locale === 'ar'
               ? 'راجع معلومات التسجيل واعرف حالة التسجيل الحالية.'
