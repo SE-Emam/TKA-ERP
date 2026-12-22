@@ -55,6 +55,7 @@ test('real rows render when the tab is given them', () => {
           groupCode: 'TE-1',
           date: '2026-12-21T16:00:00Z',
           status: 'absent',
+          lessonStatus: 'ended',
           hasExcuseOnFile: false,
           approvedAt: '2026-12-21T18:00:00Z',
         },
@@ -65,6 +66,7 @@ test('real rows render when the tab is given them', () => {
           groupCode: 'TE-1',
           date: null,
           status: 'present',
+          lessonStatus: 'ended',
           hasExcuseOnFile: true,
           approvedAt: null,
         },
@@ -117,6 +119,83 @@ test('an unactivated service is its own state, not an error and not an empty rec
   );
   assert.match(en, /not switched on/);
   assert.ok(!/No sessions are recorded/.test(en));
+});
+
+test('the guardian sees their own request: status, date and text, and no internal note', () => {
+  const html = renderToStaticMarkup(
+    <GuardianAttendanceTab
+      phase="ready"
+      rows={[
+        {
+          id: 'att-1',
+          sessionNumber: 3,
+          courseTitle: 'Tech English',
+          groupCode: 'TE-1',
+          date: '2026-12-14T16:00:00Z',
+          status: 'absent',
+          lessonStatus: 'ended',
+          hasExcuseOnFile: false,
+          approvedAt: null,
+        },
+      ]}
+      message={null}
+      excuseLabels={{ 'att-1': 'قيد المراجعة' }}
+      excuses={[
+        {
+          id: 'exc-1',
+          attendanceId: 'att-1',
+          status: 'submitted',
+          statusLabel: 'قيد المراجعة',
+          reason: 'ظرف عائلي طارئ، تم إبلاغ المدرب',
+          submittedAt: '2026-12-21T18:00:00Z',
+          reviewedAt: null,
+        },
+      ]}
+      locale="ar"
+      onRetry={noop}
+      onSubmitExcuse={noop}
+    />,
+  );
+  assert.match(html, /طلبات الأعذار اللي قدمتها/);
+  assert.match(html, /الجلسة 3/);
+  assert.match(html, /قيد المراجعة/);
+  assert.match(html, /ظرف عائلي طارئ، تم إبلاغ المدرب/);
+  assert.match(html, /ملاحظات المراجعة الداخلية مش بتظهر هنا/);
+});
+
+test('no stored request means no request block at all', () => {
+  const html = renderToStaticMarkup(
+    <GuardianAttendanceTab phase="empty" rows={[]} message={null} excuses={[]} locale="ar" onRetry={noop} onSubmitExcuse={noop} />,
+  );
+  assert.ok(!/طلبات الأعذار اللي قدمتها/.test(html));
+});
+
+test('a cancelled session keeps its place and says it was cancelled', () => {
+  const html = renderToStaticMarkup(
+    <GuardianAttendanceTab
+      phase="ready"
+      rows={[
+        {
+          id: 'att-9',
+          sessionNumber: 4,
+          courseTitle: 'Tech English',
+          groupCode: 'TE-1',
+          date: '2026-12-28T16:00:00Z',
+          status: 'absent',
+          lessonStatus: 'cancelled',
+          hasExcuseOnFile: false,
+          approvedAt: null,
+        },
+      ]}
+      message={null}
+      locale="ar"
+      onRetry={noop}
+      onSubmitExcuse={noop}
+    />,
+  );
+  assert.match(html, /الجلسة 4/);
+  assert.match(html, /ملغاة/);
+  assert.ok(!/>غائب</.test(html), 'a cancelled session is not reported as an absence');
 });
 
 console.log(results.join('\n'));

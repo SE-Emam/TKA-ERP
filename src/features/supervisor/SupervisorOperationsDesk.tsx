@@ -18,6 +18,7 @@ import {
 } from '../student/icons';
 import { translateGroupStatus, translateLessonStatus } from '../../i18n/status';
 import { useSupervisorGrants } from './useSupervisorGrants';
+import { SupervisorExcuseQueue } from './SupervisorExcuseQueue';
 import { grantAllowsEnrollmentManage, isGroupOnlyManageScope } from './enrollmentScope';
 import './supervisor-operations.css';
 
@@ -78,7 +79,7 @@ interface SupervisorEnrollment {
   membership_id: string | null;
 }
 
-export type DeskTab = 'admissions' | 'students' | 'groups' | 'finance' | 'attendance' | 'grants';
+export type DeskTab = 'admissions' | 'students' | 'groups' | 'finance' | 'attendance' | 'excuses' | 'grants';
 
 export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab } = {}) {
   const { user } = useAuth();
@@ -250,6 +251,13 @@ export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab 
         id: 'attendance',
         label: locale === 'ar' ? 'تدقيق الحضور' : 'Attendance Audit',
         icon: IconCheckCircle,
+      });
+    }
+    if (isAdmin || canApproveAttendance) {
+      items.push({
+        id: 'excuses',
+        label: locale === 'ar' ? 'أعذار الغياب' : 'Absence Excuses',
+        icon: IconFileText,
       });
     }
     items.push({
@@ -1271,6 +1279,10 @@ export function SupervisorOperationsDesk({ initialTab }: { initialTab?: DeskTab 
               )}
 
               {/* Tab 4: Attendance Audit (admin, assigned trainer, or attendance.approve) */}
+              {activeTab === 'excuses' && (isAdmin || canApproveAttendance) && (
+                <SupervisorExcuseQueue locale={locale} />
+              )}
+
               {activeTab === 'attendance' && (isAdmin || canApproveAttendance) && (
                 <div>
                   <div className="supervisor-tab-header">

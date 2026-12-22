@@ -5,6 +5,7 @@ import { useLocale } from '../../i18n/locale';
 import { StatusPanel } from '../../components/shared/StatusPanel';
 import { useModalTrap } from '../../hooks/useModalTrap';
 import { GuardianStudentList, type LinkedStudent } from './GuardianStudentList';
+import { GuardianAdditionalLinkRequest } from './GuardianAdditionalLinkRequest';
 import { resolveGuardianPhase, shouldRetryEmptyRead } from './guardianLoadState';
 import {
   IconAcademicBadge,
@@ -134,17 +135,15 @@ export function GuardianWorkspaceView() {
         if (readErr) throw readErr;
       }
 
-      let nameMap = new Map<string, string>();
-      const studentIds = links.map((l) => l.student_id);
-      if (studentIds.length > 0) {
-        // Names are cosmetic: a restricted or failed profile read falls back to
-        // the student code rather than failing the page.
-        const { data: profs } = await supabase
-          .from('profiles')
-          .select('id, display_name')
-          .in('id', studentIds);
-        for (const p of profs ?? []) {
-          nameMap.set(p.id, p.display_name);
+      const nameMap = new Map<string, string>();
+      if (links.length > 0) {
+        // Decision 9 (tightened 2026-12-22): a guardian does not read profile
+        // rows any more. The function returns the display name of the linked
+        // students and nothing else. Names are cosmetic, so a failed call falls
+        // back to the student code rather than failing the page.
+        const { data: names } = await supabase.rpc('guardian_linked_student_names');
+        for (const row of (names ?? []) as Array<{ student_id: string; display_name: string }>) {
+          nameMap.set(row.student_id, row.display_name);
         }
       }
 
@@ -347,6 +346,9 @@ export function GuardianWorkspaceView() {
         }}
       />
 
+      {/* Decision 10: ask the academy to link another student to this account. */}
+      <GuardianAdditionalLinkRequest locale={locale} />
+
       {detailsError && (
         <div style={{ marginTop: 20 }}>
           <StatusPanel kind="error" message={detailsError} />
@@ -540,6 +542,7 @@ export function GuardianWorkspaceView() {
                   rows={attendanceRows}
                   message={attendanceMessage}
                   excuseLabels={excuseLabels}
+                  excuses={excuses}
                   locale={locale}
                   onRetry={() => setAttendanceReloadToken((token) => token + 1)}
                   onSubmitExcuse={() => {

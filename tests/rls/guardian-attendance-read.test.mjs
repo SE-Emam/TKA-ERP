@@ -290,10 +290,18 @@ const directLessons = await asUser(db, IDS.guardianActive, () =>
   db.query('select count(*)::int as n from public.lessons'),
 );
 check('the guardian still reads zero rows from lessons', Number(directLessons.rows[0].n), 0);
+// Decision 9 (2026-12-22) opened exactly one profile row to a guardian: the
+// actively linked student's. Before it, this read was 1 (own row only).
 const directProfiles = await asUser(db, IDS.guardianActive, () =>
   db.query('select count(*)::int as n from public.profiles'),
 );
-check('the guardian still reads only their own profile', Number(directProfiles.rows[0].n), 1);
+// Wave 5 (20261254000000) dropped the row policy that opened a student's
+// profile to a guardian: the name now comes from guardian_linked_student_names().
+check('the guardian reads only their own profile row', Number(directProfiles.rows[0].n), 1);
+const nameRpc = await asUser(db, IDS.guardianActive, () =>
+  db.query('select * from public.guardian_linked_student_names()'),
+);
+check('the name function answers with the linked student', nameRpc.rows.length, 1);
 
 // 7. Execute grants: authenticated only.
 const grants = await db.query(`
