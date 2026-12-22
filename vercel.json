@@ -68,7 +68,7 @@
         {
           "type": "header",
           "key": "accept-language",
-          "value": "^[eE][nN]"
+          "value": "^[eE][nN]([-,;].*)?$"
         }
       ],
       "destination": "/en",
