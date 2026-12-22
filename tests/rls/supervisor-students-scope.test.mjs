@@ -1,26 +1,20 @@
-// Local RLS test: a supervisor's students view must stay inside the grant.
+// Local RLS test: a supervisor's students view stays inside the grant.
 //
-// Defect: a group-scoped `students.view` grant returns no student at all. The
-// students tab reads `list_supervisor_enrollments()` (security definer) and,
-// for direct reads, the `enrollments` policy; both accept only all/course
-// scope, so a group-scoped grant matches nothing and the page shows a
-// restricted notice next to an empty state.
+// Approved behaviour (Emam, decision 2026-12-21, shipped in 20261244000000): a
+// supervisor granted students.view on a GROUP sees the students of that group -
+// the enrollments read and list_supervisor_enrollments() both answer, they do
+// not refuse and they do not return an empty page next to a restricted notice.
 //
-// This scaffold runs the repository's real migrations, in order, against an
+// This test used to encode the opposite expectation, as a scaffold for a defect
+// report: it asserted that a group-scoped students.view grant opened nothing and
+// was refused. That is stale, not the code, so the expectations below now match
+// the decision. The invariants that were already right are kept unchanged: the
+// grant never reaches a student outside its scope, in the same course or in
+// another one, and no grant may be created that silently matches nothing.
+//
+// This file runs the repository's real migrations, in order, against an
 // in-process PostgreSQL (PGlite), seeds synthetic fixtures only, and queries as
 // the `authenticated` role so row level security applies.
-//
-// The invariants below hold whichever policy the owner picks (group column on
-// enrollments, course-scoped grant, or join through membership): with a
-// group-scoped students.view grant, the supervisor never sees a student outside
-// their group, in the same course or in another one.
-//
-// The positive expectation (the supervisor sees their own group's student) is
-// policy-dependent and is selected with TKA_SUPERVISOR_STUDENTS_OPTION:
-//   base (default) -> the defect: the supervisor sees nothing, RPC refused
-//   1              -> enrollments.group_id carries the group
-//   2              -> a group-scoped row is refused, one clear message
-//   3              -> resolved through group_memberships
 //
 // Run with: node tests/rls/supervisor-students-scope.test.mjs
 // No network, no hosted project, no live data.
@@ -32,11 +26,6 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const MIGRATIONS = join(ROOT, 'supabase/migrations');
-const OPTION = process.env.TKA_SUPERVISOR_STUDENTS_OPTION ?? 'base';
-if (!['base', '1', '2', '3'].includes(OPTION)) {
-  console.error(`Unknown TKA_SUPERVISOR_STUDENTS_OPTION: ${OPTION} (use base, 1, 2 or 3)`);
-  process.exit(2);
-}
 
 // Supabase provides the auth schema, the roles and auth.uid(); a bare
 // PostgreSQL does not. This stub is the only piece the test adds.
@@ -223,7 +212,7 @@ try {
   console.error(`FAIL seeding the synthetic fixture: ${error.message}`);
   process.exit(1);
 }
-console.log(`seeded the synthetic fixture (policy option: ${OPTION})\n`);
+console.log('seeded the synthetic fixture\n');
 
 const allEnrollments = [
   IDS.enrollmentInGroup,
@@ -279,47 +268,47 @@ check('an ungranted supervisor reads no enrollment',
 // --- Grant allowlist: no grant may be created that silently matches nothing.
 const missingGroup = await grantAsAdmin(db, IDS.supervisorGranted, 'students.view', 'group',
   '99999999-9999-4999-8999-0000000000ff');
-if (OPTION === 'base' || OPTION === '2') {
-  check('group scope is refused for students.view', missingGroup.ok, false);
-  check('the refusal names the scope, not a missing group',
-    String(missingGroup.message).includes('invalid_scope_for_key'), true);
-} else {
-  const created = await grantAsAdmin(db, IDS.supervisorGranted, 'students.view', 'group', IDS.groupScoped);
-  check('admin can grant students.view on a real group', created.ok, true);
-  check('the granted supervisor now reads exactly their group\'s student',
-    await idsAs(db, IDS.supervisorGranted, 'select id from public.enrollments'), [IDS.enrollmentInGroup]);
-  check('the granted supervisor\'s RPC returns exactly their group\'s student',
-    (await rpcAs(db, IDS.supervisorGranted)).ids, [IDS.enrollmentInGroup]);
-  check('a group-scoped grant on a group that does not exist is refused',
-    String(missingGroup.message).includes('scope_not_found'), true);
-  // Owner decision 2026-12-21: the manage key stays creatable at group scope.
-  // The desk narrows the controls; the grant itself is allowed.
-  check('admin can still grant enrollments.manage on a real group',
-    (await grantAsAdmin(db, IDS.supervisorGranted, 'enrollments.manage', 'group', IDS.groupScoped)).ok, true);
-  check('an unenforceable scope for enrollments.manage is still refused',
-    String((await grantAsAdmin(db, IDS.supervisorGranted, 'enrollments.manage', 'trainer', IDS.admin)).message)
-      .includes('invalid_scope_for_key'), true);
-}
+const created = await grantAsAdmin(db, IDS.supervisorGranted, 'students.view', 'group', IDS.groupScoped);
+check('admin can grant students.view on a real group', created.ok, true);
+check('the granted supervisor now reads exactly their group\'s student',
+  await idsAs(db, IDS.supervisorGranted, 'select id from public.enrollments'), [IDS.enrollmentInGroup]);
+check('the granted supervisor\'s RPC returns exactly their group\'s student',
+  (await rpcAs(db, IDS.supervisorGranted)).ids, [IDS.enrollmentInGroup]);
+check('a group-scoped grant on a group that does not exist is refused',
+  String(missingGroup.message).includes('scope_not_found'), true);
+// Owner decision 2026-12-21: the manage key stays creatable at group scope.
+// The desk narrows the controls; the grant itself is allowed.
+check('admin can still grant enrollments.manage on a real group',
+  (await grantAsAdmin(db, IDS.supervisorGranted, 'enrollments.manage', 'group', IDS.groupScoped)).ok, true);
+check('an unenforceable scope for enrollments.manage is still refused',
+  String((await grantAsAdmin(db, IDS.supervisorGranted, 'enrollments.manage', 'trainer', IDS.admin)).message)
+    .includes('invalid_scope_for_key'), true);
 
-// --- Policy-dependent expectation. -----------------------------------------
+// --- The approved expectation: the delegated group's students --------------
 const rpc = await rpcAs(db, IDS.supervisor);
 const direct = await idsAs(db, IDS.supervisor, 'select id from public.enrollments');
 console.log(`observed: supervisor RPC ${rpc.ok ? `ok (${rpc.ids.length} rows)` : `refused: ${rpc.message}`}`);
 console.log(`observed: supervisor direct read ${direct.length} rows\n`);
 
-if (OPTION === 'base' || OPTION === '2') {
-  // Defect / refusal: a group-scoped students.view row opens nothing.
-  check('supervisor sees no enrollment (group-scoped row is not honoured)',
-    direct, []);
-  check('supervisor RPC is refused with one clear message', rpc.ok, false);
-} else {
-  // Options 1 and 3: the supervisor sees exactly their own group's student.
-  check('supervisor sees exactly the student in their group',
-    direct, [IDS.enrollmentInGroup]);
-  check('supervisor RPC returns exactly the student in their group',
-    rpc.ids, [IDS.enrollmentInGroup]);
-  check('supervisor RPC does not error', rpc.ok, true);
-}
+check('the supervisor sees exactly the student in their group', direct, [IDS.enrollmentInGroup]);
+check('the supervisor RPC answers instead of refusing', rpc.ok, true);
+check('and returns exactly the student in their group', rpc.ids, [IDS.enrollmentInGroup]);
+check('the supervisor RPC names no other group\'s student',
+  rpc.ids.includes(IDS.enrollmentOtherGroup) || rpc.ids.includes(IDS.enrollmentUnplaced), false);
+
+// The refusal that remains: a group outside the grant. The scope check says no
+// for another group, and the refusal a supervisor with no students grant meets
+// names the permission that is missing.
+const outsideScope = await asUser(db, IDS.supervisor, () =>
+  db.query(`select public.has_enrollment_group_grant('${IDS.enrollmentOtherGroup}', 'students.view') as ok`));
+check('an enrollment in another group of the same course is refused', outsideScope.rows[0].ok, false);
+const insideScope = await asUser(db, IDS.supervisor, () =>
+  db.query(`select public.has_enrollment_group_grant('${IDS.enrollmentInGroup}', 'students.view') as ok`));
+check('the delegated group itself is allowed', insideScope.rows[0].ok, true);
+const refusedRpc = await rpcAs(db, IDS.supervisorGroupsOnly);
+check('a supervisor with only groups.view is refused by the RPC', refusedRpc.ok, false);
+check('and the refusal names the missing permission',
+  String(refusedRpc.message).includes('students.view'), true);
 
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length}/${results.length} cases PASSED`);
