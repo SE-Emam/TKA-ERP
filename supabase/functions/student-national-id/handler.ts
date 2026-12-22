@@ -89,8 +89,13 @@ const BIRTH_DATE_PROBLEMS: Record<BirthDateProblem, Record<Locale, string>> = {
   },
 };
 
-/** What a family reads when the number's date of birth is outside the band. */
-const OUT_OF_BAND: Record<Locale, string> = {
+/**
+ * What a family reads when the number's date of birth is outside the band, and
+ * the band cannot be put into words. It is the sentence this message was before
+ * the age was named in it (owner decision 2026-12-22), kept so a family is never
+ * shown an empty range.
+ */
+const OUT_OF_BAND_WITHOUT_AGES: Record<Locale, string> = {
   ar: 'تاريخ الميلاد اللي في الرقم القومي مش جوه الفئة العمرية للبرنامج المسجل فيه الطالب. كلّمنا على واتساب الأكاديمية وإحنا نساعدك.',
   en: 'The date of birth in the national ID is outside the age range of the programme this student is registered in. Message the academy on WhatsApp and we will help.',
 };
@@ -105,6 +110,65 @@ const REVIEW_AFTER_SAVE: Record<Locale, string> = {
 export interface AgeBand {
   minAge: number | null;
   maxAge: number | null;
+}
+
+/**
+ * The bands as a family reads them: one per distinct band, in a stable order.
+ * Two courses that accept the same ages are one range to a reader, so the
+ * duplicate is dropped, and a band open on both sides says nothing and is left
+ * out (a student inside it never reaches this message).
+ */
+function distinctBands(bands: AgeBand[]): AgeBand[] {
+  const seen = new Set<string>();
+  const kept: AgeBand[] = [];
+  for (const band of bands) {
+    if (band.minAge === null && band.maxAge === null) continue;
+    const key = `${band.minAge ?? ''}..${band.maxAge ?? ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    kept.push(band);
+  }
+  return kept.sort(
+    (a, b) =>
+      (a.minAge ?? -1) - (b.minAge ?? -1) ||
+      (a.maxAge ?? Number.MAX_SAFE_INTEGER) - (b.maxAge ?? Number.MAX_SAFE_INTEGER),
+  );
+}
+
+/** One band in words: "من 8 لـ16 سنة", "من 16 سنة أو أكبر", "لحد 12 سنة". */
+function bandInWords(band: AgeBand, locale: Locale): string {
+  const { minAge, maxAge } = band;
+  if (minAge !== null && maxAge !== null) {
+    return locale === 'ar' ? `من ${minAge} لـ${maxAge} سنة` : `ages ${minAge} to ${maxAge}`;
+  }
+  if (minAge !== null) return locale === 'ar' ? `من ${minAge} سنة أو أكبر` : `ages ${minAge} and over`;
+  if (maxAge !== null) return locale === 'ar' ? `لحد ${maxAge} سنة` : `ages ${maxAge} and under`;
+  return '';
+}
+
+/**
+ * The refusal, with the age the student's programme actually accepts named in
+ * it, so a family can check the number themselves before trying again instead
+ * of being sent to WhatsApp to guess (owner decision 2026-12-22).
+ *
+ * Only the band is named. The date of birth the number carries, the age computed
+ * from it, and the number itself never appear here — they are the family's, and
+ * the band is all they need to see that the number is not the student's.
+ */
+function outOfBandMessage(bands: AgeBand[], locale: Locale): string {
+  const phrases = distinctBands(bands)
+    .map((band) => bandInWords(band, locale))
+    .filter((phrase) => phrase.length > 0);
+  if (phrases.length === 0) return OUT_OF_BAND_WITHOUT_AGES[locale];
+  const ages = phrases.join(locale === 'ar' ? ' أو ' : ' or ');
+  if (locale === 'ar') {
+    return phrases.length > 1
+      ? `تاريخ الميلاد اللي في الرقم القومي مش جوه الفئة العمرية للبرامج المسجل فيها الطالب، والبرامج بتقبل ${ages}. كلّمنا على واتساب الأكاديمية وإحنا نساعدك.`
+      : `تاريخ الميلاد اللي في الرقم القومي مش جوه الفئة العمرية للبرنامج المسجل فيه الطالب، والبرنامج بيقبل ${ages}. كلّمنا على واتساب الأكاديمية وإحنا نساعدك.`;
+  }
+  return phrases.length > 1
+    ? `The date of birth in the national ID is outside the age range of the programmes this student is registered in, which accept ${ages}. Message the academy on WhatsApp and we will help.`
+    : `The date of birth in the national ID is outside the age range of the programme this student is registered in, which accepts ${ages}. Message the academy on WhatsApp and we will help.`;
 }
 
 function json(body: unknown, status: number): Response {
@@ -220,7 +284,7 @@ export function createStudentNationalIdHandler(deps: WriteDeps) {
         );
         if (!fits) {
           deps.log('birth_date:out_of_band');
-          return json({ error: 'age_out_of_band', message: OUT_OF_BAND[locale] }, 422);
+          return json({ error: 'age_out_of_band', message: outOfBandMessage(bands, locale) }, 422);
         }
       }
     }
