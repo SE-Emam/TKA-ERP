@@ -136,6 +136,41 @@ if vercel_file.is_file():
         for lang in ("en", "ar"):
             wanted = f"/{lang}{'' if route == '/' else route}"
             require(wanted in sources, f"vercel.json does not serve {wanted}")
+    # 2026-12-22: the root has a head of its own. A link to "/" used to answer
+    # the shell, so every preview of the root showed the application title; it
+    # is now a permanent redirect to /en or /ar by Accept-Language, and no
+    # rewrite may send "/" back to the shell.
+    require(
+        "/" not in {rule.get("source") for rule in rewrites},
+        "vercel.json still rewrites / to the shell: the root would answer 200 without a head of its own",
+    )
+    root_redirects = [rule for rule in vercel.get("redirects", []) if rule.get("source") == "/"]
+    require(root_redirects, "vercel.json has no redirect for /")
+    require(
+        all(rule.get("permanent") is True for rule in root_redirects),
+        "the / redirect is not permanent: it must answer 308, not 307",
+    )
+    require(
+        {rule.get("destination") for rule in root_redirects} == {"/en", "/ar"},
+        "the / redirect does not send to both /en and /ar",
+    )
+    english_root = [rule for rule in root_redirects if rule.get("destination") == "/en"]
+    require(english_root, "the / redirect has no English branch")
+    english_has = english_root[0].get("has") or []
+    require(
+        any(
+            condition.get("type") == "header"
+            and condition.get("key") == "accept-language"
+            and str(condition.get("value", "")).startswith("^")
+            for condition in english_has
+        ),
+        "the English branch of the / redirect is not anchored on Accept-Language: an unanchored match sends ar,en;q=0.5 to /en",
+    )
+    require(
+        all(rule.get("source") not in ("/en", "/ar") for rule in vercel.get("redirects", [])),
+        "a redirect on /en or /ar would loop with the / redirect",
+    )
+
     not_found = DIST / "404.html"
     require(not_found.is_file(), "missing dist/404.html: an unknown path would get the host's default 404 page")
     if not_found.is_file() and (DIST / "index.html").is_file():

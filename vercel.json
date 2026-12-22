@@ -63,6 +63,23 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept-language",
+          "value": "^[eE][nN]"
+        }
+      ],
+      "destination": "/en",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "destination": "/ar",
+      "permanent": true
+    },
+    {
       "source": "/en/placement-test/certificate",
       "destination": "/en/placement-test",
       "permanent": false
@@ -214,10 +231,6 @@
     }
   ],
   "rewrites": [
-    {
-      "source": "/",
-      "destination": "/index.html"
-    },
     {
       "source": "/en",
       "destination": "/en/index.html"

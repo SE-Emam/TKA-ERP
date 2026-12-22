@@ -39,7 +39,16 @@ const SERVE_PORT = serveIndex >= 0 ? Number(args[serveIndex + 1]) : 0;
 
 /** Addresses that must answer 200, and addresses that must answer 404. */
 const CASES = [
-  { path: '/', expect: 200 },
+  // 2026-12-22: the root is a host redirect, not the shell. These cases drive
+  // the Accept-Language condition in vercel.json through this model of the
+  // host's order. The model runs locally, so it proves the table and the
+  // anchoring, not the live host: Vercel's header matching is not executed here.
+  { path: '/', headers: { 'accept-language': 'en-US,en;q=0.9' }, expect: 308, location: '/en' },
+  { path: '/', headers: { 'accept-language': 'en' }, expect: 308, location: '/en' },
+  { path: '/', headers: { 'accept-language': 'ar,en;q=0.5' }, expect: 308, location: '/ar' },
+  { path: '/', headers: { 'accept-language': 'ar-EG,ar;q=0.9' }, expect: 308, location: '/ar' },
+  { path: '/', headers: { 'accept-language': 'fr-FR,fr;q=0.9,en;q=0.8' }, expect: 308, location: '/ar' },
+  { path: '/', expect: 308, location: '/ar' },
   { path: '/en', expect: 200 },
   { path: '/ar', expect: 200 },
   { path: '/en/about', expect: 200 },
@@ -139,10 +148,26 @@ const rewrites = (config.rewrites ?? []).map((rule) => ({
 // Vercel evaluates redirects before the filesystem and before the rewrites, so
 // they are matched first here too. That order is what lets the bare certificate
 // address redirect while the coded address under it still renders.
+// A `has` condition is part of the rule: Vercel applies the rule only when the
+// condition matches the request. The only kind used here is a header regex, so
+// that is the only kind modelled, and an unknown kind fails loudly rather than
+// being ignored.
+function conditionMatches(condition) {
+  if (condition.type !== 'header') {
+    throw new Error(`check-route-status: unsupported has.type ${JSON.stringify(condition.type)}`);
+  }
+  return (headers) => {
+    const value = headers[String(condition.key).toLowerCase()];
+    if (value === undefined) return false;
+    return new RegExp(condition.value).test(String(value));
+  };
+}
+
 const redirects = (config.redirects ?? []).map((rule) => ({
   regex: sourceToRegex(rule.source),
   destination: rule.destination,
   status: rule.statusCode ?? (rule.permanent === false ? 307 : 308),
+  has: (rule.has ?? []).map(conditionMatches),
 }));
 
 const MIME = {
@@ -174,7 +199,9 @@ async function fileFor(pathname) {
 
 const server = createServer(async (request, response) => {
   const pathname = decodeURIComponent((request.url ?? '/').split('?')[0]);
-  const redirect = redirects.find((rule) => rule.regex.test(pathname));
+  const redirect = redirects.find(
+    (rule) => rule.regex.test(pathname) && rule.has.every((matches) => matches(request.headers)),
+  );
   if (redirect) {
     response.writeHead(redirect.status, { location: redirect.destination });
     response.end();
@@ -218,7 +245,10 @@ if (SERVE_PORT) {
 
 let failures = 0;
 for (const testCase of CASES) {
-  const answer = await fetch(`http://127.0.0.1:${port}${testCase.path}`, { redirect: 'manual' });
+  const answer = await fetch(`http://127.0.0.1:${port}${testCase.path}`, {
+    redirect: 'manual',
+    headers: testCase.headers ?? {},
+  });
   const status = answer.status;
   const location = answer.headers.get('location') ?? '';
   const statusOk = status === testCase.expect;

@@ -30,6 +30,7 @@ const PAGE_TITLES: Record<string, Copy> = {
   '/tech-english': { ar: 'تك إنجلش | TKA Egypt', en: 'Tech English | TKA Egypt' },
   '/admissions': { ar: 'القبول والتسجيل | TKA Egypt', en: 'Admissions | TKA Egypt' },
   '/contact-request': { ar: 'اطلب مكالمة | TKA Egypt', en: 'Request a call | TKA Egypt' },
+  '/gallery': { ar: 'لقطات من أنشطتنا | TKA Egypt', en: 'Moments from our activities | TKA Egypt' },
   '/privacy': { ar: 'سياسة الخصوصية | TKA Egypt', en: 'Privacy Policy | TKA Egypt' },
   '/certificate': { ar: 'التحقق من الشهادات | TKA Egypt', en: 'Certificate Verification | TKA Egypt' },
   '/placement-test': { ar: 'اختبار تحديد المستوى | TKA Egypt', en: 'English placement test | TKA Egypt' },
@@ -37,6 +38,10 @@ const PAGE_TITLES: Record<string, Copy> = {
 };
 
 const PAGE_DESCRIPTIONS: Record<string, Copy> = {
+  '/gallery': {
+    ar: 'صور من داخل الفروع، والاختبارات ومراجعة المشاريع، ومبادرة قادة الغد.',
+    en: 'Photographs from inside the branches, from exams and project review, and from Tomorrow\u2019s Leaders.',
+  },
   '/': {
     ar: 'استكشف برامج التعلم والمسارات العملية في TKA Egypt.',
     en: "Explore TKA Egypt's learning programs and practical pathways.",
