@@ -65,8 +65,9 @@ function emitNotFoundPage(): Plugin {
  * Owner decision 2026-12-21 (ق١٤), option A. Until now every address was served
  * the same shell, so a crawler that does not run the application — and most of
  * the ones that preview a link — read the home page's title and description on
- * every page. The build now writes the eleven public pages twice, once per
- * language, from the same strings the application writes at runtime
+ * every page. The build now writes the eleven public pages and the two locale
+ * home pages twice, once per language, from the same strings the application
+ * writes at runtime
  * (src/lib/routeMeta.ts), so the served head and the hydrated head are the same
  * values rather than two copies that can drift.
  *

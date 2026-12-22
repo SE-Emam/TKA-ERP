@@ -30,6 +30,28 @@ test('the locale root has no trailing slash in its canonical address', () => {
   assert.equal(routeMetadata({ path: '', locale: 'ar', siteUrl: SITE }).canonical, `${SITE}/ar`);
 });
 
+test('the locale home carries a title, a description and social tags of its own', () => {
+  // The two homes are written their own files (owner request 2026-12-21, item
+  // 4). The shell they used to be served from names the site in English, so a
+  // home preview in either language said the same thing and carried no address
+  // of its own. These are the strings the build writes into those files.
+  const en = routeMetadata({ path: '/', locale: 'en', siteUrl: SITE });
+  const ar = routeMetadata({ path: '/', locale: 'ar', siteUrl: SITE });
+  for (const meta of [en, ar]) {
+    assert.notEqual(meta.title, SITE_NAME, 'the home falls back to the bare site name');
+    assert.notEqual(meta.description, '', 'the home has no description of its own');
+    assert.equal(meta.ogType, 'website');
+    assert.equal(meta.ogSiteName, SITE_NAME);
+    assert.equal(meta.ogImage, `${SITE}/og-image.png`);
+  }
+  assert.notEqual(en.title, ar.title, 'both languages carry the same home title');
+  assert.equal(en.ogLocale, 'en_US');
+  assert.equal(ar.ogLocale, 'ar_EG');
+  assert.equal(en.alternates[0].href, `${SITE}/en`);
+  assert.equal(en.alternates[1].href, `${SITE}/ar`);
+  assert.equal(ar.alternates[2].href, `${SITE}/en`);
+});
+
 test('the not-found screen has no canonical address', () => {
   // The address does not exist. A canonical link would name it as the home of a
   // document, which is exactly what the screen is denying.

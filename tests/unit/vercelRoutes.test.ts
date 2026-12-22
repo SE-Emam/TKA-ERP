@@ -34,11 +34,14 @@ const expected = expectedRewrites().map((rule) => `${rule.source} -> ${rule.dest
 
 /**
  * The public pages the build writes its own HTML file for, one per language
- * (owner decision 2026-12-21, ق١٤). Listed literally rather than read from the
- * table, for the same reason REQUIRED_ADDRESSES is: a page dropped from the
- * table has to fail a check that does not consult the table.
+ * (owner decision 2026-12-21, ق١٤), and the two locale homes (owner request
+ * 2026-12-21, item 4). Listed literally rather than read from the table, for the
+ * same reason REQUIRED_ADDRESSES is: a page dropped from the table has to fail a
+ * check that does not consult the table.
  */
 const PRERENDERED_ADDRESSES = [
+  '/en',
+  '/ar',
   '/en/about',
   '/ar/about',
   '/en/programs',
@@ -186,7 +189,7 @@ for (const rule of actual) {
   if (twin) assert.equal(twin.split(' -> ')[1], rule.split(' -> ')[1], `${slashed} answers a different page`);
 }
 for (const locale of LOCALE_PREFIXES) {
-  assert.ok(actual.includes(`/${locale}/ -> /index.html`), `vercel.json does not serve /${locale}/`);
+  assert.ok(actual.includes(`/${locale}/ -> /${locale}/index.html`), `vercel.json does not serve /${locale}/`);
 }
 
 // The certificate's trailing-slash form follows its redirect and must not be a
@@ -201,8 +204,10 @@ for (const locale of LOCALE_PREFIXES) {
   );
 }
 
-// The root and the locale roots, which the application forwards on its own.
-for (const wanted of ['/ -> /index.html', '/en -> /index.html', '/ar -> /index.html']) {
+// The root and the locale roots. The root keeps the shell because the
+// application forwards it; each locale root is a page and is served from its own
+// file (owner request 2026-12-21, item 4).
+for (const wanted of ['/ -> /index.html', '/en -> /en/index.html', '/ar -> /ar/index.html']) {
   assert.ok(actual.includes(wanted), `vercel.json does not serve ${wanted.split(' ->')[0]}`);
 }
 
@@ -244,7 +249,7 @@ for (const legacy of ['/web/', '/web/ar/index.html', '/web/digitalization.html']
 // scripts/verify-build-output.py and by curl against a served build; this checks
 // that the routing table points at the files and at nothing else.
 
-assert.equal(PRERENDERED_ADDRESSES.length, 22, 'the eleven public pages, in two languages');
+assert.equal(PRERENDERED_ADDRESSES.length, 24, 'the eleven public pages and the two locale homes, in two languages');
 for (const address of PRERENDERED_ADDRESSES) {
   const file = `${address}/index.html`;
   assert.equal(destinationOf(address), file, `${address} is not served from its own file`);
@@ -279,7 +284,7 @@ for (const path of ['/login', '/dashboard', '/preview/registration', '/admin', '
   }
 }
 
-// Every rewrite points at the shell or at one of the 22 files. A destination
+// Every rewrite points at the shell or at one of the 24 files. A destination
 // that is neither would be a page nothing writes, and the host would answer 404
 // for an address the site claims to serve.
 for (const rule of actual) {

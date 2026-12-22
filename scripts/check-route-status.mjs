@@ -107,11 +107,12 @@ const CASES = [
 
 /**
  * The public pages the build writes its own HTML file for, one per language
- * (owner decision 2026-12-21, ق١٤). Listed literally, not read from
+ * (owner decision 2026-12-21, ق١٤), and the two locale homes (owner request
+ * 2026-12-21, item 4). Listed literally, not read from
  * src/app/publicRoutePaths.ts, so a page dropped from the table still fails.
  */
 const PRERENDERED_PATHS = [
-  '/about', '/programs', '/tech-makers', '/techno-math', '/tech-english',
+  '/', '/about', '/programs', '/tech-makers', '/techno-math', '/tech-english',
   '/admissions', '/contact-request', '/gallery', '/privacy', '/certificate',
   '/placement-test',
 ];
@@ -244,7 +245,8 @@ function pick(html, pattern) {
 
 for (const route of PRERENDERED_PATHS) {
   for (const locale of LOCALES) {
-    const address = `/${locale}${route}`;
+    // The locale home has no path segment of its own: /en, not /en/.
+    const address = `/${locale}${route === '/' ? '' : route}`;
     const { status, html } = await bodyOf(address);
     const title = pick(html, /<title>([^<]+)<\/title>/);
     const ogTitle = pick(html, /property="og:title" content="([^"]*)"/);
@@ -267,6 +269,8 @@ for (const route of PRERENDERED_PATHS) {
 // The exact strings for one English and one Arabic page, so a wholesale title
 // change cannot pass the checks above.
 const EXACT = [
+  ['/en', 'TKA Egypt | Learn, Make, Grow', "Explore TKA Egypt's learning programs and practical pathways."],
+  ['/ar', 'TKA Egypt | تعلّم، أبدع، انمو', 'استكشف برامج التعلم والمسارات العملية في TKA Egypt.'],
   ['/en/about', 'About Us | TKA Egypt', 'Learn about TKA Egypt and our approach to practical learning.'],
   ['/ar/tech-english', 'تك إنجلش | TKA Egypt', 'ابنِ مهارات التواصل باللغة الإنجليزية في سياق تقني وعملي متقدم.'],
 ];
