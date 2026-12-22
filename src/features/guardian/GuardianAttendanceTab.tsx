@@ -6,6 +6,7 @@ import type {
   GuardianAttendanceRow,
   GuardianAttendanceStatus,
 } from './guardianAttendanceMapping';
+import type { GuardianExcuseRow } from './guardianExcuses';
 
 // The row and phase types live with the mapping rules so those can be tested on
 // their own; they are re-exported here for the desk that renders them.
@@ -21,6 +22,11 @@ interface GuardianAttendanceTabProps {
    * shown as "under review"; nothing here says a request was approved.
    */
   excuseLabels?: Record<string, string>;
+  /**
+   * The guardian's own stored requests (decision 7, 2026-12-22): the status, the
+   * date and the text they wrote. Internal review notes never reach this list.
+   */
+  excuses?: GuardianExcuseRow[];
   locale: 'ar' | 'en';
   onRetry: () => void;
   onSubmitExcuse: () => void;
@@ -60,6 +66,7 @@ export function GuardianAttendanceTab({
   rows,
   message,
   excuseLabels,
+  excuses,
   locale,
   onRetry,
   onSubmitExcuse,
@@ -188,21 +195,39 @@ export function GuardianAttendanceTab({
                     {row.date ? new Date(row.date).toLocaleDateString(ar ? 'ar-EG' : 'en-US') : '—'}
                   </td>
                   <td>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        padding: '2px 8px',
-                        borderRadius: 4,
-                        fontSize: 12,
-                        fontWeight: 700,
-                        border: `1px solid ${STATUS_STYLE[row.status].border}`,
-                        background: STATUS_STYLE[row.status].background,
-                        color: STATUS_STYLE[row.status].color,
-                      }}
-                    >
-                      {STATUS_LABEL[row.status][ar ? 'ar' : 'en']}
-                    </span>
+                    {row.lessonStatus === 'cancelled' ? (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          padding: '2px 8px',
+                          borderRadius: 4,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          border: '1px solid var(--line)',
+                          background: 'var(--paper)',
+                          color: 'var(--muted)',
+                        }}
+                      >
+                        {ar ? 'ملغاة' : 'Cancelled'}
+                      </span>
+                    ) : (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          padding: '2px 8px',
+                          borderRadius: 4,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          border: `1px solid ${STATUS_STYLE[row.status].border}`,
+                          background: STATUS_STYLE[row.status].background,
+                          color: STATUS_STYLE[row.status].color,
+                        }}
+                      >
+                        {STATUS_LABEL[row.status][ar ? 'ar' : 'en']}
+                      </span>
+                    )}
                   </td>
                   <td style={{ fontSize: 12, color: 'var(--muted)' }}>
                     {row.approvedAt
@@ -220,6 +245,63 @@ export function GuardianAttendanceTab({
             </tbody>
           </table>
         </div>
+      )}
+
+      {excuses && excuses.length > 0 && (
+        <section style={{ marginTop: 24 }}>
+          <h4 style={{ margin: '0 0 6px', fontSize: 15, fontFamily: 'var(--font-display)', color: 'var(--ink)' }}>
+            {ar ? 'طلبات الأعذار اللي قدمتها' : 'Your excuse requests'}
+          </h4>
+          <p style={{ margin: '0 0 12px', fontSize: 12, color: 'var(--muted)' }}>
+            {ar
+              ? 'الحالة وتاريخ الإرسال والنص اللي كتبته. ملاحظات المراجعة الداخلية مش بتظهر هنا.'
+              : 'The status, the date you sent it and the text you wrote. Internal review notes are not shown here.'}
+          </p>
+          <div className="supervisor-data-table-wrap">
+            <table className="supervisor-data-table">
+              <thead>
+                <tr>
+                  <th>{ar ? 'الجلسة' : 'Session'}</th>
+                  <th>{ar ? 'الحالة' : 'Status'}</th>
+                  <th>{ar ? 'أُرسل في' : 'Sent on'}</th>
+                  <th>{ar ? 'نص العذر' : 'Your reason'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {excuses.map((excuse) => {
+                  const session = rows.find((row) => row.id === excuse.attendanceId);
+                  const sessionLabel = session
+                    ? session.sessionNumber === null
+                      ? ar
+                        ? 'جلسة غير مجدولة'
+                        : 'Unscheduled session'
+                      : ar
+                        ? `الجلسة ${session.sessionNumber}`
+                        : `Session ${session.sessionNumber}`
+                    : ar
+                      ? 'جلسة محذوفة من السجل'
+                      : 'Session no longer in the record';
+                  return (
+                    <tr key={excuse.id}>
+                      <td>{sessionLabel}</td>
+                      <td>
+                        <span className={excuse.status === 'approved' ? 'supervisor-chip-approved' : 'supervisor-doc-tag'}>
+                          {excuse.statusLabel ?? excuse.status}
+                        </span>
+                      </td>
+                      <td>
+                        {excuse.submittedAt
+                          ? new Date(excuse.submittedAt).toLocaleDateString(ar ? 'ar-EG' : 'en-US')
+                          : '—'}
+                      </td>
+                      <td style={{ maxWidth: 320, whiteSpace: 'normal' }}>{excuse.reason || '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
     </div>
   );

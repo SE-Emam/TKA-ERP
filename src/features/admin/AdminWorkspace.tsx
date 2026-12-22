@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { CertificateIssuePage } from '../certificates/CertificateIssuePage';
 import { AdmissionsActionManager } from '../admissions/AdmissionsActionManager';
 import { ContactRequestsQueue } from '../admissions/ContactRequestsQueue';
+import { AdminLinkRequestsQueue } from './AdminLinkRequestsQueue';
 import { PlacementResultsQueue } from '../placement-test/PlacementResultsQueue';
 import { FinanceOperationsManager } from '../finance/FinanceOperationsManager';
 import { supabase } from '../../lib/supabase/client';
@@ -2597,7 +2598,12 @@ export function AdminWorkspace() {
       case 'overview':
         return <Overview counts={liveCounts} error={liveError} />;
       case 'users':
-        return <UsersPage />;
+        return (
+          <>
+            <UsersPage />
+            <AdminLinkRequestsQueue locale={locale} />
+          </>
+        );
       case 'students':
         return <StudentsPage />;
       case 'admissions':

@@ -38,6 +38,8 @@ export interface GuardianAttendanceRow {
   /** ISO timestamp of the session, or null when the session has no date yet. */
   date: string | null;
   status: GuardianAttendanceStatus;
+  /** The lesson's own state: a cancelled session keeps its number and says so. */
+  lessonStatus: string;
   /** The trainer recorded an excuse on file. The note itself is not shown here. */
   hasExcuseOnFile: boolean;
   /** Set once the session's attendance was approved and frozen. */
@@ -108,6 +110,7 @@ export function mapAttendanceRecord(raw: unknown): GuardianAttendanceRow {
     groupCode: requireString(record.group_code, 'group_code'),
     date: optionalString(record.lesson_starts_at),
     status: status as GuardianAttendanceStatus,
+    lessonStatus: typeof record.lesson_status === 'string' ? record.lesson_status : '',
     hasExcuseOnFile: record.has_excuse_on_file === true,
     approvedAt: optionalString(record.approved_at),
   };
