@@ -2,6 +2,13 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../i18n/locale';
 import { ABOUT_TEAM } from './aboutTeam';
+import {
+  CONTACT_EMAIL,
+  CONTACT_EMAIL_HREF,
+  FACEBOOK_URL,
+  whatsappUrlFor,
+} from '../lib/contactChannels';
+import { IconFacebook, IconMail, IconWhatsApp } from '../features/student/icons';
 import aboutHero from '../assets/about-hero.webp';
 import ceoPortrait from '../assets/ceo-portrait.webp';
 import ceoAvatar from '../assets/ceo-avatar.webp';
@@ -332,6 +339,72 @@ export function AboutPage() {
               </li>
             ))}
           </ul>
+        </article>
+      </section>
+
+      {/* 8. CONTACT CARD
+          Owner instruction 2026-12-23 (relayed by Rodaina): one card at the
+          bottom of the page carrying the three public channels — Facebook,
+          WhatsApp and the academy email. It is the one explicit exception to
+          the rule that social links live in the footer only, and it applies to
+          this page alone; nothing else on the site gains a social link.
+
+          Built only from what the page already has: the card shell and title
+          the management-team card above uses (.about-team-card /
+          .about-team-title), the button row (.hero-actions) and the site's two
+          button variants (.button-blue / .button-light) with the same icons the
+          footer uses. No new class, no new style, no new component.
+
+          All three destinations come from src/lib/contactChannels.ts, the file
+          the footer reads, so the card and the footer cannot drift apart. The
+          email address is shown as the link's own label: a visitor can read and
+          copy it, not only click it. */}
+      <section className="section wrap about-team-section" aria-labelledby="about-contact-title">
+        <article className="about-team-card">
+          <h2 id="about-contact-title" className="about-team-title">
+            {isAr ? 'معلومات الاتصال' : 'Contact details'}
+          </h2>
+          <p>
+            {isAr
+              ? 'لأي استفسار عن البرامج أو التسجيل، تواصل مع الأكاديمية عبر إحدى القنوات التالية.'
+              : 'For any question about the programmes or registration, reach the academy through one of these channels.'}
+          </p>
+          {/* The WhatsApp and Facebook buttons are labelled by their own visible
+              text, so they carry no aria-label: an aria-label that does not
+              repeat the visible words breaks WCAG 2.5.3. The email button keeps
+              one because its visible label is the address alone. */}
+          <div className="hero-actions">
+            <a
+              className="button button-blue"
+              href={whatsappUrlFor('general', locale)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <IconWhatsApp width={20} height={20} />
+              {isAr ? 'كلّمنا على واتساب' : 'Message us on WhatsApp'}
+            </a>
+            <a
+              className="button button-light"
+              href={FACEBOOK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <IconFacebook width={20} height={20} />
+              {isAr ? 'تابعنا على فيسبوك' : 'Follow us on Facebook'}
+            </a>
+            <a
+              className="button button-light"
+              href={CONTACT_EMAIL_HREF}
+              aria-label={
+                isAr ? `ابعتلنا إيميل على ${CONTACT_EMAIL}` : `Email us at ${CONTACT_EMAIL}`
+              }
+            >
+              <IconMail width={20} height={20} />
+              {/* The address is left-to-right in both languages, so it stays one
+                  readable unit on the Arabic page instead of reversing. */}
+              <bdi dir="ltr">{CONTACT_EMAIL}</bdi>
+            </a>
+          </div>
         </article>
       </section>
     </div>

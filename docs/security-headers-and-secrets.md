@@ -113,7 +113,7 @@ What may never reach a browser, and does not:
 
 - The `service_role` key, which bypasses RLS.
 - `NATIONAL_ID_LOOKUP_KEY` and `NATIONAL_ID_ENCRYPTION_KEY`.
-- `GOOGLE_SERVICE_ACCOUNT_JSON`, `GMAIL_APP_PASSWORD`, `CERT_ISSUE_SCRIPT_URL`
+- `GOOGLE_SERVICE_ACCOUNT_JSON`, `SMTP_PASS`, `CERT_ISSUE_SCRIPT_URL`
   and any other server-side configuration.
 
 Enforcement, in `scripts/verify-build-output.py`, which runs in CI:

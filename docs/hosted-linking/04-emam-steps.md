@@ -72,15 +72,20 @@ These block parts of the work below. They are decisions, not tasks.
 
 ## Step 5: Edge Function secrets (only if the functions are wanted now)
 
-- **Needs from him:** a Gmail address and an app password for `send-email`; the Apps
-  Script deployment URL if `issue-certificate-google` is deployed (decision D5).
+- **Needs from him:** the four SMTP settings from the mail provider's dashboard, for
+  `send-email` and `drain-notification-outbox`: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`
+  and `MESSAGING_FROM_ADDRESS`; the Apps Script deployment URL if
+  `issue-certificate-google` is deployed (decision D5).
 - **Do:** dashboard -> Edge Functions -> Secrets, or
-  `supabase secrets set --project-ref <ref> GMAIL_USER=... GMAIL_APP_PASSWORD=...`
-  with the value read from his own shell. `SUPABASE_URL` and `SUPABASE_ANON_KEY` are
-  injected by the platform; do not set them by hand.
-- **Produces:** a sender that can authenticate, and an issuer that can reach Apps Script.
+  `supabase secrets set --project-ref <ref> SMTP_HOST=... SMTP_USER=... SMTP_PASS=... MESSAGING_FROM_ADDRESS=...`
+  with the values read from his own shell. The sender address is
+  `MESSAGING_FROM_ADDRESS`, never the username: the username authenticates the
+  connection and with most providers is not an address at all. `SUPABASE_URL` and the
+  project key are injected by the platform; do not set them by hand.
+- **Produces:** a sender that authenticates and sends from the academy's own address,
+  and an issuer that can reach Apps Script.
 - **Check:** deploying `send-email` and calling it without a session answers 401, not
-  503. A 503 means a secret is still missing.
+  503. A 503 means one of the four settings is still missing.
 - **Note:** this step is optional for the site link. Nothing on the public site needs it.
 
 ## Step 6: GitHub workflow permission, only if Rodaina is to push workflow files
@@ -132,7 +137,7 @@ These block parts of the work below. They are decisions, not tasks.
 - **Check:** the sign-in page stops saying the backend is not configured, and a
   certificate search on the deployed site shows "Certificate verification is not enabled
   yet." rather than an error.
-- **Never:** put `SUPABASE_SERVICE_ROLE_KEY`, the Gmail password, the Google service
+- **Never:** put `SUPABASE_SERVICE_ROLE_KEY`, `SMTP_PASS`, the Google service
   account or any HMAC key in a `VITE_*` variable. Those are compiled into the public
   bundle.
 

@@ -221,8 +221,8 @@ export function decisionDoneMessage(decision: 'approved' | 'rejected', locale: R
   const ar = locale === 'ar';
   if (decision === 'approved') {
     return ar
-      ? 'تم اعتماد العذر وتسجيله باسمك. سجل الحضور ما اتغيرش: الغياب بيفضل زي ما المدرب سجله، والتقارير اللي بتحسب الأعذار المعتمدة بتقرا من جدول الأعذار. تنبيه ولي الأمر اتسجل في قائمة الإرسال، لكن الإيميل لسه مش بيتبعت: بيانات البريد مش متظبطة على السيرفر.'
-      : 'The excuse is approved and recorded in your name. The attendance record did not change: the absence stays as the trainer recorded it, and reports that count approved excuses read the excuse table. The guardian notification is queued, but the email is not going out yet: the mail credentials are not set on the server.';
+      ? 'تم اعتماد العذر وتسجيله باسمك. سجل الحضور ما اتغيرش: الغياب بيفضل زي ما المدرب سجله، والتقارير اللي بتحسب الأعذار المعتمدة بتقرا من جدول الأعذار. تنبيه ولي الأمر اتسجل في قائمة الإرسال، لكن الإيميل لسه مش بيتبعت: إعدادات الإيميل على السيرفر مش مكتملة.'
+      : 'The excuse is approved and recorded in your name. The attendance record did not change: the absence stays as the trainer recorded it, and reports that count approved excuses read the excuse table. The guardian notification is queued, but the email is not going out yet: the email settings on the server are not complete.';
   }
   return ar
     ? 'تم رفض العذر وتسجيل القرار باسمك. سجل الحضور ما اتغيرش، وولي الأمر يشوف الحالة من غير ملاحظتك الداخلية.'
@@ -230,11 +230,15 @@ export function decisionDoneMessage(decision: 'approved' | 'rejected', locale: R
 }
 
 /** Said once, at the top of the queue, so nobody reads a queued notification as
- *  a sent one. The outbox row is real; the send path is not configured on hosted
- *  (2026-12-22: GMAIL_USER and GMAIL_APP_PASSWORD are not in the project
- *  secrets), and the screen must not imply otherwise. */
+ *  a sent one. The outbox row is real; the send path on hosted is not configured
+ *  yet (2026-12-23: the four SMTP settings are not in the project secrets), and
+ *  the screen must not imply otherwise.
+ *
+ *  The wording is deliberately general: no variable names and no provider name,
+ *  because it has to stay true when the provider or the names change again.
+ *  tests/unit/absenceExcuseReview.test.ts holds that. */
 export function notificationDeliveryNotice(locale: ReviewLocale): string {
   return locale === 'ar'
-    ? 'تنبيهات أولياء الأمور بتتسجل في قائمة الإرسال، لكن الإيميل لسه مش بيتبعت: بيانات البريد (GMAIL_USER و GMAIL_APP_PASSWORD) مش متظبطة على السيرفر. القرارات بتتحفظ عادي، والتنبيهات مستنية لحد ما تتظبط.'
-    : 'Guardian notifications are being queued, but email is not going out yet: the mail credentials (GMAIL_USER and GMAIL_APP_PASSWORD) are not set on the server. Decisions are saved as usual, and the notifications wait until they are.';
+    ? 'تنبيهات أولياء الأمور بتتسجل في قائمة الإرسال، لكن الإيميل لسه مش بيتبعت: إعدادات الإيميل على السيرفر مش مكتملة. القرارات بتتحفظ عادي، والتنبيهات مستنية لحد ما مسؤول يكمل الإعدادات.'
+    : 'Guardian notifications are being queued, but email is not going out yet: the email settings on the server are not complete. Decisions are saved as usual, and the notifications wait until an administrator finishes them.';
 }

@@ -15,6 +15,18 @@ export const WHATSAPP_NUMBER = '201062540164';
 export const WHATSAPP_DISPLAY = '+20 106 254 0164';
 export const FACEBOOK_URL = 'https://www.facebook.com/TKA.Egypt';
 
+/**
+ * The academy's email address.
+ *
+ * Owner instruction 2026-12-23: the email joins Facebook and WhatsApp as a
+ * contact channel on the site, in the contact card at the bottom of the About
+ * page. It is kept here with the other two so the address has one home and a
+ * change of mailbox is one edit, not a search.
+ */
+export const CONTACT_EMAIL = 'info@tka-egypt.com';
+
+export const CONTACT_EMAIL_HREF = `mailto:${CONTACT_EMAIL}`;
+
 /** A wa.me link with a message the visitor can send as written. */
 export function whatsappUrl(message: string): string {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;

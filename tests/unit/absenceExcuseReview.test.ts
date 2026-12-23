@@ -11,6 +11,7 @@ import {
   decisionDoneMessage,
   excuseStatusLabel,
   isMissingReviewFunction,
+  notificationDeliveryNotice,
 } from '../../src/features/supervisor/absenceExcuseReview.ts';
 
 const results: string[] = [];
@@ -122,6 +123,26 @@ test('the approval confirmation says attendance did not change', () => {
   assert.match(en, /attendance record did not change/);
   const rejected = decisionDoneMessage('rejected', 'ar');
   assert.match(rejected, /ملاحظتك الداخلية/);
+});
+
+test('the delivery notice names no variable and no provider', () => {
+  // The office reads this line, not the code. It has to stay true when the
+  // provider or the variable names change again (2026-12-23), so it may not
+  // carry either: no GMAIL_*, no SMTP_*, no MESSAGING_*, no provider name.
+  const TECHNICAL = /GMAIL|SMTP|MESSAGING_|_PASS|_USER|resend|gmail/i;
+  for (const locale of ['ar', 'en'] as const) {
+    const notice = notificationDeliveryNotice(locale);
+    assert.equal(TECHNICAL.test(notice), false, `${locale} notice: ${notice}`);
+    const done = decisionDoneMessage('approved', locale);
+    assert.equal(TECHNICAL.test(done), false, `${locale} approval: ${done}`);
+  }
+});
+
+test('the delivery notice still says a queued notification is not a sent one', () => {
+  assert.match(notificationDeliveryNotice('ar'), /قائمة الإرسال/);
+  assert.match(notificationDeliveryNotice('ar'), /مش بيتبعت/);
+  assert.match(notificationDeliveryNotice('en'), /being queued/);
+  assert.match(notificationDeliveryNotice('en'), /not going out yet/);
 });
 
 test('statuses are named in both languages', () => {

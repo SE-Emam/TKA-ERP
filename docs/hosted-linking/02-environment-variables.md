@@ -28,7 +28,7 @@ at build time and the running site keeps the old ones until it is rebuilt.
 | `VITE_SITE_URL` | recommended | no | Canonical origin used for meta tags, canonical links and Open Graph URLs (`src/lib/seo.ts`). | Falls back to `https://tka-egypt.com` when unset, so a preview deployment without it advertises the production domain. |
 | `VITE_WHATSAPP_PHONE` | optional | no | Digits-only international WhatsApp number used by the sign-in recovery link and by programme contact actions. | When empty, those links are hidden. No error. |
 
-Never on Vercel: `SUPABASE_SERVICE_ROLE_KEY`, `GMAIL_APP_PASSWORD`,
+Never on Vercel: `SUPABASE_SERVICE_ROLE_KEY`, `SMTP_PASS`,
 `GOOGLE_SERVICE_ACCOUNT_JSON`, `CERT_ISSUE_SCRIPT_URL`, any HMAC key.
 
 ## 2. Supabase: Edge Function secrets
@@ -39,15 +39,21 @@ server-side only; nothing reaches the browser.
 
 | Function | Variable | Required | Secret | What it is for |
 |---|---|---|---|---|
-| `send-email` | `GMAIL_USER` | yes | treat as secret | The mailbox the function authenticates as. |
-| `send-email` | `GMAIL_APP_PASSWORD` | yes | **secret** | App password for that mailbox. The function speaks SMTP over implicit TLS (port 465) and refuses to send while it is absent. |
-| `send-email` | `MESSAGING_FROM_ADDRESS` | optional | no | The `From` address. Defaults to `GMAIL_USER` when unset. |
+| `send-email`, `drain-notification-outbox` | `SMTP_HOST` | yes | no | The SMTP server both sending functions connect to. They speak implicit TLS on port 465. |
+| `send-email`, `drain-notification-outbox` | `SMTP_USER` | yes | treat as secret | The username the connection authenticates as. A username, not an address: it is never used as the sender. |
+| `send-email`, `drain-notification-outbox` | `SMTP_PASS` | yes | **secret** | The password that goes with `SMTP_USER` (with a hosted provider, the API key). The functions refuse to send while it is absent. |
+| `send-email`, `drain-notification-outbox` | `MESSAGING_FROM_ADDRESS` | yes | no | The sender: `MAIL FROM` and the `From` header. Required, and never defaulted to `SMTP_USER`. |
 | `issue-certificate-google` | `CERT_ISSUE_SCRIPT_URL` | only if the function is deployed | treat as secret | The Apps Script deployment URL the function posts to. Anyone holding it can call the script if the deployment is open, so it is a credential, not a setting. |
 
-Both functions also read `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The functions runtime
-injects those two into every function; do not set them by hand. Both functions check for
-their variables at start and answer 503 "not configured" rather than failing open, so a
-missing value is visible as a refusal, not as a silent success.
+The four mail settings are read in one place, `supabase/functions/_shared/smtpConfig.ts`,
+by both sending functions. Any one of them missing is a refusal, not a partial send: the
+drain claims no row and answers `mail_not_configured`, and `send-email` answers 503.
+
+Both functions also read `SUPABASE_URL` and the project key (`SUPABASE_ANON_KEY` for
+`send-email`, `SUPABASE_SERVICE_ROLE_KEY` for the drain). The functions runtime injects
+those into every function; do not set them by hand. Both functions check for their
+variables at start and answer 503 "not configured" rather than failing open, so a missing
+value is visible as a refusal, not as a silent success.
 
 Deploying the functions is not part of linking the site. The site needs only the URL and
 the anon key. `send-email` is the only sender and it requires a signed-in administrator,
