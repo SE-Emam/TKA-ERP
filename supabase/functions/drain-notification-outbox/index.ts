@@ -5,24 +5,26 @@
 // DRAIN_KEY function secret. Without that secret set, the function refuses
 // every call: an open drain would let anyone flush the queue.
 //
-// Mail: the same implicit-TLS SMTP path as send-email, on the same secrets
-// (GMAIL_USER, GMAIL_APP_PASSWORD). If they are absent the handler claims
+// Mail: the same implicit-TLS SMTP path as send-email, on the same settings
+// (_shared/smtpConfig.ts: SMTP_HOST, SMTP_USER, SMTP_PASS and
+// MESSAGING_FROM_ADDRESS). If any of the four is absent the handler claims
 // nothing and answers `mail_not_configured` - a row is not burned on a send
 // that cannot happen.
 //
 // The rules live in ./handler.ts so they are tested without Deno or a mailbox.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+import { mailFromCommand, readSmtpSettings } from '../_shared/smtpConfig.ts';
 import { drainOutbox, type OutboxRow } from './handler.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const DRAIN_KEY = Deno.env.get('DRAIN_KEY') ?? '';
-const GMAIL_USER = Deno.env.get('GMAIL_USER') ?? '';
-const GMAIL_PASS = Deno.env.get('GMAIL_APP_PASSWORD') ?? '';
-const FROM = Deno.env.get('MESSAGING_FROM_ADDRESS') ?? GMAIL_USER;
+// Null when any of the four mail settings is missing: the drain then refuses
+// before it claims a row.
+const smtp = readSmtpSettings((name) => Deno.env.get(name));
 
-const CONFIGURED = Boolean(GMAIL_USER && GMAIL_PASS && SUPABASE_URL && SERVICE_ROLE_KEY);
+const CONFIGURED = Boolean(smtp && SUPABASE_URL && SERVICE_ROLE_KEY);
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
@@ -33,7 +35,10 @@ function b64(s: string): string {
 /** Runs one SMTP conversation. Throws on any rejection; the server's replies
  *  are never returned to the caller and never stored on a row. */
 async function smtpSend(to: string, subject: string, text: string): Promise<void> {
-  const sock = await Deno.connectTls({ hostname: 'smtp.gmail.com', port: 465 });
+  const settings = smtp;
+  if (!settings) throw new Error('mail not configured');
+
+  const sock = await Deno.connectTls({ hostname: settings.host, port: 465 });
   const enc = new TextEncoder();
   const dec = new TextDecoder();
   const buf = new Uint8Array(4096);
@@ -49,7 +54,7 @@ async function smtpSend(to: string, subject: string, text: string): Promise<void
 
   const clean = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
   const data = [
-    `From: ${clean(FROM)}`,
+    `From: ${clean(settings.from)}`,
     `To: ${clean(to)}`,
     `Subject: ${clean(subject)}`,
     'MIME-Version: 1.0',
@@ -66,13 +71,15 @@ async function smtpSend(to: string, subject: string, text: string): Promise<void
     await write('AUTH LOGIN\r\n');
     resp = await read();
     if (!resp.startsWith('334')) throw new Error('auth not offered');
-    await write(b64(GMAIL_USER) + '\r\n');
+    await write(b64(settings.user) + '\r\n');
     resp = await read();
     if (!resp.startsWith('334')) throw new Error('user rejected');
-    await write(b64(GMAIL_PASS) + '\r\n');
+    await write(b64(settings.pass) + '\r\n');
     resp = await read();
     if (!resp.startsWith('235')) throw new Error('auth rejected');
-    await write(`MAIL FROM:<${GMAIL_USER}>\r\n`);
+    // The envelope sender is the sender address, not the username that just
+    // authenticated. See _shared/smtpConfig.ts.
+    await write(mailFromCommand(settings) + '\r\n');
     resp = await read();
     if (!resp.startsWith('250')) throw new Error('sender rejected');
     await write(`RCPT TO:<${clean(to)}>\r\n`);
