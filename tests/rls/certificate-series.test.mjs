@@ -222,6 +222,11 @@ async function issue(assessmentId, printedName) {
   return rows[0];
 }
 
+async function certificateCandidates() {
+  const { rows } = await asAdmin('select * from public.certificate_candidates()');
+  return rows;
+}
+
 // 1. The series seeds from the data, not from a quoted figure.
 {
   const { rows } = await db.query(
@@ -255,6 +260,15 @@ let firstNumber;
   const row = await issue(A.assessment1, 'Synthetic Student A');
   firstNumber = row.certificate_number;
   check('the first issue continues the series from the data', firstNumber === '400226', firstNumber);
+
+  const candidates = await certificateCandidates();
+  const assessmentRows = candidates.filter((candidate) => candidate.assessment_id === A.assessment1);
+  check('an issued assessment has exactly one candidate-list row',
+    assessmentRows.length === 1, `rows ${assessmentRows.length}`);
+  check('the issued candidate row carries its current certificate',
+    assessmentRows[0]?.certificate_status === 'issued' &&
+      assessmentRows[0]?.certificate_number === firstNumber,
+    `${assessmentRows[0]?.certificate_status}/${assessmentRows[0]?.certificate_number}`);
 }
 
 // 4. The next issue takes the next number: consecutive, no duplicates.
@@ -285,6 +299,7 @@ let firstNumber;
 
 // 7. A re-issue keeps the original, takes a new number and records both.
 {
+  const candidatesBeforeReissue = await certificateCandidates();
   const { rows: before } = await db.query(
     "select id from public.certificates where certificate_number = '400226'");
   const originalId = before[0].id;
@@ -298,6 +313,20 @@ let firstNumber;
     replacement.certificate_number === '400229', replacement.certificate_number);
   check('a re-issue names the number it replaced',
     replacement.superseded_number === '400226', replacement.superseded_number);
+
+  const candidatesAfterReissue = await certificateCandidates();
+  const assessmentRows = candidatesAfterReissue.filter((candidate) => candidate.assessment_id === A.assessment1);
+  check('a re-issued assessment still has exactly one candidate-list row',
+    assessmentRows.length === 1, `rows ${assessmentRows.length}`);
+  check('the candidate row carries the replacement certificate',
+    assessmentRows[0]?.certificate_status === 'issued' &&
+      assessmentRows[0]?.certificate_number === replacement.certificate_number,
+    `${assessmentRows[0]?.certificate_status}/${assessmentRows[0]?.certificate_number}`);
+  check('the superseded certificate number is absent from the candidate list',
+    candidatesAfterReissue.every((candidate) => candidate.certificate_number !== '400226'));
+  check('re-issuing does not change the candidate-list length',
+    candidatesAfterReissue.length === candidatesBeforeReissue.length,
+    `${candidatesBeforeReissue.length} before, ${candidatesAfterReissue.length} after`);
 
   const { rows: original } = await db.query(
     "select status, certificate_number, superseded_at from public.certificates where id = $1",
