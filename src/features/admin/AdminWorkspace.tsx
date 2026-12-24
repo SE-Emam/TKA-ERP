@@ -2243,93 +2243,10 @@ function GroupsPage() {
 }
 
 function CertificatesPage() {
-  const { t, locale } = useLocale();
-  const [eligible, setEligible] = useState<any[]>([]);
-  const [loadingEligible, setLoadingEligible] = useState(true);
-  const [eligibleError, setEligibleError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!supabase) return;
-    let cancelled = false;
-
-    async function load() {
-      try {
-        if (!supabase) return;
-        const { data, error } = await supabase
-          .from('assessments')
-          .select('id, score, is_final, approved_at, enrollment:enrollments!assessments_enrollment_id_fkey(id, course:courses(title))')
-          .eq('is_final', true)
-          .gte('score', 75)
-          .not('approved_at', 'is', null);
-
-        if (cancelled) return;
-        if (error) throw error;
-        setEligible(data ?? []);
-      } catch (e: any) {
-        if (!cancelled) setEligibleError(e.message || String(e));
-      } finally {
-        if (!cancelled) setLoadingEligible(false);
-      }
-    }
-
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return (
-    <div className="admin-certificates-page" style={{ display: 'grid', gap: 24 }}>
-      <article className="program-card admin-info-card">
-        <p className="eyebrow eyebrow-blue">{t('وحدة إدارة الشهادات')}</p>
-        <h3>{t('إصدار الشهادات المعتمدة')}</h3>
-        <p>
-          {t(
-            'هذه المساحة مخصصة للإدارة والمشرفين المخولين فقط لإصدار الشهادات الرسمية بعد التحقق من استيفاء معايير الاجتياز الأكاديمي (درجة 75% فأكثر، تقييم نهائي، واعتماد رسمي).',
-          )}
-        </p>
-      </article>
-
-      {/* Eligible Assessments Panel */}
-      <article className="program-card admin-info-card">
-        <h3>{t('التقييمات المؤهلة للإصدار (درجة ≥ 75، معتمد، نهائي)')}</h3>
-        {loadingEligible && <StatusPanel kind="loading" message={t('جارٍ التحقق من التقييمات المؤهلة…')} />}
-        {eligibleError && <StatusPanel kind="error" message={eligibleError} />}
-        {!loadingEligible && !eligibleError && eligible.length === 0 && (
-          <StatusPanel kind="empty" message={t('لا توجد تقييمات مؤهلة جديدة للإصدار حالياً.')} />
-        )}
-        {!loadingEligible && eligible.length > 0 && (
-          <div className="admin-table-scroll" style={{ marginTop: 14 }}>
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>{t('معرف التقييم')}</th>
-                  <th>{t('المقرر')}</th>
-                  <th>{t('الدرجة')}</th>
-                  <th>{t('تاريخ الاعتماد')}</th>
-                  <th>{t('الحالة')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {eligible.map((a: any) => (
-                  <tr key={a.id}>
-                    <td><code>{a.id.slice(0, 8)}</code></td>
-                    <td>{a.enrollment?.course?.title || t('كورس معتمد')}</td>
-                    <td><strong>{a.score} / 100</strong></td>
-                    <td>{a.approved_at ? new Date(a.approved_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US') : '—'}</td>
-                    <td><span style={{ color: 'var(--success)', fontWeight: 700 }}>{t('مؤهل للإصدار')}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </article>
-
-      {/* Certificate Issuance Form */}
-      <CertificateIssuePage />
-    </div>
-  );
+  // The issuance surface reads public.certificate_candidates(), so the list and
+  // the issuance rules come from the database instead of from a second query
+  // written here. See features/certificates/CertificateIssuePage.tsx.
+  return <CertificateIssuePage />;
 }
 
 function FinancePage() {

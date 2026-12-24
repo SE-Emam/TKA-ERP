@@ -7,13 +7,14 @@ import { useModalTrap } from '../../hooks/useModalTrap';
 import { IconAcademicBadge } from '../student/icons';
 import {
   CERTIFICATE_THRESHOLD,
-  COMPONENT_MAXIMA,
-  EMPTY_ASSESSMENT_DRAFT,
-  componentScoresFromDraft,
+  V1_COMPONENTS,
+  emptyScaleDraft,
   readComponentScore,
   renderThresholdCopy,
-  summarizeAssessmentDraft,
-  type AssessmentDraft,
+  scaleScoresFromDraft,
+  summarizeScaleDraft,
+  type ScaleComponent,
+  type ScaleDraft,
 } from './assessmentEntry';
 
 interface EnrolledStudentItem {
@@ -63,11 +64,16 @@ export function TrainerAssessmentManager() {
   // prefilled 18/36/32 summed to 86/100 and a passing verdict before any
   // student was chosen and before anything was saved. A total exists only once
   // every component carries a score the trainer typed.
-  const [draft, setDraft] = useState<AssessmentDraft>(EMPTY_ASSESSMENT_DRAFT);
+  // The scale is read from the database (public.evaluation_scale()) rather than
+  // hardcoded: the owner approved a five-component scale on 2026-12-24, and the
+  // weights are policy. The v1 three components are only a fallback for the
+  // moment before the scale loads.
+  const [components, setComponents] = useState<ScaleComponent[]>(V1_COMPONENTS);
+  const [draft, setDraft] = useState<ScaleDraft>(() => emptyScaleDraft(V1_COMPONENTS));
   const [isFinal, setIsFinal] = useState<boolean>(false);
   const [notes, setNotes] = useState<string>('');
 
-  const summary = summarizeAssessmentDraft(draft);
+  const summary = summarizeScaleDraft(draft, components);
   const canSubmit = Boolean(selectedEnrollmentId) && summary.complete;
   // Threshold sentences keep their dictionary key and take their number from
   // CERTIFICATE_THRESHOLD, so the copy and the rule cannot drift apart.
@@ -78,6 +84,25 @@ export function TrainerAssessmentManager() {
     setLoading(true);
     setError(null);
     try {
+      // The scale first: without it the card cannot know what to ask for.
+      const { data: scaleRows, error: scaleError } = await supabase.rpc('evaluation_scale');
+      if (!scaleError && Array.isArray(scaleRows) && scaleRows.length > 0) {
+        const loaded: ScaleComponent[] = scaleRows.map((row: any) => ({
+          component_key: row.component_key,
+          weight: Number(row.weight),
+          label_en: row.label_en,
+          label_ar: row.label_ar,
+        }));
+        setComponents(loaded);
+        setDraft((current) => {
+          const next = emptyScaleDraft(loaded);
+          for (const key of Object.keys(next)) {
+            if (current[key] !== undefined) next[key] = current[key];
+          }
+          return next;
+        });
+      }
+
       // 1. Fetch trainer assignments
       const { data: assignments, error: assErr } = await supabase
         .from('trainer_assignments')
@@ -152,7 +177,7 @@ export function TrainerAssessmentManager() {
     setToastNotice(null);
 
     const totalScore = summary.total;
-    const componentScores = componentScoresFromDraft(draft);
+    const componentScores = scaleScoresFromDraft(draft, components);
 
     try {
       const { data, error: rpcErr } = await supabase.rpc('record_assessment', {
@@ -229,7 +254,7 @@ export function TrainerAssessmentManager() {
         <p style={{ margin: '0 0 20px', color: 'var(--muted)', fontSize: 13 }}>
           {thresholdCopy(
             t(
-              'يقوم المدرب برصد درجات المكونات الأكاديمية الثلاثة (الحضور 20%، المهام 40%، الاختبار 40%). الاعتماد النهائي يغلق إمكانية التعديل، وعتبة 75% تؤهل الطالب لطلب الشهادة.',
+              'يقوم المدرب برصد درجات مكونات التقييم المعتمدة (الالتزام 20، السلوك 15، المهام 25، الاختبار 15، المشروع 25). الاعتماد النهائي يغلق إمكانية التعديل، وعتبة 75% تؤهل الطالب لطلب الشهادة.',
             ),
           )}
         </p>
@@ -264,61 +289,34 @@ export function TrainerAssessmentManager() {
             </select>
           </label>
 
-          {/* Component scores grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
-            <label style={{ display: 'grid', gap: 4, fontSize: 12, fontWeight: 700 }}>
-              <span>{t('الحضور والمشاركة (من 20):')}</span>
-              <input
-                type="number"
-                min={0}
-                max={20}
-                value={draft.attendance}
-                onChange={(e) =>
-                  setDraft((current) => ({
-                    ...current,
-                    attendance: readComponentScore(e.target.value, COMPONENT_MAXIMA.attendance),
-                  }))
-                }
-                disabled={submitting}
-                style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--line)', fontSize: 13 }}
-              />
-            </label>
-
-            <label style={{ display: 'grid', gap: 4, fontSize: 12, fontWeight: 700 }}>
-              <span>{t('المهام والمشاريع (من 40):')}</span>
-              <input
-                type="number"
-                min={0}
-                max={40}
-                value={draft.practical}
-                onChange={(e) =>
-                  setDraft((current) => ({
-                    ...current,
-                    practical: readComponentScore(e.target.value, COMPONENT_MAXIMA.practical),
-                  }))
-                }
-                disabled={submitting}
-                style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--line)', fontSize: 13 }}
-              />
-            </label>
-
-            <label style={{ display: 'grid', gap: 4, fontSize: 12, fontWeight: 700 }}>
-              <span>{t('الاختبار النهائي (من 40):')}</span>
-              <input
-                type="number"
-                min={0}
-                max={40}
-                value={draft.exam}
-                onChange={(e) =>
-                  setDraft((current) => ({
-                    ...current,
-                    exam: readComponentScore(e.target.value, COMPONENT_MAXIMA.exam),
-                  }))
-                }
-                disabled={submitting}
-                style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--line)', fontSize: 13 }}
-              />
-            </label>
+          {/* Component scores, one field per component of the active scale. The
+              maximum is the component weight, so the card can never ask for a
+              score the scale does not allow. */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+            {components.map((component) => (
+              <label
+                key={component.component_key}
+                style={{ display: 'grid', gap: 4, fontSize: 12, fontWeight: 700 }}
+              >
+                <span>
+                  {(locale === 'ar' ? component.label_ar : component.label_en)} ({t('من')} {component.weight}):
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={component.weight}
+                  value={draft[component.component_key] ?? ''}
+                  onChange={(e) =>
+                    setDraft((current) => ({
+                      ...current,
+                      [component.component_key]: readComponentScore(e.target.value, component.weight),
+                    }))
+                  }
+                  disabled={submitting}
+                  style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--line)', fontSize: 13 }}
+                />
+              </label>
+            ))}
           </div>
 
           {/* Computed Score & Eligibility Banner. Absent until every component
@@ -363,7 +361,7 @@ export function TrainerAssessmentManager() {
             </div>
           ) : (
             <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>
-              {t('أدخل درجات المكونات الثلاثة لعرض المجموع النهائي وحكم الاجتياز.')}
+              {t('أدخل درجات كل مكونات التقييم لعرض المجموع النهائي وحكم الاجتياز.')}
             </p>
           )}
 
@@ -430,7 +428,7 @@ export function TrainerAssessmentManager() {
               <tr>
                 <th>{t('الكورس')}</th>
                 <th>{t('المجموع')}</th>
-                <th>{t('تفصيل الدرجات (حضور / مهام / اختبار)')}</th>
+                <th>{t('تفصيل الدرجات (لكل مكوّن / وزنه)')}</th>
                 <th>{t('نوع التقييم')}</th>
                 <th>{t('حالة الاعتماد')}</th>
                 <th>{t('تاريخ الرصد')}</th>
@@ -458,7 +456,14 @@ export function TrainerAssessmentManager() {
                         </strong>
                       </td>
                       <td style={{ fontSize: 12 }}>
-                        {a.component_scores?.attendance ?? '—'} / {a.component_scores?.practical ?? '—'} / {a.component_scores?.exam ?? '—'}
+                        {Object.keys(a.component_scores ?? {}).length === 0
+                          ? '—'
+                          : Object.entries(a.component_scores ?? {})
+                              .map(([key, value]) => {
+                                const component = components.find((c) => c.component_key === key);
+                                return component ? `${value} / ${component.weight}` : `${value}`;
+                              })
+                              .join(' · ')}
                       </td>
                       <td>{a.is_final ? t('نهائي') : t('مرحلي')}</td>
                       <td>

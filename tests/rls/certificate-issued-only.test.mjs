@@ -120,17 +120,25 @@ insert into public.group_memberships (id, group_id, enrollment_id, course_id, st
 insert into public.trainer_assignments (id, group_id, trainer_id, subject, assigned_by)
   values ('${IDS.assignment}', '${IDS.group}', '${IDS.trainer}', 'Robotics', '${IDS.admin}');
 
+-- Each assessment carries the v1 component scores that add up to its 80: since
+-- 2026-12-24 a certificate cannot exist for an assessment with no components
+-- (migration 20261256000000), so the fixture states them instead of leaving the
+-- object empty.
 insert into public.assessments
-  (id, enrollment_id, trainer_id, score, components_version, is_final, approved_at, approved_by,
+  (id, enrollment_id, trainer_id, score, component_scores, components_version, is_final, approved_at, approved_by,
    student_id, course_id, group_id, membership_id, trainer_assignment_id)
 values
-  ('${A.assessment}', '${A.enrollment}', '${IDS.trainer}', 80, 'v1', true, now(), '${IDS.admin}',
+  ('${A.assessment}', '${A.enrollment}', '${IDS.trainer}', 80,
+   '{"attendance":20,"practical":30,"exam":30}'::jsonb, 'v1', true, now(), '${IDS.admin}',
    '${IDS.studentConfirmed}', '${IDS.course}', '${IDS.group}', '${A.membership}', '${IDS.assignment}'),
-  ('${B.assessment}', '${B.enrollment}', '${IDS.trainer}', 80, 'v1', true, now(), '${IDS.admin}',
+  ('${B.assessment}', '${B.enrollment}', '${IDS.trainer}', 80,
+   '{"attendance":20,"practical":30,"exam":30}'::jsonb, 'v1', true, now(), '${IDS.admin}',
    '${IDS.studentPending}', '${IDS.course}', '${IDS.group}', '${B.membership}', '${IDS.assignment}'),
-  ('${C.assessment}', '${C.enrollment}', '${IDS.trainer}', 80, 'v1', true, now(), '${IDS.admin}',
+  ('${C.assessment}', '${C.enrollment}', '${IDS.trainer}', 80,
+   '{"attendance":20,"practical":30,"exam":30}'::jsonb, 'v1', true, now(), '${IDS.admin}',
    '${IDS.studentFailed}', '${IDS.course}', '${IDS.group}', '${C.membership}', '${IDS.assignment}'),
-  ('${D.assessment}', '${D.enrollment}', '${IDS.trainer}', 80, 'v1', true, now(), '${IDS.admin}',
+  ('${D.assessment}', '${D.enrollment}', '${IDS.trainer}', 80,
+   '{"attendance":20,"practical":30,"exam":30}'::jsonb, 'v1', true, now(), '${IDS.admin}',
    '${IDS.studentUndated}', '${IDS.course}', '${IDS.group}', '${D.membership}', '${IDS.assignment}');
 
 -- Four modern rows: confirmed, pending (the state issue_certificate actually

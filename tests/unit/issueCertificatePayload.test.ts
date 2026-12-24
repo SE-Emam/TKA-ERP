@@ -29,6 +29,8 @@ const VALID = {
   Program: 'Python',
   Level: 'Level One',
   MK: 'BT',
+  // The number the database minted. The sheet prints it and never makes one.
+  Serial: '400226',
 };
 
 await test('accepts the six sheet fields and returns them in contract order', () => {
@@ -98,6 +100,29 @@ await test('a refusal never repeats the national ID', () => {
   if (out.ok) return;
   assert.equal(out.error.includes('2990101123456'), false);
   assert.equal(/2990/.test(out.error), false);
+});
+
+
+await test('refuses a request with no serial, because the sheet no longer mints one', () => {
+  const { Serial, ...withoutSerial } = VALID;
+  const out = validateIssuePayload(withoutSerial);
+  assert.equal(out.ok, false);
+  if (out.ok) return;
+  assert.equal(out.error, 'invalid Serial');
+});
+
+await test('refuses a serial that is not six digits', () => {
+  for (const bad of ['40022', '4002266', 'CERT-400226', '']) {
+    const out = validateIssuePayload({ ...VALID, Serial: bad });
+    assert.equal(out.ok, false, `expected ${JSON.stringify(bad)} to be refused`);
+  }
+});
+
+await test('forwards the serial to the script', () => {
+  const out = validateIssuePayload(VALID);
+  assert.equal(out.ok, true);
+  if (!out.ok) return;
+  assert.equal(toScriptParams(out.fields).get('Serial'), '400226');
 });
 
 console.log(results.join('\n'));
