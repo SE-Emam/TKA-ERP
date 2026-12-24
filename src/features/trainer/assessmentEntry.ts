@@ -86,3 +86,52 @@ export const THRESHOLD_TOKEN = '75%';
 export function renderThresholdCopy(sentence: string, threshold: number = CERTIFICATE_THRESHOLD): string {
   return sentence.split(THRESHOLD_TOKEN).join(`${threshold}%`);
 }
+
+/* ---------------------------------------------------------------------------
+ * The scale itself comes from the database (public.evaluation_scale()), because
+ * the owner approved a five-component scale on 2026-12-24 and the weights are a
+ * policy, not a screen constant. The three-component helpers above stay for the
+ * historical v1 scale, so nothing that read them changes meaning.
+ * ------------------------------------------------------------------------- */
+
+export interface ScaleComponent {
+  component_key: string;
+  weight: number;
+  label_en: string;
+  label_ar: string;
+}
+
+/** The v1 scale, used only when no scale could be read. */
+export const V1_COMPONENTS: ScaleComponent[] = [
+  { component_key: 'attendance', weight: 20, label_en: 'Attendance and participation', label_ar: 'الحضور والمشاركة' },
+  { component_key: 'practical', weight: 40, label_en: 'Practical work', label_ar: 'العمل العملي' },
+  { component_key: 'exam', weight: 40, label_en: 'Exam', label_ar: 'الاختبار' },
+];
+
+export type ScaleDraft = Record<string, string>;
+
+export function emptyScaleDraft(components: ScaleComponent[]): ScaleDraft {
+  return Object.fromEntries(components.map((c) => [c.component_key, '']));
+}
+
+export function summarizeScaleDraft(draft: ScaleDraft, components: ScaleComponent[]): AssessmentSummary {
+  if (components.length === 0) return { complete: false, total: null, qualifiesForCertificate: null };
+
+  const complete = components.every((c) => {
+    const value = draft[c.component_key];
+    return value !== undefined && value.trim() !== '' && Number.isFinite(Number(value));
+  });
+  if (!complete) return { complete: false, total: null, qualifiesForCertificate: null };
+
+  const total = components.reduce((sum, c) => sum + Number(draft[c.component_key]), 0);
+  return { complete: true, total, qualifiesForCertificate: total >= CERTIFICATE_THRESHOLD };
+}
+
+export function scaleScoresFromDraft(draft: ScaleDraft, components: ScaleComponent[]): Record<string, number> {
+  return Object.fromEntries(components.map((c) => [c.component_key, Number(draft[c.component_key] || 0)]));
+}
+
+/** True when a component total is the scale total, so a draft cannot be saved short. */
+export function scaleTotal(components: ScaleComponent[]): number {
+  return components.reduce((sum, c) => sum + Number(c.weight), 0);
+}

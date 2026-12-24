@@ -36,6 +36,7 @@ const VALID = {
   Program: 'Python',
   Level: 'Level One',
   MK: 'BT',
+  Serial: '400226',
 };
 
 interface Harness {
@@ -123,7 +124,7 @@ await test('forwards exactly the six sheet fields in contract order', async () =
   assert.equal(res.status, 200);
   assert.equal(h.forwarded.length, 1);
   const params = h.forwarded[0];
-  assert.deepEqual([...params.keys()], ['Name', 'ID', 'Date', 'Program', 'Level', 'MK']);
+  assert.deepEqual([...params.keys()], ['Name', 'ID', 'Date', 'Program', 'Level', 'MK', 'Serial']);
   assert.equal(params.get('ID'), ID);
   assert.equal(params.has('SN'), false);
   assert.equal(params.has('admin'), false);
